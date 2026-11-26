@@ -5,6 +5,7 @@ import Billing from './pages/Billing'
 import Consult from './pages/Consult'
 import Dashboard from './pages/Dashboard'
 import Departments from './pages/Departments'
+import Inpatients from './pages/Inpatients'
 import Items from './pages/Items'
 import Patients from './pages/Patients'
 import Pharmacy from './pages/Pharmacy'
@@ -24,6 +25,7 @@ export const NAV = [
   { to: '/patients', label: 'Patients', permission: 'patient.read', element: <Patients /> },
   { to: '/appointments', label: 'Appointments', permission: 'appointment.read', element: <Appointments /> },
   { to: '/queue', label: 'OPD queue', permission: 'queue.read', element: <Queue /> },
+  { to: '/inpatient', label: 'Inpatients', permission: 'admission.read', element: <Inpatients /> },
   { to: '/billing', label: 'Billing', permission: 'billing.read', element: <Billing /> },
   { to: '/pharmacy', label: 'Pharmacy', permission: 'pharmacy.dispense', element: <Pharmacy /> },
   { to: '/stock', label: 'Stock', permission: 'inventory.read', element: <Stock /> },

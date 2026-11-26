@@ -77,3 +77,13 @@ diastolic BP 8462-4, SpO₂ 59408-5, body weight 29463-7, body height 8302-2.
 
 FHIR R4 alignment (planned): Patient, Encounter, Observation (LOINC), Condition (ICD-10), MedicationRequest/Dispense/Administration,
 ServiceRequest, DiagnosticReport, Consent, Coverage, AuditEvent.
+
+**Phase 4 tables**
+
+| Table | Purpose |
+|---|---|
+| `inpatient.admission` | One stay, tied to an `IPD` encounter; one active admission per bed and per patient (unique indexes) |
+| `inpatient.bed_stay` | Which bed from when to when, and why the patient moved |
+| `inpatient.medication_administration` | Append-only MAR: given, held, refused or not available, with an order snapshot and the nurse |
+| `inpatient.medication_error` | Append-only: strikes out a wrong MAR entry without changing it |
+| `inpatient.discharge_summary` | Draft until discharge, then signed |

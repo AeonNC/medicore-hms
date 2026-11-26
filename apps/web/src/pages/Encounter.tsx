@@ -41,7 +41,7 @@ export default function Encounter() {
     <>
       {patient.data && <PatientBanner patient={patient.data} />}
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Badge tone={open ? 'amber' : e.status === 'FINISHED' ? 'green' : 'red'}>Visit {e.status?.toLowerCase()}</Badge>
+        <Badge tone={open ? 'amber' : e.status === 'FINISHED' ? 'green' : 'red'}>{e.type === 'IPD' ? 'Inpatient stay' : 'Visit'} {e.status?.toLowerCase()}</Badge>
         <span className="text-slate-600">with {e.doctorName}</span>
         {e.chiefComplaint && <span className="text-slate-600">· {e.chiefComplaint}</span>}
       </div>
@@ -52,7 +52,7 @@ export default function Encounter() {
         <Diagnoses e={e} canWrite={can('diagnosis.write')} act={run} />
         <Prescriptions e={e} canWrite={open && can('prescription.write')} act={act.mutateAsync} patientName={patient.data ? `${patient.data.givenName} ${patient.data.familyName ?? ''}` : ''} />
         <Referrals e={e} canWrite={open && can('referral.write')} act={run} />
-        {can('note.write') && <Finish e={e} act={act.mutateAsync} />}
+        {can('note.write') && e.type !== 'IPD' && <Finish e={e} act={act.mutateAsync} />}
       </div>
     </>
   )

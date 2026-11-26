@@ -66,6 +66,18 @@ Live contract: `/v3/api-docs` (OpenAPI 3) and `/swagger-ui.html`. Base path `/ap
 | `GET /dashboard/opd?facilityId=&date=` | `dashboard.opd` |
 | `GET /staff/me` (the signed-in user's staff profile) | `staff.read` |
 
+**Phase 4 endpoints** (all under `/inpatient/admissions`)
+
+| Method & path | Permission |
+|---|---|
+| `GET ?facilityId=` (current inpatients) or `?patientId=` (all stays) · `GET /{id}` | `admission.read` |
+| `POST` `{patientId, doctorId, bedId, reason}` (409 `BED_UNAVAILABLE`, `ALREADY_ADMITTED`) · `POST /{id}/transfer` `{bedId, reason}` | `admission.manage` |
+| `GET /{id}/mar` | `encounter.read` |
+| `POST /{id}/mar` `{prescriptionId, line, status, note?}` (409 `DOSE_LIMIT`, `ALLERGY_CONFLICT`, `ORDER_CANCELLED`, `COURSE_COMPLETE`) · `POST /{id}/mar/{recordId}/error` `{reason}` | `mar.write` |
+| `PUT /{id}/discharge-summary` · `POST /{id}/discharge` (409 `SUMMARY_INCOMPLETE`, `DRAFT_OPEN`) | `discharge.write` |
+
+Vitals, rounds notes, diagnoses and prescriptions use the `/encounters/{encounterId}` endpoints.
+
 **Phase 3 endpoints**
 
 | Method & path | Permission |

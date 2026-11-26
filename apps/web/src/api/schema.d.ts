@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inpatient/admissions/{id}/discharge-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveSummary"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/encounters/{id}/note": {
         parameters: {
             query?: never;
@@ -516,6 +532,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inpatient/admissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post: operations["admit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient/admissions/{id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["transfer_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient/admissions/{id}/mar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mar"];
+        put?: never;
+        post: operations["recordDose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient/admissions/{id}/mar/{recordId}/error": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["doseError"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inpatient/admissions/{id}/discharge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["discharge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/encounters/{id}/vitals": {
         parameters: {
             query?: never;
@@ -683,7 +779,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post: operations["create_1"];
         delete?: never;
@@ -827,7 +923,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post: operations["book"];
         delete?: never;
@@ -907,7 +1003,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post: operations["create_2"];
         delete?: never;
@@ -1060,6 +1156,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inpatient/admissions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/icd10": {
         parameters: {
             query?: never;
@@ -1083,7 +1195,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1099,7 +1211,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["get_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1163,7 +1275,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_2"];
+        get: operations["get_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1476,6 +1588,74 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        SummaryRequest: {
+            /** @enum {string} */
+            outcome?: "ROUTINE" | "AGAINST_ADVICE" | "REFERRED" | "DECEASED";
+            diagnosisSummary?: string;
+            courseInHospital?: string;
+            conditionAtDischarge?: string;
+            advice?: string;
+            /** Format: date */
+            followUpOn?: string;
+        };
+        AdmissionView: {
+            /** Format: uuid */
+            id?: string;
+            admissionNumber?: string;
+            patient?: components["schemas"]["PatientSummary"];
+            /** Format: uuid */
+            encounterId?: string;
+            /** Format: uuid */
+            facilityId?: string;
+            doctorName?: string;
+            /** Format: uuid */
+            bedId?: string;
+            bedCode?: string;
+            wardName?: string;
+            /** @enum {string} */
+            status?: "ADMITTED" | "DISCHARGED";
+            reason?: string;
+            /** Format: date-time */
+            admittedAt?: string;
+            /** Format: date-time */
+            dischargedAt?: string;
+            stays?: components["schemas"]["StayView"][];
+            summary?: components["schemas"]["SummaryView"];
+        };
+        PatientSummary: {
+            /** Format: uuid */
+            id?: string;
+            mrn?: string;
+            name?: string;
+            sex?: string;
+            /** Format: int32 */
+            ageYears?: number;
+            phoneMasked?: string;
+            restricted?: boolean;
+        };
+        StayView: {
+            bedCode?: string;
+            wardName?: string;
+            /** Format: date-time */
+            fromAt?: string;
+            /** Format: date-time */
+            toAt?: string;
+            reason?: string;
+            movedByName?: string;
+        };
+        SummaryView: {
+            /** @enum {string} */
+            outcome?: "ROUTINE" | "AGAINST_ADVICE" | "REFERRED" | "DECEASED";
+            diagnosisSummary?: string;
+            courseInHospital?: string;
+            conditionAtDischarge?: string;
+            advice?: string;
+            /** Format: date */
+            followUpOn?: string;
+            signedByName?: string;
+            /** Format: date-time */
+            signedAt?: string;
+        };
         NoteRequest: {
             /** Format: uuid */
             noteId?: string;
@@ -1524,6 +1704,7 @@ export interface components {
             diagnoses?: components["schemas"]["DiagnosisView"][];
             prescriptions?: components["schemas"]["PrescriptionView"][];
             referrals?: components["schemas"]["ReferralView"][];
+            type?: string;
         };
         NoteView: {
             /** Format: uuid */
@@ -1543,17 +1724,6 @@ export interface components {
             signedAt?: string;
             /** Format: date-time */
             updatedAt?: string;
-        };
-        PatientSummary: {
-            /** Format: uuid */
-            id?: string;
-            mrn?: string;
-            name?: string;
-            sex?: string;
-            /** Format: int32 */
-            ageYears?: number;
-            phoneMasked?: string;
-            restricted?: boolean;
         };
         PrescriptionLine: {
             drugName?: string;
@@ -1947,6 +2117,60 @@ export interface components {
             /** Format: date-time */
             receivedAt?: string;
             receivedByName?: string;
+        };
+        AdmitRequest: {
+            /** Format: uuid */
+            patientId: string;
+            /** Format: uuid */
+            doctorId: string;
+            /** Format: uuid */
+            bedId: string;
+            reason: string;
+        };
+        BedMoveRequest: {
+            /** Format: uuid */
+            bedId: string;
+            reason: string;
+        };
+        DoseRequest: {
+            /** Format: uuid */
+            prescriptionId: string;
+            /** Format: int32 */
+            line?: number;
+            /** @enum {string} */
+            status: "GIVEN" | "HELD" | "REFUSED" | "NOT_AVAILABLE";
+            note?: string;
+        };
+        DoseRecord: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            status?: "GIVEN" | "HELD" | "REFUSED" | "NOT_AVAILABLE";
+            note?: string;
+            /** Format: date-time */
+            administeredAt?: string;
+            nurseName?: string;
+            errorReason?: string;
+        };
+        MarLine: {
+            /** Format: uuid */
+            prescriptionId?: string;
+            /** Format: int32 */
+            line?: number;
+            drugName?: string;
+            strength?: string;
+            route?: string;
+            dose?: string;
+            frequency?: string;
+            instructions?: string;
+            cancelled?: boolean;
+            courseComplete?: boolean;
+            /** Format: int32 */
+            givenToday?: number;
+            records?: components["schemas"]["DoseRecord"][];
+        };
+        DoseErrorRequest: {
+            reason: string;
         };
         VitalsRequest: {
             temperatureC?: number;
@@ -2482,6 +2706,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ItemView"];
+                };
+            };
+        };
+    };
+    saveSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SummaryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdmissionView"];
                 };
             };
         };
@@ -3435,6 +3685,176 @@ export interface operations {
             };
         };
     };
+    list_2: {
+        parameters: {
+            query?: {
+                facilityId?: string;
+                patientId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdmissionView"][];
+                };
+            };
+        };
+    };
+    admit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdmitRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdmissionView"];
+                };
+            };
+        };
+    };
+    transfer_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BedMoveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdmissionView"];
+                };
+            };
+        };
+    };
+    mar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MarLine"][];
+                };
+            };
+        };
+    };
+    recordDose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoseRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MarLine"][];
+                };
+            };
+        };
+    };
+    doseError: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                recordId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoseErrorRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MarLine"][];
+                };
+            };
+        };
+    };
+    discharge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdmissionView"];
+                };
+            };
+        };
+    };
     vitals: {
         parameters: {
             query?: never;
@@ -3687,7 +4107,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: {
                 facilityId?: string;
@@ -3928,7 +4348,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: {
                 facilityId?: string;
@@ -4070,7 +4490,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 page?: number;
@@ -4314,6 +4734,28 @@ export interface operations {
             };
         };
     };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdmissionView"];
+                };
+            };
+        };
+    };
     icd10: {
         parameters: {
             query: {
@@ -4336,7 +4778,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: {
                 facilityId?: string;
@@ -4360,7 +4802,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -4453,7 +4895,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;

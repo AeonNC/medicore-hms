@@ -5,6 +5,7 @@ import { api, ApiError, type Schemas } from '../api/client'
 import { useAuth } from '../auth'
 import PatientBanner from '../PatientBanner'
 import { Button, Card, ErrorNote, Field, Input, Select, Skeleton } from '../ui'
+import AdmitCard from './AdmitCard'
 import PatientForm from './PatientForm'
 import { Allergies, Booking, Consents, Documents, Visits } from './PatientSections'
 
@@ -46,6 +47,7 @@ export default function PatientDetail() {
           </Card>
         )}
         {can('appointment.manage') && <Booking patient={p} />}
+        {can('admission.manage') && <AdmitCard patientId={p.id!} />}
         <Allergies patient={p} />
         <Consents patient={p} />
         {can('document.read') && <Documents patientId={p.id!} />}

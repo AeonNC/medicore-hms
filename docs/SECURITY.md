@@ -63,3 +63,9 @@ purposes (ABDM sharing, research, SMS/WhatsApp, teleconsultation) have explicit 
 Still to come: data-principal requests (export, correction, erasure as restriction where medical-record retention applies)
 and the breach workflow.
 This is a design mapping, not legal advice; it needs review by the hospital's DPO.
+
+**Inpatient care**: admissions are checked against their facility and the patient record (restricted records,
+break-glass, access audit). The discharge summary is shown only to holders of `encounter.read`. A dose cannot be charted
+as given beyond the ordered frequency, after the course ends, for a cancelled order, or against a drug allergy recorded
+after prescribing; the record is append-only. Not covered: matching is by drug name, and ward administration of
+controlled drugs has no second-person witness.

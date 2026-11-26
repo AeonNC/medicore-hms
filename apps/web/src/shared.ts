@@ -25,6 +25,22 @@ export const todayISO = () => new Date().toLocaleDateString('en-CA', { timeZone:
 export const time = (iso?: string) =>
   iso ? new Date(iso).toLocaleTimeString('en-IN', { timeZone: HOSPITAL_TZ, hour: '2-digit', minute: '2-digit' }) : '—'
 
+export const dateTime = (iso?: string) =>
+  iso ? new Date(iso).toLocaleString('en-IN', { timeZone: HOSPITAL_TZ, dateStyle: 'medium', timeStyle: 'short' }) : '—'
+
+/** Beds of the facility a patient can be put into right now. */
+export function useFreeBeds() {
+  const facilityId = useFacilityId()
+  const wards = useQuery({
+    queryKey: ['wards', facilityId],
+    enabled: !!facilityId,
+    queryFn: () => api<Schemas['WardView'][]>(`/org/facilities/${facilityId}/wards`),
+  })
+  return (wards.data ?? []).flatMap((w) => (w.beds ?? [])
+    .filter((b) => b.status === 'AVAILABLE' || b.status === 'RESERVED')
+    .map((b) => ({ id: b.id!, label: `${w.name} · ${b.code}${b.status === 'RESERVED' ? ' (reserved)' : ''}` })))
+}
+
 export const ageSex = (p: { ageYears?: number; sex?: string }) => `${p.ageYears ?? '?'}y · ${p.sex?.[0] ?? '?'}`
 
 export type SlipLine = [text: string, style?: string]

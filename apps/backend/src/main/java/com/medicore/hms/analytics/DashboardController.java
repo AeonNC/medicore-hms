@@ -54,7 +54,7 @@ class DashboardController {
                 .params(facilityId, from, to).query((rs, i) -> byStatus.put(rs.getString("status"), rs.getLong("n"))).list();
         long walkIns = jdbc.sql("select count(*) from sched.appointment where facility_id = ? and source = 'WALK_IN' and start_at >= ? and start_at < ?")
                 .params(facilityId, from, to).query(Long.class).single();
-        long finished = jdbc.sql("select count(*) from clinical.encounter where facility_id = ? and status = 'FINISHED' and finished_at >= ? and finished_at < ?")
+        long finished = jdbc.sql("select count(*) from clinical.encounter where facility_id = ? and type = 'OPD' and status = 'FINISHED' and finished_at >= ? and finished_at < ?")
                 .params(facilityId, from, to).query(Long.class).single();
 
         Map<String, BigDecimal> byMode = new java.util.TreeMap<>();

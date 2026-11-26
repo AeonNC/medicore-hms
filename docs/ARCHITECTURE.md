@@ -17,10 +17,11 @@
 | `billing` | Tariffs, bills, GST, discounts, payments and receipts | platform, patient, workforce, scheduling |
 | `inventory` | Item master, stores, suppliers, batches, stock, ledger, PO, GRN, transfers, wastage, alerts (`StockService` is the only writer) | platform, identity |
 | `pharmacy` | Dispensing, substitutions, returns, controlled-drug register | platform, clinical, inventory, billing, patient, identity |
+| `inpatient` | Admissions, bed stays, medication administration record, discharge summary | platform, patient, workforce, organization, clinical |
 | `analytics` | Read-only dashboards (plain SQL across schemas; never writes) | — |
 
-Planned modules (one per phase): emergency, inpatient, lab, radiology,
-pharmacy, inventory, billing, insurance, notification, documents, sync, integration, analytics.
+Planned modules (one per phase): emergency, lab, radiology,
+insurance, notification, documents, sync, integration, analytics.
 
 **Rules**
 - Modules reference each other's data by UUID and never share JPA relationships. Cross-module calls go through the public

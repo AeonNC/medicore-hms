@@ -89,7 +89,7 @@ final class ClinicalApi {
     record EncounterView(UUID id, PatientSummary patient, UUID appointmentId, UUID doctorId, String doctorName, Encounter.Status status,
                          Encounter.Priority triagePriority, String chiefComplaint, LocalDate followUpOn, String followUpAdvice,
                          Instant startedAt, Instant finishedAt, Long version, List<VitalsView> vitals, List<NoteView> notes,
-                         List<DiagnosisView> diagnoses, List<PrescriptionView> prescriptions, List<ReferralView> referrals) {}
+                         List<DiagnosisView> diagnoses, List<PrescriptionView> prescriptions, List<ReferralView> referrals, String type) {}
 }
 
 @RestController

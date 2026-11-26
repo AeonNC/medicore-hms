@@ -4,17 +4,18 @@ Offline-capable hospital information system. **Java (Spring Boot 4.2, Java 21)**
 **Python** handles ops tooling (seed data, key generation, imports, reports); the database is a **local PostgreSQL 18**
 server (port 5433, database `medicore_hms`), inspected with pgAdmin.
 
-Status: **Phases 0–2 done**: sign-in, roles, audit trail, patient registry (encrypted identifiers, consent, documents,
+Status: **Phases 0–4 done**: sign-in, roles, audit trail, patient registry (encrypted identifiers, consent, documents,
 break-glass), staff, wards and beds, OPD appointments and queues, and the OPD clinical workflow (triage, vitals, signed
 notes, ICD-10 diagnoses, prescriptions with allergy checks, referrals) with GST billing, receipts and an OPD dashboard;
 pharmacy and inventory (item master, batches with expiry, FEFO stock ledger, purchase orders, GRN, transfers, wastage,
-dispensing with substitutions and returns, witnessed controlled drugs). Repository: https://github.com/AeonNC/medicore-hms
+dispensing with substitutions and returns, witnessed controlled drugs); inpatient care (admission, bed transfers, medication record, rounds on the visit record,
+discharge summary). Repository: https://github.com/AeonNC/medicore-hms
 See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Layout
 
 ```
-apps/backend/   Spring Boot API (modules: platform, identity, access, audit, organization, patient, workforce, scheduling)
+apps/backend/   Spring Boot API (modules: platform, identity, access, audit, organization, patient, workforce, scheduling, clinical, billing, inventory, pharmacy, inpatient)
 apps/web/       React web app (staff consoles)
 tools/          Python tooling (hms.py)
 e2e/            Python Playwright browser tests

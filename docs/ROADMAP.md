@@ -6,8 +6,8 @@
 | 1 | Patients (identifiers, contacts, insurance, allergies, consent, documents), staff, wards/beds, appointments, queue tokens, break-glass, reception console | **Done** |
 | 2 | OPD: visit, triage and vitals, consultation, ICD-10 diagnosis, prescription, referral, OPD bill, dashboards | **Done** |
 | 3 | Pharmacy and inventory: drug master, batches, stock ledger, dispense, returns, PO/GRN, transfers, wastage, alerts, controlled drugs | **Done** |
-| 4 | IPD and nursing: admission, bed board, transfers, MAR, rounds, discharge summary | Next |
-| 5 | Lab and radiology: catalog, samples (barcode), results and validation, critical alerts, PDF reports, mock PACS | |
+| 4 | IPD and nursing: admission, bed board, transfers, MAR, rounds, discharge summary | **Done** |
+| 5 | Lab and radiology: catalog, samples (barcode), results and validation, critical alerts, PDF reports, mock PACS | Next |
 | 6 | Billing and insurance: packages, discounts, GST, refunds, TPA claims, reconciliation | |
 | 7 | Offline sync: PWA, encrypted store, outbox, conflicts UI | |
 | 8 | Integrations and patient portal: ABDM/FHIR, HL7, SMS/WhatsApp/email, payments | |
@@ -27,3 +27,6 @@
 - Rosters, shifts and leave (HR); rooms are a label on the bed for now.
 - Data-principal requests (export, correction) and the breach workflow.
 - Queue display screen with server push (it polls every 10 seconds today).
+- **Inpatient billing is not built:** bed days and ward charges are never billed. Needed before real use (Phase 6).
+- Inpatient gaps: cancelling an admission made by mistake (today it takes a discharge); dose times and overdue-dose
+  worklist; witness and stock link when a controlled drug is given on the ward; nursing notes and intake/output charts.
