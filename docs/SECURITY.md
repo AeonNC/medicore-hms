@@ -1,0 +1,49 @@
+# Security
+
+**Authentication**
+- Passwords hashed with Argon2id.
+- Access JWT (RS256) lasts 10 minutes and carries the `roles` and `perms` claims. Permission changes take effect at the next refresh.
+- Refresh tokens are random 256-bit values, stored as SHA-256 hashes and sent in an `HttpOnly; SameSite=Strict` cookie
+  scoped to `/api/v1/auth`. Every refresh rotates the token. Replaying a spent token revokes the whole session family and is audited.
+- Five failed logins lock the account for 15 minutes. Unknown users and wrong passwords return the same error with the same timing.
+- In production, `JWT_PRIVATE_KEY` must be set. Without it the API uses an ephemeral key and all sessions end on restart.
+
+**Authorization**
+- Default deny: every endpoint declares a permission.
+- Roles bundle permissions; grants can be scoped to a facility.
+- No escalation: privileged permissions (`user.manage`, `role.assign`, `audit.read`, `patient.read.restricted`) can only be
+  granted by someone who holds them. HR and admins can still create clinical accounts without having clinical access.
+- Denied requests are audited (`ACCESS_DENIED`).
+
+**Audit trail**
+- `audit.audit_log` is written in the same transaction as the change it records.
+- Triggers reject UPDATE, DELETE and TRUNCATE.
+- A sealer links committed rows into a SHA-256 chain every 5 seconds; `GET /audit-logs/verify` re-computes it.
+- Limits:
+  - Rows can only be detected as tampered once they are sealed.
+  - A database owner can drop the triggers. In production, the API should connect as a role that can only INSERT into audit,
+    and the latest chain hash should be anchored outside the database.
+  - Both are scheduled for Phase 9.
+
+**Data protection**
+- Self-hosted PostgreSQL: data stays on the hospital's own servers. Local development connects without TLS; production must use
+  `DB_SSLMODE=verify-full`, an encrypted data volume and encrypted backups.
+- Logs hold request IDs and staff IDs only. Exception messages are not logged, because they can carry data values.
+- Field encryption: mobile, e-mail, identifiers, contact phones and policy numbers are AES-256-GCM encrypted with keys derived
+  from `PII_ENCRYPTION_KEY`. **Back that key up separately: without it the data cannot be read.** Exact search uses HMAC blind indexes.
+- Aadhaar: only the last 4 digits can be stored; full numbers are rejected. Identifiers and policy numbers are shown masked.
+- Every patient open, search, update and document download is audited with `patient_id` (who saw whose record).
+- Restricted records need `patient.read.restricted` or break-glass: a reason code plus text, 60-minute access, audited as
+  `BREAK_GLASS`. Auditors can review these entries in the audit log.
+- Patient search uses POST bodies, so names and numbers never appear in URLs or access logs.
+- Clinical integrity: only `diagnosis.write` (doctors) can code diagnoses; pharmacists, receptionists and cashiers cannot.
+  Signed notes are immutable and changed only by signed amendments; diagnoses are never deleted. Every encounter read and
+  write is audited against the patient and respects restricted records and break-glass.
+- Prescribing a drug that matches a recorded drug allergy needs a written clinical reason, audited as `ALLERGY_OVERRIDE`.
+- Money: discounts need `billing.discount` and a reason, payments are append-only receipts, and only unpaid bills can be cancelled.
+
+**DPDP Act**: registration records which privacy-notice version was explained (treatment is a legitimate use). Optional
+purposes (ABDM sharing, research, SMS/WhatsApp, teleconsultation) have explicit consent with evidence and withdrawal.
+Still to come: data-principal requests (export, correction, erasure as restriction where medical-record retention applies)
+and the breach workflow.
+This is a design mapping, not legal advice; it needs review by the hospital's DPO.

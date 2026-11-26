@@ -1,0 +1,80 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
+import { api, type Schemas } from '../api/client'
+import { useAuth } from '../auth'
+import { Badge, Button, Card, ErrorNote, Field, Input, PageTitle, Skeleton, Table } from '../ui'
+
+const schema = z.object({
+  username: z.string().regex(/^[A-Za-z0-9._-]{3,50}$/, '3–50 letters, digits, dot, dash or underscore'),
+  displayName: z.string().trim().min(1, 'Required').max(120),
+  password: z.string().min(12, 'At least 12 characters').max(128),
+  roles: z.array(z.string()).min(1, 'Pick at least one role'),
+})
+
+export default function Users() {
+  const { can } = useAuth()
+  const qc = useQueryClient()
+  const users = useQuery({ queryKey: ['users'], queryFn: () => api<Schemas['UserView'][]>('/admin/users') })
+  const canCreate = can('user.manage') && can('role.assign')
+  const roles = useQuery({ queryKey: ['roles'], enabled: canCreate, queryFn: () => api<Schemas['RoleView'][]>('/admin/roles') })
+
+  const form = useForm({ resolver: zodResolver(schema), defaultValues: { roles: [] as string[] } })
+  const create = useMutation({
+    mutationFn: (body: z.infer<typeof schema>) => api('/admin/users', { method: 'POST', body }),
+    onSuccess: () => {
+      form.reset()
+      qc.invalidateQueries({ queryKey: ['users'] })
+    },
+  })
+  const e = form.formState.errors
+
+  return (
+    <>
+      <PageTitle>Users</PageTitle>
+      <div className="space-y-6">
+        {canCreate && (
+          <Card title="Create user">
+            <form onSubmit={form.handleSubmit((v) => create.mutate(v))} className="space-y-4" noValidate>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field label="Username" error={e.username?.message}><Input autoComplete="off" {...form.register('username')} /></Field>
+                <Field label="Full name" error={e.displayName?.message}><Input {...form.register('displayName')} /></Field>
+                <Field label="Initial password" error={e.password?.message}><Input type="password" autoComplete="new-password" {...form.register('password')} /></Field>
+              </div>
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium text-slate-700">Roles</legend>
+                <div className="flex flex-wrap gap-2">
+                  {roles.data?.map((r) => (
+                    <label key={r.code} className="flex h-11 items-center gap-2 rounded-lg px-3 ring-1 ring-slate-300 has-checked:bg-brand-50 has-checked:ring-brand-600">
+                      <input type="checkbox" value={r.code} {...form.register('roles')} /> {r.name}
+                    </label>
+                  ))}
+                </div>
+                {e.roles && <p className="mt-1 text-sm text-red-700">{e.roles.message}</p>}
+              </fieldset>
+              <ErrorNote error={create.error} />
+              <Button type="submit" disabled={create.isPending}>Create user</Button>
+            </form>
+          </Card>
+        )}
+
+        <Card>
+          <ErrorNote error={users.error} />
+          {users.isLoading ? <Skeleton /> : (
+            <Table head={['Username', 'Name', 'Status', 'Last sign-in']} empty={users.data?.length === 0}>
+              {users.data?.map((u) => (
+                <tr key={u.id}>
+                  <td className="font-mono">{u.username}</td>
+                  <td>{u.displayName}</td>
+                  <td><Badge tone={u.active ? 'green' : 'red'}>{u.active ? 'Active' : 'Inactive'}</Badge></td>
+                  <td>{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('en-IN') : '—'}</td>
+                </tr>
+              ))}
+            </Table>
+          )}
+        </Card>
+      </div>
+    </>
+  )
+}

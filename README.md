@@ -1,0 +1,72 @@
+# MediCore HMS
+
+Offline-capable hospital information system. **Java (Spring Boot 4.2, Java 21)** serves the REST API;
+**Python** handles ops tooling (seed data, key generation, imports, reports); the database is a **local PostgreSQL 18**
+server (port 5433, database `medicore_hms`), inspected with pgAdmin.
+
+Status: **Phases 0–2 done**: sign-in, roles, audit trail, patient registry (encrypted identifiers, consent, documents,
+break-glass), staff, wards and beds, OPD appointments and queues, and the OPD clinical workflow (triage, vitals, signed
+notes, ICD-10 diagnoses, prescriptions with allergy checks, referrals) with GST billing, receipts and an OPD dashboard.
+See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Layout
+
+```
+apps/backend/   Spring Boot API (modules: platform, identity, access, audit, organization, patient, workforce, scheduling)
+apps/web/       React web app (staff consoles)
+tools/          Python tooling (hms.py)
+e2e/            Python Playwright browser tests
+docs/           ARCHITECTURE, DATA_MODEL, API, OFFLINE_SYNC, SECURITY, ROADMAP
+```
+
+## Setup
+
+1. Create the database once (pgAdmin → Query Tool on `postgres`): `CREATE DATABASE medicore_hms;`
+   Then `copy .env.example .env` and set `DB_PASSWORD` to your local `postgres` password.
+2. Generate the JWT signing key and the field-encryption key, and paste both printed lines into `.env`
+   (back up `PII_ENCRYPTION_KEY`: encrypted patient data is unreadable without it):
+   ```powershell
+   cd tools; uv run hms.py keygen
+   ```
+3. Build and run the API. Flyway applies the migrations on startup. Running the jar (not `bootRun`) keeps Gradle free for tests:
+   ```powershell
+   cd apps/backend; ./gradlew bootJar; java -jar build/libs/backend-0.1.0.jar
+   ```
+   Swagger UI: http://localhost:8080/swagger-ui.html · health: http://localhost:9090/actuator/health
+4. Create the first administrator, or load DEMO data: one `demo.<role>` user per role (passwords in `tools/.demo-credentials.txt`),
+   doctors with OPD timetables, wards, a DEMO price list, and `demo.doctor` linked to Dr Demo Sharma.
+   Load your licensed ICD-10 list with `uv run hms.py import-icd10 codes.csv` (columns `code,title`).
+   ```powershell
+   cd tools; uv run hms.py create-admin
+   ```
+   ```powershell
+   cd tools; uv run hms.py seed-demo
+   ```
+
+5. Start the web app and open http://localhost:5173:
+   ```powershell
+   cd apps/web; npm install; npm run dev
+   ```
+
+Docker alternative to step 3: `docker compose up --build`.
+
+**pgAdmin:** open the `medicore_hms` database on your local server (port 5433). Application tables are in the `org`, `iam`, `access` and `audit` schemas; Flyway history is in `flyway`.
+
+## Tests
+
+```powershell
+cd apps/backend; ./gradlew test
+```
+
+Needs Docker running. Integration tests start a throwaway Postgres 18 container (Testcontainers) and never touch `medicore_hms`. They cover
+login, refresh rotation and reuse detection, account lockout, RBAC denial and its audit row, privilege escalation, validation
+errors, audit immutability and tamper detection, module boundaries, the rule that every endpoint declares a permission,
+patient duplicates, encryption at rest, break-glass, and double booking (including 6 concurrent bookings of one slot).
+
+Browser tests (API, web app and DEMO data must be running):
+
+```powershell
+cd e2e; uv run playwright install chromium; uv run pytest
+```
+
+Local toolchain on this machine: JDK at `D:\dev-cache\tools\jdk-21*` (set `JAVA_HOME`), Gradle cache at `GRADLE_USER_HOME=D:\dev-cache\gradle`.

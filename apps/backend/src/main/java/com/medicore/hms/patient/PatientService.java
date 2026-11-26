@@ -1,0 +1,294 @@
+package com.medicore.hms.patient;
+
+import com.medicore.hms.platform.ApiException;
+import com.medicore.hms.platform.AuditSink;
+import com.medicore.hms.platform.CurrentUser;
+import com.medicore.hms.platform.FieldCrypto;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.Year;
+import java.util.*;
+import java.util.regex.Pattern;
+
+import static com.medicore.hms.patient.PatientApi.*;
+
+@Service
+public class PatientService {
+
+    /** What other modules may know about a patient (queues, appointments, bills). */
+    public record PatientSummary(UUID id, String mrn, String name, String sex, Integer ageYears, String phoneMasked, boolean restricted) {}
+
+    private static final Pattern MRN = Pattern.compile("[A-Z]{2,5}-\\d{2}-\\d{8}");
+    private static final Duration BREAK_GLASS_WINDOW = Duration.ofMinutes(60);
+
+    private final PatientRepository patients;
+    private final AllergyRepository allergies;
+    private final ConsentRepository consents;
+    private final BreakGlassRepository breakGlass;
+    private final FieldCrypto crypto;
+    private final AuditSink audit;
+    private final String mrnPrefix;
+
+    PatientService(PatientRepository patients, AllergyRepository allergies, ConsentRepository consents, BreakGlassRepository breakGlass,
+                   FieldCrypto crypto, AuditSink audit, @Value("${medicore.mrn-prefix}") String mrnPrefix) {
+        this.patients = patients;
+        this.allergies = allergies;
+        this.consents = consents;
+        this.breakGlass = breakGlass;
+        this.crypto = crypto;
+        this.audit = audit;
+        this.mrnPrefix = mrnPrefix;
+    }
+
+    // ---- registration and demographics -------------------------------------------------------------
+
+    @Transactional
+    PatientView register(PatientRequest req) {
+        if (req.facilityId() == null || req.noticeVersion() == null || req.noticeVersion().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "NOTICE_REQUIRED", "Facility and the privacy notice version shown to the patient are required");
+        }
+        String phoneHash = crypto.blindIndex(FieldCrypto.digits(req.phone()));
+        if (!req.confirmNotDuplicate() && phoneHash != null) {
+            String name = (req.givenName() + " " + Objects.toString(req.familyName(), "")).trim().toLowerCase();
+            List<PatientSummary> similar = patients.findByPhoneHash(phoneHash).stream()
+                    .filter(p -> similarity(p.fullName().toLowerCase(), name) >= 0.5)
+                    .map(this::summary).toList();
+            if (!similar.isEmpty()) {
+                throw new ApiException(HttpStatus.CONFLICT, "POSSIBLE_DUPLICATE",
+                        "A patient with the same phone number and a similar name exists", Map.of("candidates", similar));
+            }
+        }
+        Patient p = new Patient();
+        p.mrn = "%s-%02d-%08d".formatted(mrnPrefix, Year.now().getValue() % 100, patients.nextMrnNumber());
+        p.facilityId = req.facilityId();
+        p.noticeVersion = req.noticeVersion();
+        apply(p, req);
+        patients.save(p);
+        return view(p);
+    }
+
+    @Transactional
+    PatientView update(UUID id, PatientRequest req) {
+        Patient p = open(id, "PATIENT_UPDATE");
+        if (!Objects.equals(req.version(), p.getVersion())) {
+            throw new ApiException(HttpStatus.CONFLICT, "VERSION_CONFLICT", "The record was changed by someone else; reload and retry");
+        }
+        apply(p, req);
+        return view(patients.saveAndFlush(p));
+    }
+
+    private void apply(Patient p, PatientRequest req) {
+        if ((req.dateOfBirth() == null) == (req.ageYears() == null)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "DOB_OR_AGE", "Give either the date of birth or the age in years");
+        }
+        p.givenName = req.givenName().trim();
+        p.familyName = blankToNull(req.familyName());
+        p.sex = req.sex();
+        p.dobEstimated = req.dateOfBirth() == null;
+        p.dateOfBirth = req.dateOfBirth() != null ? req.dateOfBirth() : LocalDate.now().minusYears(req.ageYears()).withDayOfYear(1);
+        p.phone = FieldCrypto.digits(req.phone());
+        p.phoneHash = crypto.blindIndex(p.phone);
+        p.email = blankToNull(req.email());
+        Address a = req.address() == null ? new Address(null, null, null, null) : req.address();
+        p.addressLine = blankToNull(a.line());
+        p.city = blankToNull(a.city());
+        p.state = blankToNull(a.state());
+        p.pincode = blankToNull(a.pincode());
+        p.restricted = req.restricted();
+        if (req.identifiers() != null) {
+            p.identifiers.clear();
+            req.identifiers().forEach(i -> {
+                String value = normalize(i.type(), i.value());
+                p.identifiers.add(new Patient.Identifier(i.type(), value, crypto.blindIndex(value)));
+            });
+        }
+        if (req.emergencyContacts() != null) {
+            p.emergencyContacts.clear();
+            req.emergencyContacts().forEach(c -> p.emergencyContacts.add(new Patient.EmergencyContact(c.name().trim(), c.relationship().trim(), FieldCrypto.digits(c.phone()))));
+        }
+        if (req.insurance() != null) {
+            p.insurance.clear();
+            req.insurance().forEach(i -> p.insurance.add(new Patient.InsurancePolicy(i.scheme(), i.payerName().trim(), i.policyNumber().trim(), i.validUntil())));
+        }
+    }
+
+    private static String normalize(Patient.IdentifierType type, String raw) {
+        String v = raw.trim().toUpperCase();
+        return switch (type) {
+            case ABHA_NUMBER -> {
+                String d = FieldCrypto.digits(v);
+                if (d.length() != 14) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IDENTIFIER", "ABHA number must have 14 digits");
+                yield d;
+            }
+            case AADHAAR_LAST4 -> {
+                // Full Aadhaar numbers must not be stored; only the last four digits for matching paper records.
+                if (!v.matches("\\d{4}")) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IDENTIFIER", "Enter only the last 4 digits of Aadhaar");
+                yield v;
+            }
+            case ABHA_ADDRESS -> v.toLowerCase();
+            default -> v;
+        };
+    }
+
+    // ---- reading -----------------------------------------------------------------------------------
+
+    @Transactional // not read-only: every search writes an audit row
+    List<PatientSummary> search(String query) {
+        String q = query.trim();
+        String digits = FieldCrypto.digits(q);
+        List<Patient> found;
+        if (MRN.matcher(q.toUpperCase()).matches()) found = patients.findByMrn(q.toUpperCase());
+        else if (digits.length() == 10 && digits.length() == q.replaceAll("[\\s+-]", "").length()) found = patients.findByPhoneHash(crypto.blindIndex(digits));
+        else if (digits.length() == 14) found = patients.findByIdentifierHash(crypto.blindIndex(digits));
+        else if (q.length() >= 2) found = patients.searchByName(q);
+        else found = List.of();
+        audit.record(null, "PATIENT_SEARCH", "Patient", null, "SUCCESS", Map.of("results", found.size()));
+        return found.stream().map(this::summary).toList();
+    }
+
+    @Transactional
+    PatientView get(UUID id) {
+        return view(open(id, "PATIENT_VIEW"));
+    }
+
+    /** Loads a patient for the current user, enforcing restricted-record rules and auditing the access. */
+    @Transactional
+    Patient open(UUID id, String action) {
+        Patient p = patients.findById(id).orElseThrow(() -> ApiException.notFound("Patient"));
+        if (p.restricted && !CurrentUser.permissions().contains("patient.read.restricted")) {
+            UUID user = CurrentUser.id().orElseThrow();
+            if (!breakGlass.existsByPatientIdAndUserIdAndExpiresAtAfter(id, user, Instant.now())) {
+                audit.recordPatient(action, id, "DENIED", Map.of("reason", "RESTRICTED"));
+                throw new ApiException(HttpStatus.FORBIDDEN, "BREAK_GLASS_REQUIRED",
+                        "Restricted record. Use emergency access (break-glass) with a reason if you are treating this patient.");
+            }
+            audit.recordPatient(action, id, "SUCCESS", Map.of("breakGlass", true));
+        } else {
+            audit.recordPatient(action, id, "SUCCESS", null);
+        }
+        return p;
+    }
+
+    /** Time-boxed emergency access to a restricted record; always audited and flagged for review. */
+    @Transactional
+    void breakGlass(UUID id, BreakGlassRequest req) {
+        if (!patients.existsById(id)) throw ApiException.notFound("Patient");
+        BreakGlass bg = new BreakGlass();
+        bg.patientId = id;
+        bg.userId = CurrentUser.id().orElseThrow();
+        bg.reasonCode = req.reasonCode();
+        bg.reason = req.reason().trim();
+        bg.expiresAt = Instant.now().plus(BREAK_GLASS_WINDOW);
+        breakGlass.save(bg);
+        audit.recordPatient("BREAK_GLASS", id, "SUCCESS", Map.of("reasonCode", req.reasonCode(), "expiresAt", bg.expiresAt.toString()));
+    }
+
+    /** For other modules: enforces restricted-record rules and writes the patient access audit row. */
+    @Transactional
+    public void assertAccess(UUID patientId, String action) {
+        open(patientId, action);
+    }
+
+    /** Active drug allergies (substance names) for prescription safety checks. */
+    @Transactional(readOnly = true)
+    public List<String> activeDrugAllergies(UUID patientId) {
+        return allergies.findByPatientIdOrderByActiveDescCreatedAtDesc(patientId).stream()
+                .filter(a -> a.active && a.category == Allergy.Category.DRUG).map(a -> a.substance).toList();
+    }
+
+    /** Batch lookup for other modules. Restricted patients are returned with their name hidden. */
+    @Transactional(readOnly = true)
+    public Map<UUID, PatientSummary> summaries(Collection<UUID> ids) {
+        Map<UUID, PatientSummary> result = new HashMap<>();
+        patients.findAllById(ids).forEach(p -> result.put(p.getId(), summary(p)));
+        return result;
+    }
+
+    // ---- allergies and consent ---------------------------------------------------------------------
+
+    @Transactional
+    AllergyView addAllergy(UUID patientId, AllergyRequest req) {
+        open(patientId, "ALLERGY_ADD");
+        Allergy a = new Allergy();
+        a.patientId = patientId;
+        a.substance = req.substance().trim();
+        a.category = req.category();
+        a.severity = req.severity();
+        a.reaction = blankToNull(req.reaction());
+        return AllergyView.of(allergies.save(a));
+    }
+
+    @Transactional
+    void inactivateAllergy(UUID patientId, UUID allergyId) {
+        open(patientId, "ALLERGY_INACTIVATE");
+        Allergy a = allergies.findById(allergyId).filter(x -> x.patientId.equals(patientId)).orElseThrow(() -> ApiException.notFound("Allergy"));
+        a.active = false;
+    }
+
+    @Transactional
+    ConsentView recordConsent(UUID patientId, ConsentRequest req) {
+        open(patientId, "CONSENT_RECORD");
+        Consent c = new Consent();
+        c.patientId = patientId;
+        c.purpose = req.purpose();
+        c.granted = req.granted();
+        c.noticeVersion = req.noticeVersion();
+        c.evidence = req.evidence().trim();
+        return ConsentView.of(consents.save(c));
+    }
+
+    @Transactional
+    void withdrawConsent(UUID patientId, UUID consentId) {
+        open(patientId, "CONSENT_WITHDRAW");
+        Consent c = consents.findById(consentId).filter(x -> x.patientId.equals(patientId)).orElseThrow(() -> ApiException.notFound("Consent"));
+        if (c.withdrawnAt == null) c.withdrawnAt = Instant.now();
+    }
+
+    // ---- mapping -----------------------------------------------------------------------------------
+
+    private PatientView view(Patient p) {
+        return new PatientView(p.getId(), p.mrn, p.givenName, p.familyName, p.sex, p.dateOfBirth, p.dobEstimated, age(p.dateOfBirth),
+                p.phone, p.email, new Address(p.addressLine, p.city, p.state, p.pincode), p.facilityId, p.restricted, p.noticeVersion,
+                p.getVersion(),
+                p.identifiers.stream().map(i -> new IdentifierView(i.type(), FieldCrypto.mask(i.value()))).toList(),
+                p.emergencyContacts.stream().map(c -> new ContactInput(c.name(), c.relationship(), c.phone())).toList(),
+                p.insurance.stream().map(i -> new InsuranceView(i.scheme(), i.payerName(), FieldCrypto.mask(i.policyNumber()), i.validUntil())).toList(),
+                allergies.findByPatientIdOrderByActiveDescCreatedAtDesc(p.getId()).stream().map(AllergyView::of).toList(),
+                consents.findByPatientIdOrderByCreatedAtDesc(p.getId()).stream().map(ConsentView::of).toList());
+    }
+
+    private PatientSummary summary(Patient p) {
+        return new PatientSummary(p.getId(), p.mrn, p.restricted ? "Restricted record" : p.fullName(), p.sex.name(),
+                age(p.dateOfBirth), p.restricted ? null : FieldCrypto.mask(p.phone), p.restricted);
+    }
+
+    private static Integer age(LocalDate dob) {
+        return dob == null ? null : Period.between(dob, LocalDate.now()).getYears();
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    /** Dice coefficient on character bigrams: cheap, good enough to flag likely duplicates. */
+    private static double similarity(String a, String b) {
+        Set<String> x = bigrams(a), y = bigrams(b);
+        if (x.isEmpty() || y.isEmpty()) return a.equals(b) ? 1 : 0;
+        Set<String> common = new HashSet<>(x);
+        common.retainAll(y);
+        return 2.0 * common.size() / (x.size() + y.size());
+    }
+
+    private static Set<String> bigrams(String s) {
+        Set<String> out = new HashSet<>();
+        for (int i = 0; i + 1 < s.length(); i++) out.add(s.substring(i, i + 2));
+        return out;
+    }
+}

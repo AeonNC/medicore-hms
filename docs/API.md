@@ -1,0 +1,88 @@
+# API
+
+Live contract: `/v3/api-docs` (OpenAPI 3) and `/swagger-ui.html`. Base path `/api/v1`.
+
+**Conventions**
+- Bearer JWT on every endpoint except login, refresh and logout. Every endpoint declares `@PreAuthorize`; a test enforces this.
+- Errors use RFC 9457 Problem Details with `code` (stable) and `requestId`. Validation errors add `fieldErrors[]`.
+  Responses never echo submitted values or identifiers.
+- `X-Request-Id` is accepted (8–64 chars `[A-Za-z0-9-]`) or generated, then returned and logged.
+- URLs carry only opaque UUIDs. Patient search will use `POST …/search`, so names and phone numbers stay out of URLs and logs.
+- Business actions get explicit endpoints (`POST /appointments/{id}/check-in`), not status edits.
+- Concurrent edits: a version conflict returns `409 VERSION_CONFLICT`.
+
+**Phase 0 endpoints**
+
+| Method & path | Permission |
+|---|---|
+| `POST /auth/login` → access token + `mc_refresh` cookie | public |
+| `POST /auth/refresh` (rotates the cookie) · `POST /auth/logout` | public (cookie) |
+| `GET /auth/me` | authenticated |
+| `GET /org/facilities` · `GET /org/facilities/{id}/departments` | `org.read` |
+| `POST /org/facilities/{id}/departments` · `DELETE /org/departments/{id}` | `org.manage` |
+| `GET /admin/users` | `user.read` |
+| `POST /admin/users` | `user.manage` + `role.assign` |
+| `GET /admin/roles` | `role.read` |
+| `PUT /admin/users/{id}/roles` | `role.assign` |
+| `GET /audit-logs` (keyset paging via `beforeSeq`) · `GET /audit-logs/verify` | `audit.read` |
+
+**Phase 1 endpoints**
+
+| Method & path | Permission |
+|---|---|
+| `POST /patients/search` `{query}` (MRN, 10-digit mobile, 14-digit ABHA, or name) | `patient.read` |
+| `POST /patients` (409 `POSSIBLE_DUPLICATE` + `candidates` unless `confirmNotDuplicate`) | `patient.create` |
+| `GET /patients/{id}` (audited `PATIENT_VIEW`) · `PUT /patients/{id}` (needs `version`; null lists stay unchanged) | `patient.read` · `patient.update` |
+| `POST /patients/{id}/break-glass` `{reasonCode, reason}` → 60 min access to a restricted record | `patient.read` |
+| `POST /patients/{id}/allergies` · `POST …/allergies/{aid}/inactivate` | `allergy.write` |
+| `POST /patients/{id}/consents` · `POST …/consents/{cid}/withdraw` | `consent.manage` |
+| `GET /patients/{id}/documents` · `GET …/documents/{did}/content` · `POST …/documents` (multipart, PDF/JPEG/PNG ≤ 10 MB) | `document.read` · `document.write` |
+| `GET /staff?type=&departmentId=` · `POST /staff` · `PUT /staff/{id}` | `staff.read` · `staff.manage` |
+| `GET /org/facilities/{id}/wards` (bed board) · `POST …/wards` · `POST /org/wards/{id}/beds` | `bed.read` · `bed.manage` |
+| `POST /org/beds/{id}/status` `{status, version}` (housekeeping moves only) | `bed.status` |
+| `GET` / `PUT /doctors/{id}/availability` (weekly OPD timetable) | `appointment.read` · `availability.manage` |
+| `GET /doctors/{id}/slots?date=` · `GET /appointments?facilityId=` or `doctorId=` `&date=` | `appointment.read` |
+| `POST /appointments` (409 `SLOT_UNAVAILABLE` + `alternatives`) · `POST /appointments/walk-in` | `appointment.manage` |
+| `POST /appointments/{id}/check-in` · `/cancel` `{reason}` · `/no-show` | `appointment.manage` |
+| `GET /doctors/{id}/queue?date=` · `POST /queue/{tokenId}/{call, serve, skip, requeue}` | `queue.read` · `queue.manage` |
+
+**Phase 2 endpoints**
+
+| Method & path | Permission |
+|---|---|
+| `GET /encounters?facilityId=&date=` or `?patientId=` · `GET /encounters/{id}` · `GET /appointments/{id}/encounter` | `encounter.read` |
+| `GET /icd10?q=` (code prefix, words or fuzzy title) | `encounter.read` |
+| `POST /encounters/{id}/triage` `{priority, chiefComplaint}` · `POST …/vitals` (plausibility ranges) | `vitals.write` |
+| `PUT /encounters/{id}/note` `{noteId?, history, examination, assessment, plan}` (own draft) · `POST …/notes/{nid}/sign` · `…/amend` | `note.write` |
+| `POST /encounters/{id}/diagnoses` `{code, kind, primary}` · `POST …/diagnoses/{did}/entered-in-error` | `diagnosis.write` |
+| `POST /encounters/{id}/prescriptions` (409 `ALLERGY_CONFLICT` unless `allergyOverride` ≥ 10 chars) · `POST …/{pid}/cancel` | `prescription.write` |
+| `POST /encounters/{id}/referrals` `{toDepartmentId, urgency, reason}` | `referral.write` |
+| `POST /encounters/{id}/finish` `{followUpOn?, followUpAdvice?}` (needs a signed note, no open draft) | `note.write` |
+| `GET /tariffs` · `POST /tariffs` (GST 0/5/12/18/28) | `billing.read` · `tariff.manage` |
+| `GET /bills?facilityId=&date=` or `?patientId=` · `GET /bills/{id}` · `POST /bills` · `POST …/items` · `DELETE …/items/{line}` · `POST …/finalize` | `billing.read` · `billing.create` |
+| `POST /bills/{id}/items/{line}/discount` `{amount, reason}` | `billing.discount` |
+| `POST /bills/{id}/payments` `{amount, mode, reference}` (reference required except cash) | `payment.collect` |
+| `POST /bills/{id}/cancel` `{reason}` (unpaid only) | `billing.cancel` |
+| `GET /dashboard/opd?facilityId=&date=` | `dashboard.opd` |
+| `GET /staff/me` (the signed-in user's staff profile) | `staff.read` |
+
+**State machines**
+- Appointment: `BOOKED → CHECKED_IN → IN_CONSULTATION → COMPLETED`; `BOOKED → CANCELLED | NO_SHOW`; `CHECKED_IN → CANCELLED`.
+- Queue token: `WAITING → CALLED → SERVED`; `WAITING/CALLED → SKIPPED → CALLED`; `CALLED → WAITING`.
+- Bed (manual): `AVAILABLE ↔ RESERVED / CLEANING / MAINTENANCE`; `OCCUPIED` only through admission (Phase 4).
+- Encounter: `OPEN → FINISHED`; `OPEN → CANCELLED` when its appointment is cancelled. Finishing completes the appointment and serves the token.
+- Clinical note: `DRAFT → SIGNED → AMENDED` (superseded by a signed amendment). Diagnosis: `ACTIVE → ENTERED_IN_ERROR`.
+- Prescription: `ACTIVE → CANCELLED` (`DISPENSED` arrives with pharmacy, Phase 3).
+- Bill: `DRAFT → FINAL → PAID`; `DRAFT/FINAL → CANCELLED` while unpaid. Numbers `INV/2026-27/000001` and receipts `RCP/…` are consecutive per financial year.
+
+| Code | Status |
+|---|---|
+| `INVALID_CREDENTIALS`, `SESSION_EXPIRED`, `UNAUTHENTICATED` | 401 |
+| `FORBIDDEN`, `PRIVILEGE_ESCALATION` | 403 |
+| `ACCOUNT_LOCKED` | 423 |
+| `VALIDATION_FAILED` | 400 |
+| `VERSION_CONFLICT`, `CONSTRAINT_VIOLATION`, `USERNAME_TAKEN`, `POSSIBLE_DUPLICATE`, `SLOT_UNAVAILABLE`, `INVALID_TRANSITION`, `NOT_TODAY` | 409 |
+| `BREAK_GLASS_REQUIRED` | 403 |
+| `INVALID_IDENTIFIER`, `DOB_OR_AGE`, `NOT_A_SLOT`, `NOT_A_DOCTOR` | 400 |
+| `IMPLAUSIBLE_BP`, `EMPTY_VITALS`, `EMPTY_NOTE`, `UNKNOWN_ICD10`, `FOLLOW_UP_DATE`, `INVALID_GST_RATE`, `DISCOUNT_TOO_HIGH`, `OVERPAYMENT`, `REFERENCE_REQUIRED`, `EMPTY_BILL` | 400 |
+| `ENCOUNTER_CLOSED`, `NOTE_LOCKED`, `NOT_SIGNED`, `NOTE_REQUIRED`, `DRAFT_OPEN`, `ALLERGY_CONFLICT`, `INVALID_STATE` | 409 |

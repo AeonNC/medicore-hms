@@ -1,0 +1,135 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import { api, type Schemas } from '../api/client'
+import { useAuth } from '../auth'
+import PatientBanner from '../PatientBanner'
+import { HOSPITAL_TZ, todayISO } from '../shared'
+import { Badge, Button, Card, ErrorNote, Field, Input, Select, Skeleton } from '../ui'
+import { type Act, Diagnoses, Notes, Prescriptions, Referrals } from './EncounterSections'
+
+type E = Schemas['EncounterView']
+
+/** One OPD visit: triage and vitals for nurses; notes, diagnoses, prescriptions, referrals and finishing for doctors. */
+export default function Encounter() {
+  const { id } = useParams()
+  const { can } = useAuth()
+  const qc = useQueryClient()
+  const encounter = useQuery({ queryKey: ['encounter', id], queryFn: () => api<E>(`/encounters/${id}`) })
+  const patientId = encounter.data?.patient?.id
+  const patient = useQuery({
+    queryKey: ['patient', patientId],
+    enabled: !!patientId,
+    queryFn: () => api<Schemas['PatientView']>(`/patients/${patientId}`),
+  })
+  /** Every write returns the updated visit; one helper keeps the cache and errors consistent. */
+  const act = useMutation({
+    mutationFn: ({ path, method = 'POST', body }: { path: string; method?: string; body?: unknown }) =>
+      api<E>(`/encounters/${id}${path}`, { method, body }),
+    onSuccess: (e) => qc.setQueryData(['encounter', id], e),
+  })
+
+  // Sections await each write (e.g. save-then-sign); errors surface once, through act.error.
+  const run: Act = (v) => act.mutateAsync(v).catch(() => undefined)
+
+  if (encounter.isLoading) return <Skeleton />
+  if (!encounter.data) return <ErrorNote error={encounter.error} />
+  const e = encounter.data
+  const open = e.status === 'OPEN'
+
+  return (
+    <>
+      {patient.data && <PatientBanner patient={patient.data} />}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Badge tone={open ? 'amber' : e.status === 'FINISHED' ? 'green' : 'red'}>Visit {e.status?.toLowerCase()}</Badge>
+        <span className="text-slate-600">with {e.doctorName}</span>
+        {e.chiefComplaint && <span className="text-slate-600">· {e.chiefComplaint}</span>}
+      </div>
+      <ErrorNote error={act.error} />
+      <div className="mt-4 grid gap-6 lg:grid-cols-2">
+        <Vitals e={e} canWrite={open && can('vitals.write')} act={run} />
+        <Notes e={e} canWrite={can('note.write')} act={run} />
+        <Diagnoses e={e} canWrite={can('diagnosis.write')} act={run} />
+        <Prescriptions e={e} canWrite={open && can('prescription.write')} act={act.mutateAsync} patientName={patient.data ? `${patient.data.givenName} ${patient.data.familyName ?? ''}` : ''} />
+        <Referrals e={e} canWrite={open && can('referral.write')} act={run} />
+        {can('note.write') && <Finish e={e} act={act.mutateAsync} />}
+      </div>
+    </>
+  )
+}
+
+const PRIORITIES = ['STANDARD', 'URGENT', 'IMMEDIATE']
+const FIELDS: [key: string, label: string][] = [
+  ['temperatureC', 'Temp °C'], ['pulseBpm', 'Pulse /min'], ['respRate', 'Resp /min'], ['systolicMmhg', 'BP systolic'],
+  ['diastolicMmhg', 'BP diastolic'], ['spo2Pct', 'SpO₂ %'], ['weightKg', 'Weight kg'], ['heightCm', 'Height cm'],
+]
+
+function Vitals({ e, canWrite, act }: { e: E; canWrite: boolean; act: Act }) {
+  const [priority, setPriority] = useState(e.triagePriority ?? 'STANDARD')
+  const [complaint, setComplaint] = useState(e.chiefComplaint ?? '')
+  const [values, setValues] = useState<Record<string, string>>({})
+  const save = () => {
+    const body = Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim() !== '').map(([k, v]) => [k, Number(v)]))
+    act({ path: '/vitals', body })
+    setValues({})
+  }
+  const latest = e.vitals?.[0] as Record<string, unknown> | undefined
+  return (
+    <Card title="Triage & vitals">
+      {canWrite && (
+        <form className="mb-4 grid gap-3 sm:grid-cols-[10rem_1fr_auto]" onSubmit={(ev) => { ev.preventDefault(); act({ path: '/triage', body: { priority, chiefComplaint: complaint } }) }}>
+          <Select value={priority} onChange={(ev) => setPriority(ev.target.value as typeof priority)} aria-label="Triage priority">
+            {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
+          </Select>
+          <Input placeholder="Chief complaint" value={complaint} onChange={(ev) => setComplaint(ev.target.value)} />
+          <Button type="submit" variant="secondary" disabled={!complaint.trim()}>Save triage</Button>
+        </form>
+      )}
+      {latest && (
+        <dl className="mb-4 grid grid-cols-4 gap-2 text-sm">
+          {FIELDS.map(([k, label]) => (
+            <div key={k} className="rounded-lg bg-slate-50 p-2"><dt className="text-slate-500">{label}</dt><dd className="text-lg font-semibold">{String(latest[k] ?? '—')}</dd></div>
+          ))}
+          <p className="col-span-4 text-xs text-slate-500">
+            Latest by {String(latest.recorderName)} at {new Date(String(latest.recordedAt)).toLocaleTimeString('en-IN', { timeZone: HOSPITAL_TZ })} · {e.vitals?.length} set(s)
+          </p>
+        </dl>
+      )}
+      {canWrite && (
+        <form className="grid grid-cols-2 gap-3 sm:grid-cols-4" onSubmit={(ev) => { ev.preventDefault(); save() }}>
+          {FIELDS.map(([k, label]) => (
+            <Field key={k} label={label}><Input inputMode="decimal" value={values[k] ?? ''} onChange={(ev) => setValues({ ...values, [k]: ev.target.value })} /></Field>
+          ))}
+          <Button type="submit" className="col-span-2 sm:col-span-4" disabled={!Object.values(values).some((v) => v.trim())}>Record vitals</Button>
+        </form>
+      )}
+    </Card>
+  )
+}
+
+function Finish({ e, act }: { e: E; act: (v: { path: string; body?: unknown }) => Promise<E> }) {
+  const navigate = useNavigate()
+  const [followUpOn, setFollowUpOn] = useState('')
+  const [advice, setAdvice] = useState('')
+  if (e.status !== 'OPEN') {
+    return (
+      <Card title="Visit closed">
+        <p className="text-slate-700">{e.followUpOn ? `Follow-up on ${e.followUpOn}. ${e.followUpAdvice ?? ''}` : 'No follow-up planned.'}</p>
+      </Card>
+    )
+  }
+  const finish = async () => {
+    if (!confirm('Finish this visit? Notes can still be amended afterwards, but no new orders can be added.')) return
+    await act({ path: '/finish', body: { followUpOn: followUpOn || null, followUpAdvice: advice || null } })
+    navigate('/consult')
+  }
+  return (
+    <Card title="Follow-up & finish">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Follow-up date"><Input type="date" min={todayISO()} value={followUpOn} onChange={(ev) => setFollowUpOn(ev.target.value)} /></Field>
+        <Field label="Advice"><Input value={advice} onChange={(ev) => setAdvice(ev.target.value)} /></Field>
+      </div>
+      <Button className="mt-4" onClick={finish}>Finish visit</Button>
+    </Card>
+  )
+}

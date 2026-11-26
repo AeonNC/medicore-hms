@@ -1,0 +1,44 @@
+spring:
+  application.name: medicore-hms
+  # Local runs read the repo-root .env; containers get the same keys as environment variables.
+  config.import: optional:file:../../.env[.properties],optional:file:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:medicore_hms}?sslmode=${DB_SSLMODE:disable}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:}
+    hikari.maximum-pool-size: ${DB_POOL_SIZE:10}
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+    properties.hibernate.jdbc.time_zone: UTC
+  jackson.deserialization.fail-on-null-for-primitives: false   # omitted booleans mean false
+  servlet.multipart:
+    max-file-size: 10MB
+    max-request-size: 11MB
+  flyway:
+    schemas: flyway          # history table lives in its own schema; migrations create the module schemas
+    create-schemas: true
+
+server:
+  forward-headers-strategy: native
+  error.include-message: never
+
+management:
+  server.port: ${MANAGEMENT_PORT:9090}   # keep off the public network
+  endpoints.web.exposure.include: health,info,prometheus
+  endpoint.health.probes.enabled: true
+
+springdoc.swagger-ui.path: /swagger-ui.html
+
+medicore:
+  pii-key: ${PII_ENCRYPTION_KEY:}          # base64 32-byte key for field encryption; required
+  mrn-prefix: ${MRN_PREFIX:MC}
+  timezone: ${HOSPITAL_TIMEZONE:Asia/Kolkata}   # OPD timetables and token days
+  auth:
+    issuer: medicore-hms
+    access-ttl: 10m
+    refresh-ttl: 12h
+    private-key: ${JWT_PRIVATE_KEY:}     # base64 PKCS#8 RSA key; blank = ephemeral dev key
+    cookie-secure: ${COOKIE_SECURE:true}
+    max-failed-logins: 5
+    lockout: 15m

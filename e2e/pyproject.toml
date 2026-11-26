@@ -1,0 +1,9 @@
+[project]
+name = "medicore-e2e"
+version = "0.1.0"
+description = "Browser end-to-end tests for MediCore HMS (Playwright)"
+requires-python = ">=3.12"
+dependencies = ["pytest>=8", "pytest-playwright>=0.6"]
+
+[tool.pytest.ini_options]
+addopts = "--browser chromium"

@@ -1,0 +1,10 @@
+.env
+tools/.demo-credentials.txt
+__pycache__/
+.idea/
+.vscode/
+tmp/
+**/.venv/
+apps/web/node_modules/
+apps/web/dist/
+.pytest_cache/

@@ -1,0 +1,65 @@
+# Data model
+
+Migrations: `apps/backend/src/main/resources/db/migration`, applied by Flyway (history in schema `flyway`).
+Never edit an applied migration; add a new `V<n>__<module>_<change>.sql`.
+
+**Conventions**
+- One schema per module: `org`, `iam`, `access`, `audit`, and later `patient`, `clinical`, `pharmacy` and the rest.
+- `id uuid` primary key, UUIDv7, assigned by the application or an offline client.
+- Standard columns: `created_at, created_by, updated_at, updated_by, version, deleted_at`.
+- Soft delete via `deleted_at`, with partial unique indexes `WHERE deleted_at IS NULL`.
+- Enums are `text` with a `CHECK` constraint, which is easier to evolve than Postgres enum types.
+- Append-only tables (audit; later stock ledger, vitals, medication administration, payments) are corrected by adding new
+  rows, never by updating old ones.
+
+**Phase 0 tables**
+
+| Table | Purpose |
+|---|---|
+| `org.hospital`, `org.facility`, `org.department` | Organization hierarchy |
+| `iam.user_account` | Staff login: Argon2id hash, lockout counters, home facility |
+| `iam.refresh_token` | SHA-256 of the refresh token, family id, used/revoked timestamps |
+| `access.permission`, `access.role`, `access.role_permission` | RBAC reference configuration (seeded by V2) |
+| `access.user_role` | Role grant, optionally scoped to a facility |
+| `audit.audit_log` | Who did what, when and from where; hash chain in `chain_pos`/`prev_hash`/`hash` |
+
+**Phase 1 tables**
+
+| Table | Purpose |
+|---|---|
+| `patient.patient` | Demographics; MRN `MC-YY-NNNNNNNN` from `patient.mrn_seq`; `search_name` (generated, trigram index) |
+| `patient.patient_identifier`, `emergency_contact`, `insurance_policy` | Value lists owned by the patient row; ABHA is unique across patients |
+| `patient.allergy`, `patient.consent` | Clinical safety facts and per-purpose consent (with withdrawal) |
+| `patient.document` | Scans (bytea, SHA-256, ≤ 10 MB) behind a small API; move to object storage when volume demands |
+| `patient.break_glass` | Emergency access grants with reason and expiry |
+| `hr.staff` | Staff and doctor profiles, optional link to a user account |
+| `org.ward`, `org.bed` | Wards and beds with housekeeping status |
+| `sched.availability` | Weekly OPD sessions per doctor |
+| `sched.appointment` | Unique `(doctor_id, start_at)` for active booked slots: double booking is impossible |
+| `sched.token_counter`, `sched.queue_token` | Atomic per-doctor, per-day token numbers |
+
+Encrypted columns end in `_enc` (AES-256-GCM, `v1:` prefix); `*_hash` columns are HMAC-SHA256 blind indexes for exact search.
+Identifier, contact and insurance lists have no audit columns of their own; they change only through `PUT /patients/{id}`,
+which is audited (`PATIENT_UPDATE`) against the patient.
+
+**Phase 2 tables**
+
+| Table | Purpose |
+|---|---|
+| `clinical.icd10` | Code list; ships a 24-code DEMO subset (`demo = true`), full list via `hms.py import-icd10` |
+| `clinical.encounter` | One OPD visit per checked-in appointment: triage priority, chief complaint, follow-up |
+| `clinical.vital_sign` | Append-only measurements with plausibility CHECKs and the recorder's name |
+| `clinical.clinical_note` | SOAP note; signed notes are locked, amendments point to the note they supersede (`amends_id`) |
+| `clinical.diagnosis` | ICD-10 coded, provisional/final, one primary; never deleted (`ENTERED_IN_ERROR`) |
+| `clinical.prescription`, `prescription_item` | Structured lines (form, route, dose, frequency, days); allergy override reason kept |
+| `clinical.referral` | Referral to a department with urgency and reason |
+| `billing.tariff` | Price list with GST rate (healthcare services are mostly exempt: 0%) |
+| `billing.bill`, `bill_item` | Lines with discount + reason and GST on the discounted value; totals kept on the bill |
+| `billing.payment` | Append-only receipts; `paid ≤ total` is a database CHECK |
+| `billing.number_series` | Atomic consecutive numbers per series and financial year |
+
+Vital signs map to LOINC: temperature 8310-5, heart rate 8867-4, respiratory rate 9279-1, systolic BP 8480-6,
+diastolic BP 8462-4, SpO₂ 59408-5, body weight 29463-7, body height 8302-2.
+
+FHIR R4 alignment (planned): Patient, Encounter, Observation (LOINC), Condition (ICD-10), MedicationRequest/Dispense/Administration,
+ServiceRequest, DiagnosticReport, Consent, Coverage, AuditEvent.
