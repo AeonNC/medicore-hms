@@ -23,4 +23,7 @@ class UserRole extends BaseEntity {
         this.roleId = roleId;
         this.facilityId = facilityId;
     }
+
+    UUID getRoleId() { return roleId; }
+    UUID getFacilityId() { return facilityId; }
 }

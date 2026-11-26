@@ -28,7 +28,7 @@ class OpdFlowIT extends IntegrationTest {
         nurse = bearer(user("NURSE"));
         doctor = bearer(user("DOCTOR"));
         patientId = read(call(POST, "/api/v1/patients", reception,
-                patientJson(facility, "Flow", "9" + String.valueOf(System.nanoTime()).substring(4, 13), null)), "$.id");
+                patientJson(facility, "Flow", phone(), null)), "$.id");
         String appointmentId = read(call(POST, "/api/v1/appointments/walk-in", reception,
                 "{\"patientId\":\"%s\",\"doctorId\":\"%s\",\"type\":\"NEW\"}".formatted(patientId, doctorId)), "$.id");
         encounterId = read(call(GET, "/api/v1/appointments/%s/encounter".formatted(appointmentId), doctor)

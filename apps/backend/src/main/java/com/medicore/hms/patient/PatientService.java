@@ -1,5 +1,6 @@
 package com.medicore.hms.patient;
 
+import com.medicore.hms.platform.FacilityScope;
 import com.medicore.hms.platform.ApiException;
 import com.medicore.hms.platform.AuditSink;
 import com.medicore.hms.platform.CurrentUser;
@@ -54,6 +55,7 @@ public class PatientService {
         if (req.facilityId() == null || req.noticeVersion() == null || req.noticeVersion().isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "NOTICE_REQUIRED", "Facility and the privacy notice version shown to the patient are required");
         }
+        FacilityScope.require(req.facilityId(), "patient.create");
         String phoneHash = crypto.blindIndex(FieldCrypto.digits(req.phone()));
         if (!req.confirmNotDuplicate() && phoneHash != null) {
             String name = (req.givenName() + " " + Objects.toString(req.familyName(), "")).trim().toLowerCase();

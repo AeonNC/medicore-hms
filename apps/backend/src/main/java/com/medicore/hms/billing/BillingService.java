@@ -1,5 +1,6 @@
 package com.medicore.hms.billing;
 
+import com.medicore.hms.platform.FacilityScope;
 import com.medicore.hms.patient.PatientService;
 import com.medicore.hms.platform.ApiException;
 import com.medicore.hms.platform.AuditSink;
@@ -113,21 +114,24 @@ public class BillingService {
 
     @Transactional(readOnly = true)
     List<BillView> list(UUID facilityId, UUID patientId, LocalDate date) {
-        List<Bill> found = patientId != null ? bills.findByPatientIdOrderByCreatedAtDesc(patientId)
+        if (patientId == null) FacilityScope.require(facilityId, "billing.read");
+        List<Bill> found = (patientId != null ? bills.findByPatientIdOrderByCreatedAtDesc(patientId)
                 : bills.findByFacilityIdAndCreatedAtBetweenOrderByCreatedAtDesc(facilityId,
                         (date != null ? date : LocalDate.now(zone)).atStartOfDay(zone).toInstant(),
-                        (date != null ? date : LocalDate.now(zone)).plusDays(1).atStartOfDay(zone).toInstant());
+                        (date != null ? date : LocalDate.now(zone)).plusDays(1).atStartOfDay(zone).toInstant()))
+                .stream().filter(b -> FacilityScope.allows(b.facilityId, "billing.read")).toList();
         var people = patients.summaries(found.stream().map(b -> b.patientId).toList());
         return found.stream().map(b -> BillView.of(b, people.get(b.patientId), List.of())).toList();
     }
 
     @Transactional(readOnly = true)
     BillView get(UUID id) {
-        return view(bill(id));
+        return view(bill(id, "billing.read"));
     }
 
     @Transactional
     BillView create(CreateBillRequest req) {
+        FacilityScope.require(req.facilityId(), "billing.create");
         if (patients.summaries(List.of(req.patientId())).isEmpty()) throw ApiException.notFound("Patient");
         Bill b = new Bill();
         b.patientId = req.patientId();
@@ -137,7 +141,7 @@ public class BillingService {
 
     @Transactional
     BillView addItem(UUID id, ItemRequest req) {
-        Bill b = bill(id);
+        Bill b = bill(id, "billing.create");
         b.requireStatus(Bill.Status.DRAFT, "change");
         Tariff t = tariffs.findById(req.tariffId()).filter(x -> x.active).orElseThrow(() -> ApiException.notFound("Tariff"));
         b.items.add(Bill.BillLine.of(t.getId(), t.name, req.quantity(), t.price, t.gstRate, BigDecimal.ZERO, null));
@@ -147,7 +151,7 @@ public class BillingService {
 
     @Transactional
     BillView removeItem(UUID id, int line) {
-        Bill b = bill(id);
+        Bill b = bill(id, "billing.create");
         b.requireStatus(Bill.Status.DRAFT, "change");
         line(b, line);
         b.items.remove(line);
@@ -157,7 +161,7 @@ public class BillingService {
 
     @Transactional
     BillView discount(UUID id, int line, DiscountRequest req) {
-        Bill b = bill(id);
+        Bill b = bill(id, "billing.discount");
         b.requireStatus(Bill.Status.DRAFT, "discount");
         Bill.BillLine i = line(b, line);
         if (req.amount().compareTo(i.gross()) > 0) {
@@ -172,7 +176,7 @@ public class BillingService {
     /** Locks the bill and gives it the next consecutive invoice number of the financial year. */
     @Transactional
     BillView finalizeBill(UUID id) {
-        Bill b = bill(id);
+        Bill b = bill(id, "billing.create");
         b.requireStatus(Bill.Status.DRAFT, "finalise");
         if (b.items.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "EMPTY_BILL", "Add at least one item");
         b.billNumber = numbers.next("INV");
@@ -184,7 +188,7 @@ public class BillingService {
     /** The bill's version column makes two cashiers collecting the same bill at once fail safely (409). */
     @Transactional
     BillView pay(UUID id, PaymentRequest req) {
-        Bill b = bill(id);
+        Bill b = bill(id, "payment.collect");
         b.requireStatus(Bill.Status.FINAL, "collect payment on");
         if (req.amount().compareTo(b.balance()) > 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "OVERPAYMENT", "Amount exceeds the balance of " + b.balance());
@@ -209,7 +213,7 @@ public class BillingService {
 
     @Transactional
     BillView cancel(UUID id, String reason) {
-        Bill b = bill(id);
+        Bill b = bill(id, "billing.cancel");
         if (b.status == Bill.Status.CANCELLED || b.status == Bill.Status.PAID || b.paid.signum() > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "INVALID_STATE", "Only unpaid bills can be cancelled; paid bills need a refund");
         }
@@ -220,8 +224,10 @@ public class BillingService {
 
     // ---- helpers -----------------------------------------------------------------------------------
 
-    private Bill bill(UUID id) {
-        return bills.findById(id).orElseThrow(() -> ApiException.notFound("Bill"));
+    private Bill bill(UUID id, String permission) {
+        Bill b = bills.findById(id).orElseThrow(() -> ApiException.notFound("Bill"));
+        FacilityScope.require(b.facilityId, permission);
+        return b;
     }
 
     private static Bill.BillLine line(Bill b, int line) {

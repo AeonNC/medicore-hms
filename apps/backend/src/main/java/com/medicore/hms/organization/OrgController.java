@@ -1,5 +1,6 @@
 package com.medicore.hms.organization;
 
+import com.medicore.hms.platform.FacilityScope;
 import com.medicore.hms.platform.ApiException;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -52,6 +53,7 @@ class OrgController {
     @PreAuthorize("hasAuthority('org.read')")
     List<FacilityView> facilities() {
         return facilities.findAll(Sort.by("name")).stream()
+                .filter(f -> FacilityScope.allows(f.getId(), "org.read"))
                 .map(f -> new FacilityView(f.getId(), f.getHospitalId(), f.getCode(), f.getName(), f.getTimezone()))
                 .toList();
     }
@@ -59,6 +61,7 @@ class OrgController {
     @GetMapping("/facilities/{facilityId}/departments")
     @PreAuthorize("hasAuthority('org.read')")
     List<DepartmentView> departments(@PathVariable UUID facilityId) {
+        FacilityScope.require(facilityId, "org.read");
         return departments.findByFacilityIdOrderByName(facilityId).stream().map(DepartmentView::of).toList();
     }
 
@@ -66,6 +69,7 @@ class OrgController {
     @PreAuthorize("hasAuthority('org.manage')")
     @ResponseStatus(HttpStatus.CREATED)
     DepartmentView createDepartment(@PathVariable UUID facilityId, @Valid @RequestBody CreateDepartment req) {
+        FacilityScope.require(facilityId, "org.manage");
         if (!facilities.existsById(facilityId)) throw ApiException.notFound("Facility");
         return DepartmentView.of(departments.save(new Department(facilityId, req.code(), req.name(), req.type())));
     }
@@ -75,6 +79,8 @@ class OrgController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     void deleteDepartment(@PathVariable UUID id) {
-        departments.findById(id).orElseThrow(() -> ApiException.notFound("Department")).softDelete();
+        Department department = departments.findById(id).orElseThrow(() -> ApiException.notFound("Department"));
+        FacilityScope.require(department.getFacilityId(), "org.manage");
+        department.softDelete();
     }
 }

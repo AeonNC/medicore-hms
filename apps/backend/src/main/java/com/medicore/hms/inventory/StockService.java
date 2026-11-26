@@ -1,5 +1,6 @@
 package com.medicore.hms.inventory;
 
+import com.medicore.hms.platform.FacilityScope;
 import com.medicore.hms.platform.ApiException;
 import com.medicore.hms.platform.CurrentUser;
 import com.medicore.hms.platform.Uuid7;
@@ -53,7 +54,7 @@ public class StockService {
     @Transactional
     public List<Allocation> issue(UUID storeId, UUID itemId, int quantity, Movement m) {
         ItemInfo item = item(itemId);
-        checkControlled(item, m);
+        checkControlled(storeId, item, m);
         List<Row> rows = lock(storeId, itemId);
         LocalDate today = LocalDate.now(zone);
         int usable = rows.stream().filter(r -> !r.expiryDate().isBefore(today)).mapToInt(Row::quantity).sum();
@@ -80,7 +81,7 @@ public class StockService {
     @Transactional
     public void removeFromBatch(UUID storeId, UUID batchId, int quantity, Movement m) {
         UUID itemId = itemOf(batchId);
-        checkControlled(item(itemId), m);
+        checkControlled(storeId, item(itemId), m);
         List<Row> rows = lock(storeId, itemId);
         Row r = rows.stream().filter(x -> x.batchId().equals(batchId)).findFirst().orElseThrow(() -> ApiException.notFound("Stock of this batch"));
         if (r.quantity() < quantity) {
@@ -88,6 +89,13 @@ public class StockService {
                     Map.of("available", r.quantity()));
         }
         change(storeId, itemId, batchId, -quantity, rows.stream().mapToInt(Row::quantity).sum() - quantity, m);
+    }
+
+    /** The facility a store belongs to: what every store-bound permission is checked against. */
+    @Transactional(readOnly = true)
+    public UUID storeFacility(UUID storeId) {
+        return jdbc.sql("select facility_id from inventory.store where id = ?").param(storeId).query(UUID.class).optional()
+                .orElseThrow(() -> ApiException.notFound("Store"));
     }
 
     /** Adds to a batch in a store (GRN, transfer in, patient return). */
@@ -123,9 +131,9 @@ public class StockService {
         return id;
     }
 
-    private void checkControlled(ItemInfo item, Movement m) {
+    private void checkControlled(UUID storeId, ItemInfo item, Movement m) {
         if (!item.controlled()) return;
-        if (!CurrentUser.permissions().contains("controlled.dispense")) {
+        if (!FacilityScope.allows(storeFacility(storeId), "controlled.dispense")) {
             throw new ApiException(HttpStatus.FORBIDDEN, "CONTROLLED_DRUG", "You are not authorised to issue NDPS / Schedule X drugs");
         }
         if (m.witness() == null) {

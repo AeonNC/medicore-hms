@@ -34,7 +34,7 @@ class SchedulingIT extends IntegrationTest {
 
         reception = bearer(user("RECEPTIONIST"));
         patientId = read(call(POST, "/api/v1/patients", reception,
-                patientJson(facility, "Queue", "9" + String.valueOf(System.nanoTime()).substring(4, 13), null)), "$.id");
+                patientJson(facility, "Queue", phone(), null)), "$.id");
     }
 
     private String firstSlot() throws Exception {

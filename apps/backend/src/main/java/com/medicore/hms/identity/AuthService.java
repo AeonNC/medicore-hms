@@ -1,5 +1,6 @@
 package com.medicore.hms.identity;
 
+import com.medicore.hms.platform.FacilityScope;
 import com.medicore.hms.access.AccessService;
 import com.medicore.hms.platform.ApiException;
 import com.medicore.hms.platform.AuditSink;
@@ -120,6 +121,7 @@ class AuthService {
                 .claim("roles", grants.roles())
                 .claim("perms", grants.permissions());
         if (user.getFacilityId() != null) claims.claim("facilityId", user.getFacilityId().toString());
+        if (!grants.limits().isEmpty()) claims.claim(FacilityScope.CLAIM, grants.limits());
         String accessToken = jwt.encode(JwtEncoderParameters.from(claims.build())).getTokenValue();
         return new Session(accessToken, props.accessTtl().toSeconds(), refresh, props.refreshTtl());
     }

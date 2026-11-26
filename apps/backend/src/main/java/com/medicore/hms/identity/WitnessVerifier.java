@@ -39,7 +39,7 @@ public class WitnessVerifier {
 
     /** Own transaction: a failed attempt is audited and counted even though the caller's transaction rolls back. */
     @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = ApiException.class)
-    public Verified verify(String username, String password) {
+    public Verified verify(String username, String password, UUID facilityId) {
         Instant now = Instant.now();
         UserAccount w = users.findByUsernameIgnoreCase(username == null ? "" : username.trim()).orElse(null);
         boolean ok = w != null && w.isActive() && !w.isLocked(now) && encoder.matches(password == null ? "" : password, w.getPasswordHash());
@@ -51,7 +51,7 @@ public class WitnessVerifier {
         if (CurrentUser.id().map(w.getId()::equals).orElse(false)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "WITNESS_INVALID", "The witness must be a different person");
         }
-        if (!access.grantsFor(w.getId()).permissions().contains("controlled.witness")) {
+        if (!access.grantsFor(w.getId()).allows("controlled.witness", facilityId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "WITNESS_INVALID", "This user may not witness controlled drugs");
         }
         audit.record(null, "WITNESS_VERIFIED", "UserAccount", w.getId(), "SUCCESS", null);

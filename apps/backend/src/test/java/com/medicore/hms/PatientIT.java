@@ -11,10 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class PatientIT extends IntegrationTest {
 
-    private static String phone() {
-        return "9" + String.valueOf(System.nanoTime()).substring(4, 13);
-    }
-
     @Test
     void registerSearchAndViewWithEncryptionAtRestAndAccessAudit() throws Exception {
         String reception = bearer(user("RECEPTIONIST"));

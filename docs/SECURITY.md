@@ -16,9 +16,14 @@
 - Nobody can change their own roles, nor the roles of a user who holds privileged permissions they lack (no takeover or
   lock-out of more privileged administrators). Role changes are audited with the previous and new roles.
 - Locked accounts get the same answer as a wrong password, so sign-in never reveals whether a username exists.
-- **Not yet enforced: facility scoping.** Role grants carry a facility, but every grant currently applies hospital-wide and
-  endpoints accept any `facilityId`. Harmless with one facility; it must be enforced (scoped authorities checked against
-  each resource's facility) before a multi-facility rollout. Tracked in the roadmap.
+- Facility scoping: a role grant with a facility gives its permissions only there; a grant without one is hospital-wide.
+  The token's `facilityLimits` claim lists the facilities for every permission not held hospital-wide, and each
+  facility-bound resource is checked against it (403, audited). Lists filtered by patient or doctor return only permitted
+  facilities. A controlled-drug witness needs the role at the store's facility. Role assignment is limited to the caller's
+  facilities, both for the grants added and the grants removed. The audit log needs a hospital-wide grant.
+- Deliberately hospital-wide, whatever the grant: the patient registry (one record per patient across facilities,
+  including restricted-record permission and break-glass), the user list, and the shared masters (items, suppliers,
+  tariffs, ICD-10). Review these before facilities that must not share them are added.
 - Denied requests are audited (`ACCESS_DENIED`).
 
 **Audit trail**

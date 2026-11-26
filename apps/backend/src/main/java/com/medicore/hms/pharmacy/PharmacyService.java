@@ -43,6 +43,7 @@ class PharmacyService {
 
     @Transactional(readOnly = true)
     List<PendingView> pending(UUID facilityId) {
+        FacilityScope.require(facilityId, "pharmacy.dispense");
         var list = prescriptions.pending(facilityId);
         var people = patients.summaries(list.stream().map(PrescriptionDirectory.Info::patientId).toList());
         return list.stream().map(p -> new PendingView(p.id(), people.get(p.patientId()), p.prescriberName(), p.status(), p.createdAt(), p.lines().size())).toList();
@@ -51,6 +52,7 @@ class PharmacyService {
     @Transactional
     PrescriptionForDispense prescription(UUID id) {
         var p = prescriptions.find(id).orElseThrow(() -> ApiException.notFound("Prescription"));
+        FacilityScope.require(p.facilityId(), "pharmacy.dispense");
         patients.assertAccess(p.patientId(), "PRESCRIPTION_VIEW");
         return new PrescriptionForDispense(p, patients.summaries(List.of(p.patientId())).get(p.patientId()), dispensedSoFar(id), dispenses(id));
     }
@@ -63,6 +65,8 @@ class PharmacyService {
     @Transactional
     DispenseView dispense(DispenseRequest req) {
         var p = prescriptions.find(req.prescriptionId()).orElseThrow(() -> ApiException.notFound("Prescription"));
+        FacilityScope.require(p.facilityId(), "pharmacy.dispense");
+        FacilityScope.require(stock.storeFacility(req.storeId()), "pharmacy.dispense");
         patients.assertAccess(p.patientId(), "DISPENSE");
         if (!p.status().equals("ACTIVE") && !p.status().equals("PARTIALLY_DISPENSED")) {
             throw new ApiException(HttpStatus.CONFLICT, "INVALID_STATE", "Prescription is " + p.status().toLowerCase());
@@ -70,7 +74,7 @@ class PharmacyService {
         // Verify the witness first (own transaction), before any stock rows are locked.
         StockService.Witness witness = null;
         if (req.witness() != null) {
-            var w = witnesses.verify(req.witness().username(), req.witness().password());
+            var w = witnesses.verify(req.witness().username(), req.witness().password(), stock.storeFacility(req.storeId()));
             witness = new StockService.Witness(w.userId(), w.name());
         }
         UUID dispenseId = Uuid7.next();
@@ -136,13 +140,14 @@ class PharmacyService {
                 from pharmacy.dispense d join pharmacy.dispense_line dl on dl.dispense_id = d.id
                 where d.id = ? and dl.line_no = ? for update of dl""").params(dispenseId, lineNo).query(Line.class).optional()
                 .orElseThrow(() -> ApiException.notFound("Dispensed line"));
+        FacilityScope.require(stock.storeFacility(l.storeId()), "pharmacy.return");
         if (req.quantity() > l.quantity() - l.returned()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "RETURN_TOO_MANY", "Only %d can be returned".formatted(l.quantity() - l.returned()));
         }
         patients.assertAccess(l.patientId(), "DISPENSE_RETURN");
         StockService.Witness witness = null;
         if (req.witness() != null) {
-            var w = witnesses.verify(req.witness().username(), req.witness().password());
+            var w = witnesses.verify(req.witness().username(), req.witness().password(), stock.storeFacility(l.storeId()));
             witness = new StockService.Witness(w.userId(), w.name());
         }
         stock.receive(l.storeId(), l.batchId(), req.quantity(),
@@ -154,6 +159,7 @@ class PharmacyService {
 
     @Transactional(readOnly = true)
     List<RegisterEntry> controlledRegister(UUID storeId) {
+        FacilityScope.require(stock.storeFacility(storeId), "controlled.read");
         return jdbc.sql("""
                 select r.occurred_at, r.item_name, b.batch_no, r.movement, r.quantity, r.balance_after, r.reference_type, r.reason,
                        r.actor_name, r.witness_name

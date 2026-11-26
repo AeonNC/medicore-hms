@@ -26,7 +26,7 @@ class BillingIT extends IntegrationTest {
                 .andExpect(jsonPath("$.code").value("INVALID_GST_RATE"));
 
         String patient = read(call(POST, "/api/v1/patients", bearer(user("RECEPTIONIST")),
-                patientJson(facility, "Bill", "9" + String.valueOf(System.nanoTime()).substring(4, 13), null)), "$.id");
+                patientJson(facility, "Bill", phone(), null)), "$.id");
         String bill = read(call(POST, "/api/v1/bills", cashier, "{\"patientId\":\"%s\",\"facilityId\":\"%s\"}".formatted(patient, facility)), "$.id");
         String path = "/api/v1/bills/" + bill;
         call(POST, path + "/items", cashier, "{\"tariffId\":\"%s\",\"quantity\":2}".formatted(dressing));

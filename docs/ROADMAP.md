@@ -14,8 +14,9 @@
 | 9 | Analytics, insert-only DB role, audit anchoring, backups and restore drill, load test, deployment guide | |
 
 **Carried forward:**
-- **Facility-scoped authorisation** (security review): enforce role-grant facilities on every facility-bound endpoint
-  before running more than one facility.
+- Facility scoping follow-ups: the web Users form cannot pick a facility (facility-limited administrators must use the API);
+  decide whether masters (items, suppliers, tariffs) should need a hospital-wide grant. New facility-bound endpoints must
+  call `FacilityScope`.
 - Drug-allergy and substitution matching by generic name; drug classes and interaction checks need a drug knowledge base.
 - Refunds for pharmacy returns (Phase 6); supplier returns; asset register.
 - Web bundle is ~500 kB: split routes by console with lazy loading.

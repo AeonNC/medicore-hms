@@ -1,5 +1,6 @@
 package com.medicore.hms.workforce;
 
+import com.medicore.hms.platform.FacilityScope;
 import com.medicore.hms.platform.ApiException;
 import com.medicore.hms.platform.BaseEntity;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -122,6 +123,7 @@ class StaffController {
     @PreAuthorize("hasAuthority('staff.read')")
     List<StaffView> list(@RequestParam(required = false) Staff.Type type, @RequestParam(required = false) UUID departmentId) {
         return staff.findAll(Sort.by("fullName")).stream()
+                .filter(s -> FacilityScope.allows(s.facilityId, "staff.read"))
                 .filter(s -> type == null || s.staffType == type)
                 .filter(s -> departmentId == null || departmentId.equals(s.departmentId))
                 .map(StaffView::of).toList();
@@ -131,6 +133,7 @@ class StaffController {
     @PreAuthorize("hasAuthority('staff.manage')")
     @ResponseStatus(HttpStatus.CREATED)
     StaffView create(@Valid @RequestBody StaffRequest req) {
+        FacilityScope.require(req.facilityId(), "staff.manage");
         if (staff.existsByEmployeeCode(req.employeeCode())) {
             throw new ApiException(HttpStatus.CONFLICT, "EMPLOYEE_CODE_TAKEN", "Employee code already exists");
         }
@@ -145,6 +148,8 @@ class StaffController {
     @Transactional
     StaffView update(@PathVariable UUID id, @Valid @RequestBody StaffRequest req) {
         Staff s = staff.findById(id).orElseThrow(() -> ApiException.notFound("Staff member"));
+        FacilityScope.require(s.facilityId, "staff.manage");
+        FacilityScope.require(req.facilityId(), "staff.manage");
         if (!Objects.equals(req.version(), s.getVersion())) {
             throw new ApiException(HttpStatus.CONFLICT, "VERSION_CONFLICT", "The record was changed by someone else; reload and retry");
         }

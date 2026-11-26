@@ -1,5 +1,6 @@
 package com.medicore.hms.inventory;
 
+import com.medicore.hms.platform.FacilityScope;
 import com.medicore.hms.identity.WitnessVerifier;
 import com.medicore.hms.platform.ApiException;
 import com.medicore.hms.platform.CurrentUser;
@@ -203,6 +204,7 @@ class InventoryController {
     @GetMapping("/stores")
     @PreAuthorize("hasAuthority('inventory.read') or hasAuthority('pharmacy.dispense')")
     List<InventoryApi.StoreView> stores(@RequestParam UUID facilityId) {
+        FacilityScope.require(facilityId, "inventory.read", "pharmacy.dispense");
         return stores.findByFacilityIdOrderByName(facilityId).stream()
                 .map(s -> new InventoryApi.StoreView(s.getId(), s.facilityId, s.code, s.name, s.type)).toList();
     }
@@ -211,6 +213,7 @@ class InventoryController {
     @PreAuthorize("hasAuthority('item.manage')")
     @ResponseStatus(HttpStatus.CREATED)
     InventoryApi.StoreView createStore(@Valid @RequestBody InventoryApi.StoreRequest req) {
+        FacilityScope.require(req.facilityId(), "item.manage");
         Store s = new Store();
         s.facilityId = req.facilityId();
         s.code = req.code();
@@ -225,6 +228,7 @@ class InventoryController {
     @GetMapping("/stores/{storeId}/stock")
     @PreAuthorize("hasAuthority('inventory.read') or hasAuthority('pharmacy.dispense')")
     List<InventoryApi.StockLine> stock(@PathVariable UUID storeId) {
+        requireStore(storeId, "inventory.read", "pharmacy.dispense");
         record Row(UUID itemId, String code, String name, String genericName, String unit, String schedule, int reorderLevel,
                    UUID batchId, String batchNo, LocalDate expiryDate, BigDecimal mrp, Integer quantity) {}
         List<Row> rows = jdbc.sql("""
@@ -250,6 +254,7 @@ class InventoryController {
     @PreAuthorize("hasAuthority('inventory.read')")
     List<InventoryApi.LedgerEntry> ledger(@PathVariable UUID storeId, @RequestParam(required = false) UUID itemId,
                                           @RequestParam(defaultValue = "100") int limit) {
+        requireStore(storeId, "inventory.read");
         return jdbc.sql("""
                 select l.id, l.occurred_at, i.name as item_name, b.batch_no, l.movement, l.quantity, l.balance_after,
                        l.reference_type, l.reference_id, l.reason, l.actor_name, l.witness_name
@@ -263,6 +268,7 @@ class InventoryController {
     @GetMapping("/stores/{storeId}/alerts")
     @PreAuthorize("hasAuthority('inventory.read')")
     List<InventoryApi.Alert> alerts(@PathVariable UUID storeId) {
+        requireStore(storeId, "inventory.read");
         LocalDate today = LocalDate.now(zone);
         List<InventoryApi.Alert> out = new ArrayList<>(jdbc.sql("""
                 select case when b.expiry_date < ? then 'EXPIRED' else 'EXPIRING' end as kind, i.id as item_id, i.name as item_name,
@@ -288,6 +294,7 @@ class InventoryController {
     @GetMapping("/purchase-orders")
     @PreAuthorize("hasAuthority('inventory.read')")
     List<InventoryApi.PoView> purchaseOrders(@RequestParam UUID storeId) {
+        requireStore(storeId, "inventory.read");
         return orders.findByStoreIdOrderByCreatedAtDesc(storeId).stream().map(InventoryApi.PoView::of).toList();
     }
 
@@ -296,7 +303,7 @@ class InventoryController {
     @ResponseStatus(HttpStatus.CREATED)
     InventoryApi.PoView createPurchaseOrder(@Valid @RequestBody InventoryApi.PoRequest req) {
         if (!suppliers.existsById(req.supplierId())) throw ApiException.notFound("Supplier");
-        if (!stores.existsById(req.storeId())) throw ApiException.notFound("Store");
+        requireStore(req.storeId(), "purchase.manage");
         PurchaseOrder p = new PurchaseOrder();
         p.supplierId = req.supplierId();
         p.storeId = req.storeId();
@@ -312,6 +319,7 @@ class InventoryController {
     @Transactional
     InventoryApi.PoView order(@PathVariable UUID id) {
         PurchaseOrder p = orders.findById(id).orElseThrow(() -> ApiException.notFound("Purchase order"));
+        requireStore(p.storeId, "purchase.manage");
         p.require(PurchaseOrder.Status.DRAFT);
         p.poNumber = numbers.next("PO");
         p.status = PurchaseOrder.Status.ORDERED;
@@ -324,6 +332,7 @@ class InventoryController {
     @Transactional
     InventoryApi.PoView cancel(@PathVariable UUID id) {
         PurchaseOrder p = orders.findById(id).orElseThrow(() -> ApiException.notFound("Purchase order"));
+        requireStore(p.storeId, "purchase.manage");
         p.require(PurchaseOrder.Status.DRAFT, PurchaseOrder.Status.ORDERED);
         p.status = PurchaseOrder.Status.CANCELLED;
         return InventoryApi.PoView.of(p);
@@ -335,7 +344,7 @@ class InventoryController {
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     InventoryApi.GrnView receive(@Valid @RequestBody InventoryApi.GrnRequest req) {
-        if (!stores.existsById(req.storeId())) throw ApiException.notFound("Store");
+        requireStore(req.storeId(), "grn.receive");
         PurchaseOrder po = null;
         if (req.purchaseOrderId() != null) {
             po = orders.findById(req.purchaseOrderId()).orElseThrow(() -> ApiException.notFound("Purchase order"));
@@ -385,6 +394,7 @@ class InventoryController {
     @GetMapping("/grns")
     @PreAuthorize("hasAuthority('inventory.read')")
     List<InventoryApi.GrnView> grns(@RequestParam UUID storeId) {
+        requireStore(storeId, "inventory.read");
         return jdbc.sql("""
                 select id, grn_number, purchase_order_id, supplier_id, store_id, invoice_number, received_at, received_by_name
                 from inventory.grn where store_id = ? order by received_at desc limit 200""")
@@ -399,8 +409,9 @@ class InventoryController {
     @Transactional
     List<StockService.Allocation> transfer(@Valid @RequestBody InventoryApi.TransferRequest req) {
         if (req.fromStoreId().equals(req.toStoreId())) throw new ApiException(HttpStatus.BAD_REQUEST, "SAME_STORE", "Choose two different stores");
-        if (!stores.existsById(req.fromStoreId()) || !stores.existsById(req.toStoreId())) throw ApiException.notFound("Store");
-        StockService.Witness witness = witness(req.witness());
+        requireStore(req.fromStoreId(), "stock.transfer");
+        requireStore(req.toStoreId(), "stock.transfer");
+        StockService.Witness witness = witness(req.witness(), req.fromStoreId());
         UUID transferId = Uuid7.next();
         List<StockService.Allocation> moved = new ArrayList<>();
         for (InventoryApi.TransferLine l : req.lines()) {
@@ -418,14 +429,19 @@ class InventoryController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     void wastage(@Valid @RequestBody InventoryApi.WastageRequest req) {
+        requireStore(req.storeId(), "stock.wastage");
         String reason = req.reason() + (req.note() == null || req.note().isBlank() ? "" : ": " + req.note().trim());
         stock.removeFromBatch(req.storeId(), req.batchId(), req.quantity(),
-                new StockService.Movement("WASTAGE_OUT", "Wastage", null, null, reason, witness(req.witness())));
+                new StockService.Movement("WASTAGE_OUT", "Wastage", null, null, reason, witness(req.witness(), req.storeId())));
     }
 
-    private StockService.Witness witness(InventoryApi.WitnessInput w) {
+    private void requireStore(UUID storeId, String... anyOf) {
+        FacilityScope.require(stock.storeFacility(storeId), anyOf);
+    }
+
+    private StockService.Witness witness(InventoryApi.WitnessInput w, UUID storeId) {
         if (w == null) return null;
-        var v = witnesses.verify(w.username(), w.password());
+        var v = witnesses.verify(w.username(), w.password(), stock.storeFacility(storeId));
         return new StockService.Witness(v.userId(), v.name());
     }
 }

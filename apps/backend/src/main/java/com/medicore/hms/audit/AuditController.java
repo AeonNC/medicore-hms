@@ -1,5 +1,6 @@
 package com.medicore.hms.audit;
 
+import com.medicore.hms.platform.FacilityScope;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -38,6 +39,7 @@ class AuditController {
                             @RequestParam(required = false) UUID resourceId,
                             @RequestParam(required = false) Long beforeSeq,
                             @RequestParam(defaultValue = "50") int limit) {
+        FacilityScope.require(null, "audit.read"); // the trail spans every facility
         audit.record("AUDIT_VIEW", "AuditLog", null);
         return jdbc.sql("""
                 select seq, occurred_at, actor_id, action, resource_type, resource_id, outcome, request_id, detail::text as detail
@@ -55,6 +57,7 @@ class AuditController {
     @GetMapping("/verify")
     @PreAuthorize("hasAuthority('audit.read')")
     Verification verify() {
+        FacilityScope.require(null, "audit.read");
         audit.seal();
         return jdbc.sql("select ok, checked, first_bad from audit.verify()").query(Verification.class).single();
     }

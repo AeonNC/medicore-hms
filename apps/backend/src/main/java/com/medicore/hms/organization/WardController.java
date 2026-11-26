@@ -1,5 +1,6 @@
 package com.medicore.hms.organization;
 
+import com.medicore.hms.platform.FacilityScope;
 import com.medicore.hms.platform.ApiException;
 import com.medicore.hms.platform.BaseEntity;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -101,6 +102,7 @@ class WardController {
     @GetMapping("/facilities/{facilityId}/wards")
     @PreAuthorize("hasAuthority('bed.read')")
     List<WardView> board(@PathVariable UUID facilityId) {
+        FacilityScope.require(facilityId, "bed.read");
         List<Ward> list = wards.findByFacilityIdOrderByName(facilityId);
         Map<UUID, List<BedView>> byWard = new HashMap<>();
         beds.findByWardIdInOrderByCode(list.stream().map(Ward::getId).toList())
@@ -112,6 +114,7 @@ class WardController {
     @PreAuthorize("hasAuthority('bed.manage')")
     @ResponseStatus(HttpStatus.CREATED)
     WardView createWard(@PathVariable UUID facilityId, @Valid @RequestBody WardRequest req) {
+        FacilityScope.require(facilityId, "bed.manage");
         if (!facilities.existsById(facilityId)) throw ApiException.notFound("Facility");
         Ward w = new Ward();
         w.facilityId = facilityId;
@@ -127,7 +130,7 @@ class WardController {
     @PreAuthorize("hasAuthority('bed.manage')")
     @ResponseStatus(HttpStatus.CREATED)
     BedView addBed(@PathVariable UUID wardId, @Valid @RequestBody BedRequest req) {
-        if (!wards.existsById(wardId)) throw ApiException.notFound("Ward");
+        requireWard(wardId, "bed.manage");
         Bed b = new Bed();
         b.wardId = wardId;
         b.code = req.code();
@@ -140,6 +143,7 @@ class WardController {
     @Transactional
     BedView changeStatus(@PathVariable UUID bedId, @Valid @RequestBody StatusRequest req) {
         Bed b = beds.findById(bedId).orElseThrow(() -> ApiException.notFound("Bed"));
+        requireWard(b.wardId, "bed.status");
         if (!req.version().equals(b.getVersion())) {
             throw new ApiException(HttpStatus.CONFLICT, "VERSION_CONFLICT", "Bed status changed meanwhile; reload the board");
         }
@@ -148,5 +152,10 @@ class WardController {
         }
         b.status = req.status();
         return BedView.of(beds.saveAndFlush(b));
+    }
+
+    private void requireWard(UUID wardId, String permission) {
+        Ward ward = wards.findById(wardId).orElseThrow(() -> ApiException.notFound("Ward"));
+        FacilityScope.require(ward.facilityId, permission);
     }
 }

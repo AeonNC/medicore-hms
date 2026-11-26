@@ -75,7 +75,7 @@ class SchedulingController {
     @GetMapping("/doctors/{doctorId}/slots")
     @PreAuthorize("hasAuthority('appointment.read')")
     List<SchedulingApi.Slot> slots(@PathVariable UUID doctorId, @RequestParam LocalDate date) {
-        return scheduling.slots(doctorId, date);
+        return scheduling.slotsFor(doctorId, date);
     }
 
     @GetMapping("/appointments")

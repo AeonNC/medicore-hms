@@ -111,7 +111,7 @@ class PharmacyIT extends IntegrationTest {
                 {"employeeCode":"D%s","fullName":"Dr Rx","staffType":"DOCTOR","facilityId":"%s","active":true}""".formatted(code(), facility)), "$.id");
         String reception = bearer(user("RECEPTIONIST"));
         String patient = read(call(POST, "/api/v1/patients", reception,
-                patientJson(facility, "Rx", "9" + String.valueOf(System.nanoTime()).substring(4, 13), null)), "$.id");
+                patientJson(facility, "Rx", phone(), null)), "$.id");
         String appointment = read(call(POST, "/api/v1/appointments/walk-in", reception,
                 "{\"patientId\":\"%s\",\"doctorId\":\"%s\",\"type\":\"NEW\"}".formatted(patient, doctorStaff)), "$.id");
         String encounter = read(call(GET, "/api/v1/appointments/%s/encounter".formatted(appointment), doctor), "$.id");

@@ -1,5 +1,6 @@
 package com.medicore.hms.analytics;
 
+import com.medicore.hms.platform.FacilityScope;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -41,6 +42,7 @@ class DashboardController {
     @GetMapping("/opd")
     @PreAuthorize("hasAuthority('dashboard.opd')")
     OpdDashboard opd(@RequestParam UUID facilityId, @RequestParam(required = false) LocalDate date) {
+        FacilityScope.require(facilityId, "dashboard.opd");
         LocalDate day = date != null ? date : LocalDate.now(zone);
         var from = day.atStartOfDay(zone).toOffsetDateTime();
         var to = day.plusDays(1).atStartOfDay(zone).toOffsetDateTime();

@@ -1,5 +1,6 @@
 package com.medicore.hms.scheduling;
 
+import com.medicore.hms.platform.FacilityScope;
 import com.medicore.hms.patient.PatientService;
 import com.medicore.hms.platform.ApiException;
 import com.medicore.hms.workforce.StaffDirectory;
@@ -48,6 +49,7 @@ public class SchedulingService {
 
     @Transactional(readOnly = true)
     List<AvailabilityInput> timetable(UUID doctorId) {
+        requireDoctorFacility(doctorId, "appointment.read");
         return availability.findByDoctorIdOrderByDayOfWeekAscStartTimeAsc(doctorId).stream()
                 .map(a -> new AvailabilityInput(a.dayOfWeek, a.startTime, a.endTime, a.slotMinutes)).toList();
     }
@@ -56,6 +58,7 @@ public class SchedulingService {
     @Transactional
     List<AvailabilityInput> replaceTimetable(UUID doctorId, List<AvailabilityInput> sessions) {
         var doctor = doctor(doctorId);
+        FacilityScope.require(doctor.facilityId(), "availability.manage");
         sessions.forEach(s -> {
             if (!s.endTime().isAfter(s.startTime())) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_SESSION", "Session end must be after its start");
         });
@@ -74,7 +77,12 @@ public class SchedulingService {
     }
 
     @Transactional(readOnly = true)
-    List<Slot> slots(UUID doctorId, LocalDate date) {
+    List<Slot> slotsFor(UUID doctorId, LocalDate date) {
+        requireDoctorFacility(doctorId, "appointment.read");
+        return slots(doctorId, date);
+    }
+
+    private List<Slot> slots(UUID doctorId, LocalDate date) {
         Instant now = Instant.now();
         Set<Instant> taken = appointments.findByDoctorIdAndStartAtBetweenOrderByStartAt(doctorId, startOf(date), startOf(date.plusDays(1))).stream()
                 .filter(a -> a.source == Appointment.Source.BOOKED && a.status != Appointment.Status.CANCELLED && a.status != Appointment.Status.NO_SHOW)
@@ -98,6 +106,7 @@ public class SchedulingService {
      */
     AppointmentView book(BookRequest req) {
         var doctor = doctor(req.doctorId());
+        FacilityScope.require(doctor.facilityId(), "appointment.manage");
         requirePatient(req.patientId());
         LocalDate day = req.startAt().atZone(zone).toLocalDate();
         Slot slot = slots(req.doctorId(), day).stream().filter(s -> s.startAt().equals(req.startAt())).findFirst()
@@ -125,6 +134,7 @@ public class SchedulingService {
     @Transactional
     AppointmentView walkIn(WalkInRequest req) {
         var doctor = doctor(req.doctorId());
+        FacilityScope.require(doctor.facilityId(), "appointment.manage");
         requirePatient(req.patientId());
         Appointment a = new Appointment();
         a.patientId = req.patientId();
@@ -144,7 +154,7 @@ public class SchedulingService {
 
     @Transactional
     AppointmentView checkIn(UUID id) {
-        Appointment a = appointment(id);
+        Appointment a = manageable(id);
         if (!a.startAt.atZone(zone).toLocalDate().equals(LocalDate.now(zone))) {
             throw new ApiException(HttpStatus.CONFLICT, "NOT_TODAY", "Patients can only be checked in on the day of the appointment");
         }
@@ -156,7 +166,7 @@ public class SchedulingService {
 
     @Transactional
     AppointmentView cancel(UUID id, String reason) {
-        Appointment a = appointment(id);
+        Appointment a = manageable(id);
         a.moveTo(Appointment.Status.CANCELLED);
         a.cancelReason = reason.trim();
         tokens.findByAppointmentId(id).filter(t -> t.status == QueueToken.Status.WAITING).ifPresent(t -> t.moveTo(QueueToken.Status.SKIPPED));
@@ -166,7 +176,7 @@ public class SchedulingService {
 
     @Transactional
     AppointmentView noShow(UUID id) {
-        Appointment a = appointment(id);
+        Appointment a = manageable(id);
         if (a.startAt.isAfter(Instant.now())) throw new ApiException(HttpStatus.CONFLICT, "TOO_EARLY", "The appointment time has not passed yet");
         a.moveTo(Appointment.Status.NO_SHOW);
         return views(List.of(a)).getFirst();
@@ -175,9 +185,11 @@ public class SchedulingService {
     @Transactional(readOnly = true)
     List<AppointmentView> list(UUID facilityId, UUID doctorId, LocalDate date) {
         Instant from = startOf(date), to = startOf(date.plusDays(1));
-        return views(doctorId != null
+        if (doctorId == null) FacilityScope.require(facilityId, "appointment.read");
+        List<Appointment> found = doctorId != null
                 ? appointments.findByDoctorIdAndStartAtBetweenOrderByStartAt(doctorId, from, to)
-                : appointments.findByFacilityIdAndStartAtBetweenOrderByStartAt(facilityId, from, to));
+                : appointments.findByFacilityIdAndStartAtBetweenOrderByStartAt(facilityId, from, to);
+        return views(found.stream().filter(a -> FacilityScope.allows(a.facilityId, "appointment.read")).toList());
     }
 
     // ---- queue -------------------------------------------------------------------------------------
@@ -188,15 +200,17 @@ public class SchedulingService {
         Map<UUID, Appointment> appts = appointments.findAllById(list.stream().map(t -> t.appointmentId).toList()).stream()
                 .collect(Collectors.toMap(Appointment::getId, Function.identity()));
         var people = patients.summaries(appts.values().stream().map(a -> a.patientId).toList());
-        return list.stream().map(t -> TokenView.of(t, people.get(appts.get(t.appointmentId).patientId))).toList();
+        return list.stream().filter(t -> FacilityScope.allows(appts.get(t.appointmentId).facilityId, "queue.read"))
+                .map(t -> TokenView.of(t, people.get(appts.get(t.appointmentId).patientId))).toList();
     }
 
     /** Calling a token starts the consultation; serving it completes the visit. */
     @Transactional
     TokenView moveToken(UUID tokenId, QueueToken.Status next) {
         QueueToken t = tokens.findById(tokenId).orElseThrow(() -> ApiException.notFound("Token"));
-        t.moveTo(next);
         Appointment a = appointment(t.appointmentId);
+        FacilityScope.require(a.facilityId, "queue.manage");
+        t.moveTo(next);
         switch (next) {
             case CALLED -> a.moveTo(Appointment.Status.IN_CONSULTATION);
             case SERVED -> a.moveTo(Appointment.Status.COMPLETED);
@@ -252,6 +266,17 @@ public class SchedulingService {
 
     private Appointment appointment(UUID id) {
         return appointments.findById(id).orElseThrow(() -> ApiException.notFound("Appointment"));
+    }
+
+    private Appointment manageable(UUID id) {
+        Appointment a = appointment(id);
+        FacilityScope.require(a.facilityId, "appointment.manage");
+        return a;
+    }
+
+    private void requireDoctorFacility(UUID doctorId, String permission) {
+        var doctor = staff.find(doctorId).orElseThrow(() -> ApiException.notFound("Doctor"));
+        FacilityScope.require(doctor.facilityId(), permission);
     }
 
     private Instant startOf(LocalDate date) {

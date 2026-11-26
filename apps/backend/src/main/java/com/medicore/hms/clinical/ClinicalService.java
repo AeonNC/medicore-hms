@@ -1,5 +1,6 @@
 package com.medicore.hms.clinical;
 
+import com.medicore.hms.platform.FacilityScope;
 import com.medicore.hms.patient.PatientService;
 import com.medicore.hms.platform.ApiException;
 import com.medicore.hms.platform.AuditSink;
@@ -77,10 +78,12 @@ class ClinicalService {
     @Transactional(readOnly = true)
     List<EncounterSummary> list(UUID facilityId, UUID patientId, LocalDate day) {
         LocalDate date = day != null ? day : LocalDate.now(zone);
-        List<Encounter> found = patientId != null
+        if (patientId == null) FacilityScope.require(facilityId, "encounter.read");
+        List<Encounter> found = (patientId != null
                 ? encounters.findByPatientIdOrderByStartedAtDesc(patientId)
                 : encounters.findByFacilityIdAndStartedAtBetweenOrderByStartedAt(facilityId,
-                        date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant());
+                        date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant()))
+                .stream().filter(x -> FacilityScope.allows(x.facilityId, "encounter.read")).toList();
         var people = patients.summaries(found.stream().map(x -> x.patientId).toList());
         var doctors = staff.summaries(found.stream().map(x -> x.doctorId).toList());
         Set<UUID> withVitals = new HashSet<>();
@@ -92,13 +95,14 @@ class ClinicalService {
 
     @Transactional
     EncounterView get(UUID id) {
-        Encounter e = encounter(id, "ENCOUNTER_VIEW");
+        Encounter e = encounter(id, "encounter.read", "ENCOUNTER_VIEW");
         return view(e);
     }
 
     @Transactional
     EncounterView byAppointment(UUID appointmentId) {
         Encounter e = encounters.findByAppointmentId(appointmentId).orElseThrow(() -> ApiException.notFound("Visit for this appointment"));
+        FacilityScope.require(e.facilityId, "encounter.read");
         patients.assertAccess(e.patientId, "ENCOUNTER_VIEW");
         return view(e);
     }
@@ -112,7 +116,7 @@ class ClinicalService {
 
     @Transactional
     EncounterView triage(UUID id, TriageRequest req) {
-        Encounter e = encounter(id, "TRIAGE");
+        Encounter e = encounter(id, "vitals.write", "TRIAGE");
         e.requireOpen();
         e.triagePriority = req.priority();
         e.chiefComplaint = req.chiefComplaint().trim();
@@ -121,7 +125,7 @@ class ClinicalService {
 
     @Transactional
     EncounterView recordVitals(UUID id, VitalsRequest req) {
-        Encounter e = encounter(id, "VITALS_RECORD");
+        Encounter e = encounter(id, "vitals.write", "VITALS_RECORD");
         e.requireOpen();
         if (req.systolicMmhg() != null && req.diastolicMmhg() != null && req.diastolicMmhg() >= req.systolicMmhg()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "IMPLAUSIBLE_BP", "Diastolic pressure must be lower than systolic");
@@ -152,7 +156,7 @@ class ClinicalService {
     /** Creates or updates the signed-in author's draft note for this visit. */
     @Transactional
     EncounterView saveNote(UUID id, NoteRequest req) {
-        Encounter e = encounter(id, "NOTE_WRITE");
+        Encounter e = encounter(id, "note.write", "NOTE_WRITE");
         UUID me = CurrentUser.id().orElseThrow();
         ClinicalNote n = req.noteId() == null ? null : notes.findById(req.noteId())
                 .filter(x -> x.encounterId.equals(id)).orElseThrow(() -> ApiException.notFound("Note"));
@@ -176,7 +180,7 @@ class ClinicalService {
 
     @Transactional
     EncounterView signNote(UUID id, UUID noteId) {
-        Encounter e = encounter(id, "NOTE_SIGN");
+        Encounter e = encounter(id, "note.write", "NOTE_SIGN");
         ClinicalNote n = notes.findById(noteId).filter(x -> x.encounterId.equals(id)).orElseThrow(() -> ApiException.notFound("Note"));
         if (n.status != ClinicalNote.Status.DRAFT || !n.authorId.equals(CurrentUser.id().orElseThrow())) {
             throw new ApiException(HttpStatus.CONFLICT, "NOTE_LOCKED", "Only the author can sign their own draft");
@@ -193,7 +197,7 @@ class ClinicalService {
     /** Starts an amendment: a new draft pre-filled from the signed note. The original stays readable as AMENDED. */
     @Transactional
     EncounterView amendNote(UUID id, UUID noteId) {
-        Encounter e = encounter(id, "NOTE_AMEND");
+        Encounter e = encounter(id, "note.write", "NOTE_AMEND");
         ClinicalNote old = notes.findById(noteId).filter(x -> x.encounterId.equals(id)).orElseThrow(() -> ApiException.notFound("Note"));
         if (old.status != ClinicalNote.Status.SIGNED) throw new ApiException(HttpStatus.CONFLICT, "NOT_SIGNED", "Only a signed note can be amended");
         ClinicalNote n = new ClinicalNote();
@@ -212,7 +216,7 @@ class ClinicalService {
 
     @Transactional
     EncounterView addDiagnosis(UUID id, DiagnosisRequest req) {
-        Encounter e = encounter(id, "DIAGNOSIS_ADD");
+        Encounter e = encounter(id, "diagnosis.write", "DIAGNOSIS_ADD");
         e.requireOpen();
         String code = req.code().trim().toUpperCase();
         if (!icd10.existsById(code)) throw new ApiException(HttpStatus.BAD_REQUEST, "UNKNOWN_ICD10", "Unknown ICD-10 code " + code);
@@ -233,7 +237,7 @@ class ClinicalService {
     /** Diagnoses are never deleted: a wrong entry is marked and stays visible in the record. */
     @Transactional
     EncounterView diagnosisInError(UUID id, UUID diagnosisId) {
-        Encounter e = encounter(id, "DIAGNOSIS_IN_ERROR");
+        Encounter e = encounter(id, "diagnosis.write", "DIAGNOSIS_IN_ERROR");
         Diagnosis d = diagnoses.findById(diagnosisId).filter(x -> x.encounterId.equals(id)).orElseThrow(() -> ApiException.notFound("Diagnosis"));
         d.status = Diagnosis.Status.ENTERED_IN_ERROR;
         d.isPrimary = false;
@@ -242,7 +246,7 @@ class ClinicalService {
 
     @Transactional
     EncounterView prescribe(UUID id, PrescriptionRequest req) {
-        Encounter e = encounter(id, "PRESCRIPTION_CREATE");
+        Encounter e = encounter(id, "prescription.write", "PRESCRIPTION_CREATE");
         e.requireOpen();
         List<String> allergies = patients.activeDrugAllergies(e.patientId);
         List<String> clashes = req.items().stream().map(PrescriptionItemInput::drugName)
@@ -270,7 +274,7 @@ class ClinicalService {
 
     @Transactional
     EncounterView cancelPrescription(UUID id, UUID prescriptionId, String reason) {
-        Encounter e = encounter(id, "PRESCRIPTION_CANCEL");
+        Encounter e = encounter(id, "prescription.write", "PRESCRIPTION_CANCEL");
         Prescription p = prescriptions.findById(prescriptionId).filter(x -> x.encounterId.equals(id))
                 .orElseThrow(() -> ApiException.notFound("Prescription"));
         if (p.status != Prescription.Status.ACTIVE) throw new ApiException(HttpStatus.CONFLICT, "INVALID_TRANSITION", "Prescription is " + p.status);
@@ -281,7 +285,7 @@ class ClinicalService {
 
     @Transactional
     EncounterView refer(UUID id, ReferralRequest req) {
-        Encounter e = encounter(id, "REFERRAL_CREATE");
+        Encounter e = encounter(id, "referral.write", "REFERRAL_CREATE");
         e.requireOpen();
         Referral r = new Referral();
         r.encounterId = id;
@@ -297,7 +301,7 @@ class ClinicalService {
     /** Closes the visit: needs a signed note and no open drafts; completes the appointment and queue token. */
     @Transactional
     EncounterView finish(UUID id, FinishRequest req) {
-        Encounter e = encounter(id, "ENCOUNTER_FINISH");
+        Encounter e = encounter(id, "note.write", "ENCOUNTER_FINISH");
         e.requireOpen();
         List<ClinicalNote> list = notes.findByEncounterIdOrderByCreatedAt(id);
         if (list.stream().noneMatch(n -> n.status == ClinicalNote.Status.SIGNED)) {
@@ -319,8 +323,9 @@ class ClinicalService {
 
     // ---- helpers -----------------------------------------------------------------------------------
 
-    private Encounter encounter(UUID id, String action) {
+    private Encounter encounter(UUID id, String permission, String action) {
         Encounter e = encounters.findById(id).orElseThrow(() -> ApiException.notFound("Visit"));
+        FacilityScope.require(e.facilityId, permission);
         patients.assertAccess(e.patientId, action);
         return e;
     }

@@ -41,6 +41,21 @@ abstract class IntegrationTest {
         return username;
     }
 
+    /** Adds a role grant limited to one facility. */
+    void grantAt(String username, UUID facility, String role) {
+        jdbc.sql("""
+                insert into access.user_role (id, user_id, role_id, facility_id)
+                select ?, u.id, r.id, ? from iam.user_account u, access.role r where u.username = ? and r.code = ?""")
+                .params(UUID.randomUUID(), facility, username, role).update();
+    }
+
+    /** A user whose roles apply only at the given facility. */
+    String userAt(UUID facility, String... roles) {
+        String username = user();
+        for (String role : roles) grantAt(username, facility, role);
+        return username;
+    }
+
     ResultActions login(String username, String password) throws Exception {
         return mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\":\"%s\",\"password\":\"%s\"}".formatted(username, password)));
@@ -70,6 +85,11 @@ abstract class IntegrationTest {
                  "noticeVersion":"v1","emergencyContacts":[],"insurance":[]%s}"""
                 .formatted(name, phone, facility, extra != null && extra.contains("\"identifiers\"") ? "," + extra
                         : ",\"identifiers\":[]" + (extra == null ? "" : "," + extra));
+    }
+
+    /** Unique 10-digit mobile number. nanoTime alone is too short to slice soon after a reboot. */
+    static String phone() {
+        return "9%09d".formatted(Math.floorMod(System.nanoTime(), 1_000_000_000L));
     }
 
     UUID facility() {
