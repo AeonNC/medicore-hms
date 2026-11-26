@@ -58,6 +58,20 @@ which is audited (`PATIENT_UPDATE`) against the patient.
 | `billing.payment` | Append-only receipts; `paid ≤ total` is a database CHECK |
 | `billing.number_series` | Atomic consecutive numbers per series and financial year |
 
+**Phase 3 tables**
+
+| Table | Purpose |
+|---|---|
+| `core.number_series` | Consecutive document numbers per series and financial year (INV, RCP, PO, GRN, DSP) |
+| `inventory.item` | Item master for drugs and consumables: generic name, form, strength, unit, HSN, GST, schedule, reorder level |
+| `inventory.supplier`, `inventory.store` | Suppliers (GSTIN) and stores per facility (central, pharmacy, ward) |
+| `inventory.batch` | Batch number, expiry, MRP (GST inclusive) and purchase price; unique per item |
+| `inventory.stock` | Quantity per store and batch, `CHECK (quantity >= 0)`, rows locked during every movement |
+| `inventory.stock_ledger` | Append-only (trigger) movement history with signed quantity, balance after, reference, patient, actor and witness |
+| `inventory.purchase_order(_line)`, `inventory.grn(_line)` | Purchasing and goods receipt with received quantities per PO line |
+| `pharmacy.dispense(_line)` | Dispensing per prescription line and batch, substitution reason, returned quantity, link to the pharmacy bill |
+| `pharmacy.controlled_register` (view) | The stock ledger restricted to NDPS / Schedule X items |
+
 Vital signs map to LOINC: temperature 8310-5, heart rate 8867-4, respiratory rate 9279-1, systolic BP 8480-6,
 diastolic BP 8462-4, SpO₂ 59408-5, body weight 29463-7, body height 8302-2.
 

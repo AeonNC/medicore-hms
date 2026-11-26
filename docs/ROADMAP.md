@@ -5,8 +5,8 @@
 | 0 | Foundation: auth, RBAC, audit, organization, OpenAPI, web shell, admin console, CI, E2E | **Done** |
 | 1 | Patients (identifiers, contacts, insurance, allergies, consent, documents), staff, wards/beds, appointments, queue tokens, break-glass, reception console | **Done** |
 | 2 | OPD: visit, triage and vitals, consultation, ICD-10 diagnosis, prescription, referral, OPD bill, dashboards | **Done** |
-| 3 | Pharmacy and inventory: drug master, batches, stock ledger, dispense, returns, PO/GRN, controlled drugs | Next |
-| 4 | IPD and nursing: admission, bed board, transfers, MAR, rounds, discharge summary | |
+| 3 | Pharmacy and inventory: drug master, batches, stock ledger, dispense, returns, PO/GRN, transfers, wastage, alerts, controlled drugs | **Done** |
+| 4 | IPD and nursing: admission, bed board, transfers, MAR, rounds, discharge summary | Next |
 | 5 | Lab and radiology: catalog, samples (barcode), results and validation, critical alerts, PDF reports, mock PACS | |
 | 6 | Billing and insurance: packages, discounts, GST, refunds, TPA claims, reconciliation | |
 | 7 | Offline sync: PWA, encrypted store, outbox, conflicts UI | |
@@ -14,10 +14,14 @@
 | 9 | Analytics, insert-only DB role, audit anchoring, backups and restore drill, load test, deployment guide | |
 
 **Carried forward:**
+- **Facility-scoped authorisation** (security review): enforce role-grant facilities on every facility-bound endpoint
+  before running more than one facility.
+- Drug-allergy and substitution matching by generic name; drug classes and interaction checks need a drug knowledge base.
+- Refunds for pharmacy returns (Phase 6); supplier returns; asset register.
+- Web bundle is ~500 kB: split routes by console with lazy loading.
 - Idempotency keys on creates (needed by offline sync; Phase 7 at the latest).
 - Care-relationship access checks (doctors limited to their own and their department's patients); restricted records
   and break-glass already work.
-- Drug-allergy checks are name matches today; the drug master (Phase 3) adds generic and class-level matching.
 - Booking a follow-up appointment straight from the visit's follow-up date.
 - Rosters, shifts and leave (HR); rooms are a label on the bed for now.
 - Data-principal requests (export, correction) and the breach workflow.

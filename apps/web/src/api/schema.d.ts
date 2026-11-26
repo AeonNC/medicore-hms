@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/inventory/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/encounters/{id}/note": {
         parameters: {
             query?: never;
@@ -126,6 +142,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["moveToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/dispenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dispense"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/dispenses/{id}/lines/{lineNo}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["returnLine"];
         delete?: never;
         options?: never;
         head?: never;
@@ -318,6 +366,150 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["changeStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/wastage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["wastage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["transfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["suppliers"];
+        put?: never;
+        post: operations["createSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stores"];
+        put?: never;
+        post: operations["createStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["purchaseOrders"];
+        put?: never;
+        post: operations["createPurchaseOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/purchase-orders/{id}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/purchase-orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["items"];
+        put?: never;
+        post: operations["createItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/grns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["grns"];
+        put?: never;
+        post: operations["receive"];
         delete?: never;
         options?: never;
         head?: never;
@@ -573,7 +765,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel"];
+        post: operations["cancel_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -685,7 +877,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel_1"];
+        post: operations["cancel_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -740,6 +932,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/pharmacy/stores/{storeId}/controlled-register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["controlledRegister"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/prescriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pharmacy/prescriptions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["prescription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patients/{patientId}/documents/{documentId}/content": {
         parameters: {
             query?: never;
@@ -764,6 +1004,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["facilities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stores/{storeId}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stores/{storeId}/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ledger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/inventory/stores/{storeId}/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["alerts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1149,6 +1437,45 @@ export interface components {
             allergies?: components["schemas"]["AllergyView"][];
             consents?: components["schemas"]["ConsentView"][];
         };
+        ItemMasterRequest: {
+            code: string;
+            /** @enum {string} */
+            kind: "DRUG" | "CONSUMABLE";
+            name: string;
+            genericName?: string;
+            form?: string;
+            strength?: string;
+            unit: string;
+            hsnCode?: string;
+            gstRate: number;
+            /** @enum {string} */
+            schedule: "NONE" | "OTC" | "H" | "H1" | "X" | "NDPS";
+            /** Format: int32 */
+            reorderLevel?: number;
+            active?: boolean;
+        };
+        ItemView: {
+            /** Format: uuid */
+            id?: string;
+            code?: string;
+            /** @enum {string} */
+            kind?: "DRUG" | "CONSUMABLE";
+            name?: string;
+            genericName?: string;
+            form?: string;
+            strength?: string;
+            unit?: string;
+            hsnCode?: string;
+            gstRate?: number;
+            /** @enum {string} */
+            schedule?: "NONE" | "OTC" | "H" | "H1" | "X" | "NDPS";
+            controlled?: boolean;
+            /** Format: int32 */
+            reorderLevel?: number;
+            active?: boolean;
+            /** Format: int64 */
+            version?: number;
+        };
         NoteRequest: {
             /** Format: uuid */
             noteId?: string;
@@ -1246,7 +1573,7 @@ export interface components {
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
-            status?: "ACTIVE" | "CANCELLED" | "DISPENSED";
+            status?: "ACTIVE" | "PARTIALLY_DISPENSED" | "DISPENSED" | "CANCELLED";
             prescriberName?: string;
             notes?: string;
             allergyOverride?: string;
@@ -1332,6 +1659,61 @@ export interface components {
             /** Format: date-time */
             calledAt?: string;
             patient?: components["schemas"]["PatientSummary"];
+        };
+        DispenseLineInput: {
+            /** Format: int32 */
+            prescriptionLine?: number;
+            /** Format: uuid */
+            itemId: string;
+            /** Format: int32 */
+            quantity?: number;
+            substitutionReason?: string;
+        };
+        DispenseRequest: {
+            /** Format: uuid */
+            prescriptionId: string;
+            /** Format: uuid */
+            storeId: string;
+            lines: components["schemas"]["DispenseLineInput"][];
+            witness?: components["schemas"]["WitnessInput"];
+        };
+        WitnessInput: {
+            username: string;
+            password: string;
+        };
+        DispenseView: {
+            /** Format: uuid */
+            id?: string;
+            dispenseNumber?: string;
+            /** Format: uuid */
+            billId?: string;
+            pharmacistName?: string;
+            witnessName?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            lines?: components["schemas"]["DispensedLine"][];
+        };
+        DispensedLine: {
+            /** Format: int32 */
+            lineNo?: number;
+            /** Format: int32 */
+            prescriptionLine?: number;
+            itemName?: string;
+            batchNo?: string;
+            /** Format: date */
+            expiryDate?: string;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int32 */
+            returned?: number;
+            unitMrp?: number;
+            substitutionReason?: string;
+        };
+        ReturnRequest: {
+            /** Format: int32 */
+            quantity?: number;
+            reason: string;
+            witness?: components["schemas"]["WitnessInput"];
         };
         DocumentView: {
             /** Format: uuid */
@@ -1423,6 +1805,148 @@ export interface components {
             status: "AVAILABLE" | "OCCUPIED" | "RESERVED" | "CLEANING" | "MAINTENANCE";
             /** Format: int64 */
             version: number;
+        };
+        WastageRequest: {
+            /** Format: uuid */
+            storeId: string;
+            /** Format: uuid */
+            batchId: string;
+            /** Format: int32 */
+            quantity?: number;
+            /** @enum {string} */
+            reason: "EXPIRED" | "DAMAGED" | "LOST" | "RECALLED";
+            note?: string;
+            witness?: components["schemas"]["WitnessInput"];
+        };
+        TransferLine: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: int32 */
+            quantity?: number;
+        };
+        TransferRequest: {
+            /** Format: uuid */
+            fromStoreId: string;
+            /** Format: uuid */
+            toStoreId: string;
+            lines: components["schemas"]["TransferLine"][];
+            witness?: components["schemas"]["WitnessInput"];
+        };
+        Allocation: {
+            /** Format: uuid */
+            batchId?: string;
+            batchNo?: string;
+            /** Format: date */
+            expiryDate?: string;
+            mrp?: number;
+            /** Format: int32 */
+            quantity?: number;
+        };
+        SupplierRequest: {
+            name: string;
+            gstin?: string;
+            phone?: string;
+        };
+        SupplierView: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            gstin?: string;
+            phone?: string;
+        };
+        StoreRequest: {
+            /** Format: uuid */
+            facilityId: string;
+            code: string;
+            name: string;
+            /** @enum {string} */
+            type: "CENTRAL" | "PHARMACY" | "WARD";
+        };
+        StoreView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            facilityId?: string;
+            code?: string;
+            name?: string;
+            /** @enum {string} */
+            type?: "CENTRAL" | "PHARMACY" | "WARD";
+        };
+        PoLineInput: {
+            /** Format: uuid */
+            itemId: string;
+            /** Format: int32 */
+            quantity?: number;
+            unitPrice: number;
+        };
+        PoRequest: {
+            /** Format: uuid */
+            supplierId: string;
+            /** Format: uuid */
+            storeId: string;
+            lines: components["schemas"]["PoLineInput"][];
+        };
+        PoLine: {
+            /** Format: uuid */
+            itemId?: string;
+            /** Format: int32 */
+            quantity?: number;
+            unitPrice?: number;
+            /** Format: int32 */
+            received?: number;
+        };
+        PoView: {
+            /** Format: uuid */
+            id?: string;
+            poNumber?: string;
+            /** Format: uuid */
+            supplierId?: string;
+            /** Format: uuid */
+            storeId?: string;
+            /** @enum {string} */
+            status?: "DRAFT" | "ORDERED" | "PARTIALLY_RECEIVED" | "RECEIVED" | "CANCELLED";
+            /** Format: date-time */
+            orderedAt?: string;
+            lines?: components["schemas"]["PoLine"][];
+            value?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        GrnLineInput: {
+            /** Format: uuid */
+            itemId: string;
+            batchNo: string;
+            /** Format: date */
+            expiryDate: string;
+            /** Format: int32 */
+            quantity?: number;
+            purchasePrice: number;
+            mrp: number;
+        };
+        GrnRequest: {
+            /** Format: uuid */
+            purchaseOrderId?: string;
+            /** Format: uuid */
+            supplierId: string;
+            /** Format: uuid */
+            storeId: string;
+            invoiceNumber: string;
+            lines: components["schemas"]["GrnLineInput"][];
+        };
+        GrnView: {
+            /** Format: uuid */
+            id?: string;
+            grnNumber?: string;
+            /** Format: uuid */
+            purchaseOrderId?: string;
+            /** Format: uuid */
+            supplierId?: string;
+            /** Format: uuid */
+            storeId?: string;
+            invoiceNumber?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            receivedByName?: string;
         };
         VitalsRequest: {
             temperatureC?: number;
@@ -1631,6 +2155,73 @@ export interface components {
             /** Format: date-time */
             lastLoginAt?: string;
         };
+        RegisterEntry: {
+            /** Format: date-time */
+            occurredAt?: string;
+            itemName?: string;
+            batchNo?: string;
+            movement?: string;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int32 */
+            balanceAfter?: number;
+            referenceType?: string;
+            reason?: string;
+            actorName?: string;
+            witnessName?: string;
+        };
+        PendingView: {
+            /** Format: uuid */
+            id?: string;
+            patient?: components["schemas"]["PatientSummary"];
+            prescriberName?: string;
+            status?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: int32 */
+            lines?: number;
+        };
+        Info: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            patientId?: string;
+            /** Format: uuid */
+            encounterId?: string;
+            /** Format: uuid */
+            facilityId?: string;
+            /** Format: uuid */
+            prescriberUserId?: string;
+            prescriberName?: string;
+            status?: string;
+            notes?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            lines?: components["schemas"]["PrescribedLine"][];
+        };
+        PrescribedLine: {
+            /** Format: int32 */
+            lineNo?: number;
+            drugName?: string;
+            strength?: string;
+            form?: string;
+            route?: string;
+            dose?: string;
+            frequency?: string;
+            /** Format: int32 */
+            durationDays?: number;
+            instructions?: string;
+            /** Format: int32 */
+            expectedQuantity?: number;
+        };
+        PrescriptionForDispense: {
+            prescription?: components["schemas"]["Info"];
+            patient?: components["schemas"]["PatientSummary"];
+            dispensedSoFar?: {
+                [key: string]: number;
+            };
+            dispenses?: components["schemas"]["DispenseView"][];
+        };
         FacilityView: {
             /** Format: uuid */
             id?: string;
@@ -1639,6 +2230,62 @@ export interface components {
             code?: string;
             name?: string;
             timezone?: string;
+        };
+        BatchStock: {
+            /** Format: uuid */
+            batchId?: string;
+            batchNo?: string;
+            /** Format: date */
+            expiryDate?: string;
+            mrp?: number;
+            /** Format: int32 */
+            quantity?: number;
+        };
+        StockLine: {
+            /** Format: uuid */
+            itemId?: string;
+            code?: string;
+            name?: string;
+            genericName?: string;
+            unit?: string;
+            schedule?: string;
+            /** Format: int32 */
+            reorderLevel?: number;
+            /** Format: int32 */
+            total?: number;
+            batches?: components["schemas"]["BatchStock"][];
+        };
+        LedgerEntry: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            itemName?: string;
+            batchNo?: string;
+            movement?: string;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int32 */
+            balanceAfter?: number;
+            referenceType?: string;
+            /** Format: uuid */
+            referenceId?: string;
+            reason?: string;
+            actorName?: string;
+            witnessName?: string;
+        };
+        Alert: {
+            kind?: string;
+            /** Format: uuid */
+            itemId?: string;
+            itemName?: string;
+            batchNo?: string;
+            /** Format: date */
+            expiryDate?: string;
+            /** Format: int32 */
+            quantity?: number;
+            /** Format: int32 */
+            reorderLevel?: number;
         };
         CodeView: {
             code?: string;
@@ -1809,6 +2456,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PatientView"];
+                };
+            };
+        };
+    };
+    updateItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemMasterRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemView"];
                 };
             };
         };
@@ -2021,6 +2694,57 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TokenView"];
+                };
+            };
+        };
+    };
+    dispense: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DispenseRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DispenseView"];
+                };
+            };
+        };
+    };
+    returnLine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                lineNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DispenseView"];
                 };
             };
         };
@@ -2389,6 +3113,324 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BedView"];
+                };
+            };
+        };
+    };
+    wastage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WastageRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    transfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Allocation"][];
+                };
+            };
+        };
+    };
+    suppliers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierView"][];
+                };
+            };
+        };
+    };
+    createSupplier: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupplierRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierView"];
+                };
+            };
+        };
+    };
+    stores: {
+        parameters: {
+            query: {
+                facilityId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StoreView"][];
+                };
+            };
+        };
+    };
+    createStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StoreView"];
+                };
+            };
+        };
+    };
+    purchaseOrders: {
+        parameters: {
+            query: {
+                storeId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PoView"][];
+                };
+            };
+        };
+    };
+    createPurchaseOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PoRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PoView"];
+                };
+            };
+        };
+    };
+    order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PoView"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PoView"];
+                };
+            };
+        };
+    };
+    items: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemView"][];
+                };
+            };
+        };
+    };
+    createItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemMasterRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemView"];
+                };
+            };
+        };
+    };
+    grns: {
+        parameters: {
+            query: {
+                storeId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GrnView"][];
+                };
+            };
+        };
+    };
+    receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrnRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GrnView"];
                 };
             };
         };
@@ -2794,7 +3836,7 @@ export interface operations {
             };
         };
     };
-    cancel: {
+    cancel_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -2978,7 +4020,7 @@ export interface operations {
             };
         };
     };
-    cancel_1: {
+    cancel_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -3094,6 +4136,72 @@ export interface operations {
             };
         };
     };
+    controlledRegister: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RegisterEntry"][];
+                };
+            };
+        };
+    };
+    pending: {
+        parameters: {
+            query: {
+                facilityId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PendingView"][];
+                };
+            };
+        };
+    };
+    prescription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PrescriptionForDispense"];
+                };
+            };
+        };
+    };
     download: {
         parameters: {
             query?: never;
@@ -3133,6 +4241,75 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["FacilityView"][];
+                };
+            };
+        };
+    };
+    stock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StockLine"][];
+                };
+            };
+        };
+    };
+    ledger: {
+        parameters: {
+            query?: {
+                itemId?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LedgerEntry"][];
+                };
+            };
+        };
+    };
+    alerts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Alert"][];
                 };
             };
         };

@@ -11,6 +11,7 @@ import argparse
 import base64
 import secrets
 import uuid
+from datetime import date, timedelta
 from pathlib import Path
 
 import psycopg
@@ -35,6 +36,14 @@ DEMO_TARIFFS = [  # (code, name, category, department code or None, price, GST %
     ("DEMO-ECG", "ECG (12 lead)", "PROCEDURE", "CARD", 250, 0),
     ("DEMO-DRESS", "Wound dressing", "PROCEDURE", None, 200, 0),
     ("DEMO-CERT", "Medical certificate", "OTHER", None, 100, 18),
+]
+DEMO_ITEMS = [  # (code, kind, name, generic, form, strength, unit, HSN, GST %, schedule, reorder, MRP, stock) - DEMO stock
+    ("DEMO-PCM500", "DRUG", "Paracetamol 500 (DEMO)", "Paracetamol", "TABLET", "500 mg", "TAB", "30049099", 12, "OTC", 200, 2.24, 1000),
+    ("DEMO-AMX500", "DRUG", "Amoxicillin 500 (DEMO)", "Amoxicillin", "CAPSULE", "500 mg", "CAP", "30041010", 12, "H", 100, 6.72, 300),
+    ("DEMO-PAN40", "DRUG", "Pantoprazole 40 (DEMO)", "Pantoprazole", "TABLET", "40 mg", "TAB", "30049099", 12, "H", 100, 4.48, 60),
+    ("DEMO-ORS", "DRUG", "ORS sachet (DEMO)", "Oral rehydration salts", "OTHER", "20.5 g", "SACHET", "30049099", 12, "OTC", 50, 22.40, 120),
+    ("DEMO-MOR10", "DRUG", "Morphine 10 mg/ml inj (DEMO)", "Morphine", "INJECTION", "10 mg/ml", "AMP", "30049099", 12, "NDPS", 10, 56.00, 20),
+    ("DEMO-GLOVE", "CONSUMABLE", "Examination gloves (DEMO)", None, None, "M", "PIECE", "40151900", 12, "NONE", 500, 5.60, 2000),
 ]
 DEMO_WARDS = [("GW1", "General Ward 1", "GENERAL", "GMED", 8), ("ICU1", "Medical ICU", "ICU", "GMED", 4)]
 
@@ -129,6 +138,41 @@ def seed_demo(_):
         cur.executemany("""insert into billing.tariff (id, code, name, category, department_id, price, gst_rate)
                            values (%s, %s, %s, %s, %s, %s, %s) on conflict (code) do update set price = excluded.price""",
                         [(uuid.uuid7(), c, n, cat, dept.get(d) if d else None, price, gst) for c, n, cat, d, price, gst in DEMO_TARIFFS])
+
+        # Stores, a supplier, items and opening stock (a second, short-dated pharmacy batch shows the expiry alert).
+        stores = {}
+        for code, name, kind in [("CENTRAL", "Central Store (DEMO)", "CENTRAL"), ("PHARM", "Main Pharmacy (DEMO)", "PHARMACY")]:
+            cur.execute("""insert into inventory.store (id, facility_id, code, name, type) values (%s, %s, %s, %s, %s)
+                           on conflict (facility_id, code) do update set name = excluded.name returning id""",
+                        (uuid.uuid7(), facility_id, code, name, kind))
+            stores[code] = cur.fetchone()[0]
+        cur.execute("select id from inventory.supplier where name = 'Demo Pharma Distributors (DEMO)'")
+        row = cur.fetchone()
+        supplier_id = row[0] if row else uuid.uuid7()
+        if not row:
+            cur.execute("insert into inventory.supplier (id, name, gstin) values (%s, 'Demo Pharma Distributors (DEMO)', '29AAAAA0000A1Z5')", (supplier_id,))
+        today = date.today()
+        for code, kind, name, generic, form, strength, unit, hsn, gst, schedule, reorder, mrp, qty in DEMO_ITEMS:
+            cur.execute("""insert into inventory.item (id, code, kind, name, generic_name, form, strength, unit, hsn_code, gst_rate, schedule, reorder_level)
+                           values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                           on conflict (code) do update set name = excluded.name returning id""",
+                        (uuid.uuid7(), code, kind, name, generic, form, strength, unit, hsn, gst, schedule, reorder))
+            item_id = cur.fetchone()[0]
+            lots = [("CENTRAL", f"{code[5:]}-C1", today + timedelta(days=730), qty),
+                    ("PHARM", f"{code[5:]}-P1", today + timedelta(days=365), qty // 4),
+                    ("PHARM", f"{code[5:]}-P0", today + timedelta(days=45), qty // 20)]
+            for store, batch_no, expiry, lot_qty in lots:
+                cur.execute("""insert into inventory.batch (id, item_id, batch_no, expiry_date, mrp, purchase_price, supplier_id)
+                               values (%s, %s, %s, %s, %s, %s, %s) on conflict (item_id, batch_no) do update set mrp = excluded.mrp
+                               returning id""", (uuid.uuid7(), item_id, batch_no, expiry, mrp, round(mrp * 0.7, 2), supplier_id))
+                batch_id = cur.fetchone()[0]
+                cur.execute("""insert into inventory.stock (store_id, batch_id, item_id, quantity) values (%s, %s, %s, %s)
+                               on conflict do nothing returning quantity""", (stores[store], batch_id, item_id, lot_qty))
+                if cur.fetchone():  # only the first seed writes opening stock
+                    cur.execute("""insert into inventory.stock_ledger (id, store_id, item_id, batch_id, movement, quantity, balance_after, actor_name)
+                                   select %s, %s, %s, %s, 'OPENING', %s, sum(quantity), 'DEMO seed' from inventory.stock
+                                   where store_id = %s and item_id = %s""",
+                                (uuid.uuid7(), stores[store], item_id, batch_id, lot_qty, stores[store], item_id))
 
         cur.execute("select code, name from access.role order by code")
         lines = ["# DEMO accounts - local testing only. Regenerated on every seed-demo run.", ""]

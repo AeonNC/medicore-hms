@@ -63,8 +63,10 @@ class AuthService {
             throw invalidCredentials();
         }
         if (user.isLocked(now)) {
+            // Same answer as a wrong password, so a lock does not confirm that the username exists.
+            encoder.matches(password, dummyHash);
             audit.record(user.getId(), "LOGIN", "UserAccount", user.getId(), "DENIED", Map.of("reason", "LOCKED"));
-            throw new ApiException(HttpStatus.LOCKED, "ACCOUNT_LOCKED", "Account locked after repeated failed sign-ins; try later");
+            throw invalidCredentials();
         }
         if (!encoder.matches(password, user.getPasswordHash())) {
             user.loginFailed(props.maxFailedLogins(), props.lockout(), now);

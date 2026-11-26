@@ -6,7 +6,9 @@ server (port 5433, database `medicore_hms`), inspected with pgAdmin.
 
 Status: **Phases 0–2 done**: sign-in, roles, audit trail, patient registry (encrypted identifiers, consent, documents,
 break-glass), staff, wards and beds, OPD appointments and queues, and the OPD clinical workflow (triage, vitals, signed
-notes, ICD-10 diagnoses, prescriptions with allergy checks, referrals) with GST billing, receipts and an OPD dashboard.
+notes, ICD-10 diagnoses, prescriptions with allergy checks, referrals) with GST billing, receipts and an OPD dashboard;
+pharmacy and inventory (item master, batches with expiry, FEFO stock ledger, purchase orders, GRN, transfers, wastage,
+dispensing with substitutions and returns, witnessed controlled drugs). Repository: https://github.com/AeonNC/medicore-hms
 See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Layout
@@ -34,7 +36,8 @@ docs/           ARCHITECTURE, DATA_MODEL, API, OFFLINE_SYNC, SECURITY, ROADMAP
    ```
    Swagger UI: http://localhost:8080/swagger-ui.html · health: http://localhost:9090/actuator/health
 4. Create the first administrator, or load DEMO data: one `demo.<role>` user per role (passwords in `tools/.demo-credentials.txt`),
-   doctors with OPD timetables, wards, a DEMO price list, and `demo.doctor` linked to Dr Demo Sharma.
+   doctors with OPD timetables, wards, a DEMO price list, `demo.doctor` linked to Dr Demo Sharma, and a central store and
+   pharmacy with DEMO drugs (one controlled), consumables and opening stock.
    Load your licensed ICD-10 list with `uv run hms.py import-icd10 codes.csv` (columns `code,title`).
    ```powershell
    cd tools; uv run hms.py create-admin

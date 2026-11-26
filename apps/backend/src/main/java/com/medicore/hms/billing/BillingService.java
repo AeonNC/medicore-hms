@@ -9,7 +9,6 @@ import com.medicore.hms.workforce.StaffDirectory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,25 +21,28 @@ import java.util.*;
 import static com.medicore.hms.billing.BillingApi.*;
 
 @Service
-class BillingService {
+public class BillingService {
+
+    /** A priced line from another module (e.g. pharmacy); unitPrice excludes GST. */
+    public record ExternalLine(String description, int quantity, BigDecimal unitPrice, BigDecimal gstRate) {}
 
     private final TariffRepository tariffs;
     private final BillRepository bills;
     private final PaymentRepository payments;
     private final PatientService patients;
     private final StaffDirectory staff;
-    private final JdbcClient jdbc;
+    private final com.medicore.hms.platform.DocumentNumbers numbers;
     private final AuditSink audit;
     private final ZoneId zone;
 
     BillingService(TariffRepository tariffs, BillRepository bills, PaymentRepository payments, PatientService patients,
-                   StaffDirectory staff, JdbcClient jdbc, AuditSink audit, @Value("${medicore.timezone}") String zone) {
+                   StaffDirectory staff, com.medicore.hms.platform.DocumentNumbers numbers, AuditSink audit, @Value("${medicore.timezone}") String zone) {
         this.tariffs = tariffs;
         this.bills = bills;
         this.payments = payments;
         this.patients = patients;
         this.staff = staff;
-        this.jdbc = jdbc;
+        this.numbers = numbers;
         this.audit = audit;
         this.zone = ZoneId.of(zone);
     }
@@ -71,6 +73,17 @@ class BillingService {
             b.status = Bill.Status.CANCELLED;
             b.cancelReason = "Appointment cancelled";
         });
+    }
+
+    /** Draft bill for goods issued by another module (pharmacy). Returns the bill id. */
+    @Transactional
+    public UUID createItemisedBill(UUID patientId, UUID facilityId, List<ExternalLine> lines) {
+        Bill b = new Bill();
+        b.patientId = patientId;
+        b.facilityId = facilityId;
+        lines.forEach(l -> b.items.add(Bill.BillLine.of(null, l.description(), l.quantity(), l.unitPrice(), l.gstRate(), BigDecimal.ZERO, null)));
+        b.recalculate();
+        return bills.saveAndFlush(b).getId(); // flushed now: callers reference the bill from plain-SQL rows
     }
 
     // ---- tariffs -----------------------------------------------------------------------------------
@@ -162,7 +175,7 @@ class BillingService {
         Bill b = bill(id);
         b.requireStatus(Bill.Status.DRAFT, "finalise");
         if (b.items.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "EMPTY_BILL", "Add at least one item");
-        b.billNumber = nextNumber("INV");
+        b.billNumber = numbers.next("INV");
         b.finalizedAt = Instant.now();
         b.status = b.total.signum() == 0 ? Bill.Status.PAID : Bill.Status.FINAL;
         return view(b);
@@ -181,7 +194,7 @@ class BillingService {
         }
         Payment p = new Payment();
         p.billId = id;
-        p.receiptNumber = nextNumber("RCP");
+        p.receiptNumber = numbers.next("RCP");
         p.amount = req.amount();
         p.mode = req.mode();
         p.reference = req.reference();
@@ -206,18 +219,6 @@ class BillingService {
     }
 
     // ---- helpers -----------------------------------------------------------------------------------
-
-    /** e.g. INV/2026-27/000042: Indian financial year (April–March), atomic counter per series. */
-    private String nextNumber(String series) {
-        LocalDate today = LocalDate.now(zone);
-        int start = today.getMonthValue() >= 4 ? today.getYear() : today.getYear() - 1;
-        String fy = "%d-%02d".formatted(start, (start + 1) % 100);
-        int n = jdbc.sql("""
-                insert into billing.number_series (series, fin_year, last_value) values (?, ?, 1)
-                on conflict (series, fin_year) do update set last_value = billing.number_series.last_value + 1
-                returning last_value""").params(series, fy).query(Integer.class).single();
-        return "%s/%s/%06d".formatted(series, fy, n);
-    }
 
     private Bill bill(UUID id) {
         return bills.findById(id).orElseThrow(() -> ApiException.notFound("Bill"));

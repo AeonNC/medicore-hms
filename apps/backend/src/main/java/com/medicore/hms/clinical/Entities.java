@@ -102,7 +102,7 @@ class Diagnosis extends BaseEntity {
 @SQLRestriction("deleted_at is null")
 class Prescription extends BaseEntity {
 
-    enum Status { ACTIVE, CANCELLED, DISPENSED }
+    enum Status { ACTIVE, PARTIALLY_DISPENSED, DISPENSED, CANCELLED }
 
     UUID encounterId;
     UUID patientId;
@@ -171,6 +171,11 @@ interface DiagnosisRepository extends JpaRepository<Diagnosis, UUID> {
 
 interface PrescriptionRepository extends JpaRepository<Prescription, UUID> {
     List<Prescription> findByEncounterIdOrderByCreatedAt(UUID encounterId);
+
+    @Query("""
+            select p from Prescription p where p.status in :statuses
+            and p.encounterId in (select e.id from Encounter e where e.facilityId = :facilityId) order by p.createdAt""")
+    List<Prescription> pending(UUID facilityId, Collection<Prescription.Status> statuses);
 }
 
 interface ReferralRepository extends JpaRepository<Referral, UUID> {

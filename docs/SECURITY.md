@@ -13,6 +13,12 @@
 - Roles bundle permissions; grants can be scoped to a facility.
 - No escalation: privileged permissions (`user.manage`, `role.assign`, `audit.read`, `patient.read.restricted`) can only be
   granted by someone who holds them. HR and admins can still create clinical accounts without having clinical access.
+- Nobody can change their own roles, nor the roles of a user who holds privileged permissions they lack (no takeover or
+  lock-out of more privileged administrators). Role changes are audited with the previous and new roles.
+- Locked accounts get the same answer as a wrong password, so sign-in never reveals whether a username exists.
+- **Not yet enforced: facility scoping.** Role grants carry a facility, but every grant currently applies hospital-wide and
+  endpoints accept any `facilityId`. Harmless with one facility; it must be enforced (scoped authorities checked against
+  each resource's facility) before a multi-facility rollout. Tracked in the roadmap.
 - Denied requests are audited (`ACCESS_DENIED`).
 
 **Audit trail**
@@ -33,7 +39,7 @@
   from `PII_ENCRYPTION_KEY`. **Back that key up separately: without it the data cannot be read.** Exact search uses HMAC blind indexes.
 - Aadhaar: only the last 4 digits can be stored; full numbers are rejected. Identifiers and policy numbers are shown masked.
 - Every patient open, search, update and document download is audited with `patient_id` (who saw whose record).
-- Restricted records need `patient.read.restricted` or break-glass: a reason code plus text, 60-minute access, audited as
+- Restricted records need `patient.read.restricted` or break-glass (`patient.breakglass`, doctors and nurses only): a reason code plus text, 60-minute access, audited as
   `BREAK_GLASS`. Auditors can review these entries in the audit log.
 - Patient search uses POST bodies, so names and numbers never appear in URLs or access logs.
 - Clinical integrity: only `diagnosis.write` (doctors) can code diagnoses; pharmacists, receptionists and cashiers cannot.
@@ -41,6 +47,11 @@
   write is audited against the patient and respects restricted records and break-glass.
 - Prescribing a drug that matches a recorded drug allergy needs a written clinical reason, audited as `ALLERGY_OVERRIDE`.
 - Money: discounts need `billing.discount` and a reason, payments are append-only receipts, and only unpaid bills can be cancelled.
+- Controlled drugs (NDPS / Schedule X): every movement out of stock (and every return) needs `controlled.dispense` and a
+  witness who re-enters their own password, holds `controlled.witness`, and is a different person. Failed witness attempts
+  are audited and count towards that account's lockout (checked in a separate transaction so they are never rolled back).
+  A prescriber cannot dispense their own controlled prescription. The register is the append-only stock ledger.
+- Stock integrity: quantities can never go negative (CHECK plus row locks); the ledger rejects updates and deletes.
 
 **DPDP Act**: registration records which privacy-notice version was explained (treatment is a legitimate use). Optional
 purposes (ABDM sharing, research, SMS/WhatsApp, teleconsultation) have explicit consent with evidence and withdrawal.

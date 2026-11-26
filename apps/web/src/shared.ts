@@ -54,3 +54,18 @@ export function printToken(token: number, doctor?: string, mrn?: string) {
 }
 
 export const inr = (n?: number) => (n ?? 0).toLocaleString('en-IN', { style: 'currency', currency: 'INR' })
+
+/** Stores of the user's facility, optionally of one type; the first one is the default choice. */
+export function useStores(type?: 'CENTRAL' | 'PHARMACY' | 'WARD') {
+  const facilityId = useFacilityId()
+  return useQuery({
+    queryKey: ['stores', facilityId],
+    enabled: !!facilityId,
+    queryFn: () => api<Schemas['StoreView'][]>(`/inventory/stores?facilityId=${facilityId}`),
+    select: (stores) => (type ? stores.filter((s) => s.type === type) : stores),
+  })
+}
+
+/** Days until a date (negative when past), in the hospital's calendar. */
+export const daysUntil = (iso?: string) =>
+  iso ? Math.round((new Date(iso).getTime() - new Date(todayISO()).getTime()) / 86_400_000) : 0

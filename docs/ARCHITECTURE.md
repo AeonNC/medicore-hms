@@ -15,6 +15,8 @@
 | `scheduling` | OPD timetables, slots, appointments, walk-ins, queue tokens; publishes `AppointmentEvents` | platform, patient, workforce |
 | `clinical` | Encounters, triage, vitals, notes, ICD-10 diagnoses, prescriptions, referrals, follow-up | platform, patient, workforce, scheduling |
 | `billing` | Tariffs, bills, GST, discounts, payments and receipts | platform, patient, workforce, scheduling |
+| `inventory` | Item master, stores, suppliers, batches, stock, ledger, PO, GRN, transfers, wastage, alerts (`StockService` is the only writer) | platform, identity |
+| `pharmacy` | Dispensing, substitutions, returns, controlled-drug register | platform, clinical, inventory, billing, patient, identity |
 | `analytics` | Read-only dashboards (plain SQL across schemas; never writes) | — |
 
 Planned modules (one per phase): emergency, inpatient, lab, radiology,
@@ -26,6 +28,10 @@ pharmacy, inventory, billing, insurance, notification, documents, sync, integrat
 - Every `BaseEntity` insert, update or delete writes an audit row in the same transaction (`EntityAuditListener`).
 - Business invariants live in Postgres (constraints, row locks). Caches are never the source of truth.
 - Integrations (ABDM, FHIR, HL7, PACS, SMS, payments) will be ports with mock adapters by default. No external API keys are needed.
+- Stock: every change goes through `StockService`, which locks the item's stock rows in the store, updates quantities and
+  appends a ledger row in one transaction. Issues are FEFO and skip expired batches.
+- An architecture test fails the build if two records share a name with different fields, because OpenAPI schema names
+  (and the generated web types) are simple class names.
 - Events: check-in publishes `AppointmentEvents.CheckedIn`; `clinical` opens the encounter and `billing` opens the draft
   consultation bill in the same transaction, so a check-in never leaves half its effects behind. Scheduling knows nothing
   about either module. Finishing a visit calls `SchedulingService.completeVisit`.

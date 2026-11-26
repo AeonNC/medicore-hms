@@ -44,6 +44,7 @@ public abstract class BaseEntity {
     public UUID getId() { return id; }
     public Long getVersion() { return version; }
     public Instant getCreatedAt() { return createdAt; }
+    public UUID getCreatedBy() { return createdBy; }
     public Instant getUpdatedAt() { return updatedAt; }
     public boolean isDeleted() { return deletedAt != null; }
 

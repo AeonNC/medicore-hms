@@ -47,7 +47,8 @@ class AuthIT extends IntegrationTest {
     void accountLocksAfterRepeatedFailures() throws Exception {
         String user = user("CASHIER");
         for (int i = 0; i < 5; i++) login(user, "wrong-password");
-        login(user, PASSWORD).andExpect(status().isLocked()).andExpect(jsonPath("$.code").value("ACCOUNT_LOCKED"));
+        // Even the right password is refused, with the same answer as a wrong one (no username enumeration).
+        login(user, PASSWORD).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
     }
 
     @Test

@@ -47,10 +47,19 @@ def test_one_opd_visit_from_walk_in_to_receipt(sign_in):
     page.get_by_role("button", name="Finish visit").click()
     expect(page).to_have_url(f"{BASE_URL}/consult")
 
-    # Cashier: the check-in created a draft consultation bill; finalise and collect cash.
+    # Pharmacist: the prescription is waiting; the suggested stock item and quantity (BD x 5 days = 10) are pre-filled.
+    page = sign_in("pharmacist")
+    page.get_by_role("link", name="Pharmacy").first.click()
+    page.get_by_role("link", name=f"{name} Demo").click()
+    expect(page.get_by_label("Quantity of Paracetamol")).to_have_value("10")
+    page.get_by_role("button", name=re.compile(r"Dispense 1 line")).click()
+    expect(page.get_by_text(re.compile(r"DSP/\d{4}-\d{2}/\d{6}"))).to_be_visible()
+    expect(page.get_by_text("dispensed", exact=True)).to_be_visible()
+
+    # Cashier: consultation bill (from check-in) and pharmacy bill (from dispensing); finalise and collect the newest.
     page = sign_in("cashier")  # same page: the dialog handler registered above still applies
     page.get_by_role("link", name="Billing").first.click()
-    page.get_by_role("row", name=re.compile(name)).get_by_role("link").click()
+    page.get_by_role("row", name=re.compile(name)).first.get_by_role("link").click()
     page.get_by_role("button", name="Finalise bill").click()
     page.get_by_role("button", name="Collect & print receipt").click()
     expect(page.get_by_text("PAID", exact=True)).to_be_visible()

@@ -43,7 +43,15 @@ public class AccessService {
         if (found.size() != roleCodes.size()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "UNKNOWN_ROLE", "One or more roles do not exist");
         }
+        if (CurrentUser.id().map(userId::equals).orElse(false)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "SELF_ASSIGNMENT", "You cannot change your own roles; ask another administrator");
+        }
         Set<String> mine = CurrentUser.permissions();
+        // Revoking counts too: nobody may change the roles of a user who holds privileged permissions they lack.
+        if (grantsFor(userId).permissions().stream().anyMatch(p -> PRIVILEGED.contains(p) && !mine.contains(p))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "TARGET_PRIVILEGED", "This user holds permissions you do not have");
+        }
+        List<String> previous = grantsFor(userId).roles();
         if (found.stream().flatMap(r -> r.getPermissions().stream()).anyMatch(p -> PRIVILEGED.contains(p) && !mine.contains(p))) {
             throw new ApiException(HttpStatus.FORBIDDEN, "PRIVILEGE_ESCALATION", "You cannot grant permissions you do not hold");
         }
@@ -51,7 +59,7 @@ public class AccessService {
         userRoles.flush(); // deletes must reach the database before re-inserting the same role
         found.forEach(r -> userRoles.save(new UserRole(userId, r.getId(), facilityId)));
         audit.record(null, "ROLES_ASSIGNED", "UserAccount", userId, "SUCCESS",
-                Map.of("roles", new TreeSet<>(roleCodes), "facilityId", String.valueOf(facilityId)));
+                Map.of("roles", new TreeSet<>(roleCodes), "previousRoles", previous, "facilityId", String.valueOf(facilityId)));
     }
 
     @Transactional(readOnly = true)

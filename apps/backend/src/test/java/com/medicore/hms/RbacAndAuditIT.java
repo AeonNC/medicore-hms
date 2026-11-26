@@ -61,7 +61,8 @@ class RbacAndAuditIT extends IntegrationTest {
 
     @Test
     void usersCannotGrantPermissionsTheyDoNotHold() throws Exception {
-        String hr = bearer(user("HR_MANAGER"));
+        String hrName = user("HR_MANAGER");
+        String hr = bearer(hrName);
         mvc.perform(post("/api/v1/admin/users").header("Authorization", hr).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"new.admin\",\"displayName\":\"X\",\"password\":\"Long-enough-pass-1\",\"roles\":[\"SUPER_ADMIN\"]}"))
                 .andExpect(status().isForbidden())
@@ -70,6 +71,14 @@ class RbacAndAuditIT extends IntegrationTest {
                         .content("{\"username\":\"new.nurse\",\"displayName\":\"X\",\"password\":\"Long-enough-pass-1\",\"roles\":[\"NURSE\"]}"))
                 .andExpect(status().isCreated());
         login("new.admin", "Long-enough-pass-1").andExpect(status().isUnauthorized()); // rolled back, never created
+
+        UUID hrId = jdbc.sql("select id from iam.user_account where lower(username) = lower(?)").param(hrName).query(UUID.class).single();
+        call(org.springframework.http.HttpMethod.PUT, "/api/v1/admin/users/%s/roles".formatted(hrId), hr, "{\"roles\":[\"SUPER_ADMIN\"]}")
+                .andExpect(jsonPath("$.code").value("SELF_ASSIGNMENT"));
+        String superAdmin = user("SUPER_ADMIN");
+        UUID superId = jdbc.sql("select id from iam.user_account where lower(username) = lower(?)").param(superAdmin).query(UUID.class).single();
+        call(org.springframework.http.HttpMethod.PUT, "/api/v1/admin/users/%s/roles".formatted(superId), hr, "{\"roles\":[\"NURSE\"]}")
+                .andExpect(jsonPath("$.code").value("TARGET_PRIVILEGED"));
     }
 
     @Test

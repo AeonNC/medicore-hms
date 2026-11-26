@@ -66,13 +66,34 @@ Live contract: `/v3/api-docs` (OpenAPI 3) and `/swagger-ui.html`. Base path `/ap
 | `GET /dashboard/opd?facilityId=&date=` | `dashboard.opd` |
 | `GET /staff/me` (the signed-in user's staff profile) | `staff.read` |
 
+**Phase 3 endpoints**
+
+| Method & path | Permission |
+|---|---|
+| `GET /inventory/items?q=` · `POST /inventory/items` · `PUT /inventory/items/{id}` | `inventory.read` · `item.manage` |
+| `GET` / `POST /inventory/suppliers` · `GET /inventory/stores?facilityId=` · `POST /inventory/stores` | `inventory.read` · `item.manage` |
+| `GET /inventory/stores/{id}/stock` (per item, per batch) · `…/ledger?itemId=` · `…/alerts` (expired, expiring ≤ 90 days, low stock) | `inventory.read` |
+| `GET /inventory/purchase-orders?storeId=` · `POST /inventory/purchase-orders` · `POST …/{id}/order` · `POST …/{id}/cancel` | `inventory.read` · `purchase.manage` |
+| `POST /inventory/grns` (409 `OVER_RECEIPT` / `NOT_ON_PO` against a PO) · `GET /inventory/grns?storeId=` | `grn.receive` · `inventory.read` |
+| `POST /inventory/transfers` (FEFO, returns batch allocations) | `stock.transfer` |
+| `POST /inventory/wastage` `{storeId, batchId, quantity, reason, note?, witness?}` | `stock.wastage` |
+| `GET /pharmacy/prescriptions?facilityId=` (waiting) · `GET /pharmacy/prescriptions/{id}` (lines, expected quantities, dispenses) | `pharmacy.dispense` |
+| `POST /pharmacy/dispenses` `{prescriptionId, storeId, lines[{prescriptionLine, itemId, quantity, substitutionReason?}], witness?}` | `pharmacy.dispense` |
+| `POST /pharmacy/dispenses/{id}/lines/{line}/return` `{quantity, reason, witness?}` | `pharmacy.return` |
+| `GET /pharmacy/stores/{id}/controlled-register` | `controlled.read` |
+
+`witness` is `{username, password}` of a second person holding `controlled.witness`; it is required for every movement out
+of (and back into) stock of NDPS / Schedule X items.
+
 **State machines**
 - Appointment: `BOOKED → CHECKED_IN → IN_CONSULTATION → COMPLETED`; `BOOKED → CANCELLED | NO_SHOW`; `CHECKED_IN → CANCELLED`.
 - Queue token: `WAITING → CALLED → SERVED`; `WAITING/CALLED → SKIPPED → CALLED`; `CALLED → WAITING`.
 - Bed (manual): `AVAILABLE ↔ RESERVED / CLEANING / MAINTENANCE`; `OCCUPIED` only through admission (Phase 4).
 - Encounter: `OPEN → FINISHED`; `OPEN → CANCELLED` when its appointment is cancelled. Finishing completes the appointment and serves the token.
 - Clinical note: `DRAFT → SIGNED → AMENDED` (superseded by a signed amendment). Diagnosis: `ACTIVE → ENTERED_IN_ERROR`.
-- Prescription: `ACTIVE → CANCELLED` (`DISPENSED` arrives with pharmacy, Phase 3).
+- Prescription: `ACTIVE → PARTIALLY_DISPENSED → DISPENSED`; `ACTIVE → CANCELLED`. A line is complete when the expected quantity
+  (tablets/capsules: doses per day × days; STAT: 1) has been given; for syrups, SOS and weekly lines any quantity completes it.
+- Purchase order: `DRAFT → ORDERED → PARTIALLY_RECEIVED → RECEIVED`; `DRAFT/ORDERED → CANCELLED`.
 - Bill: `DRAFT → FINAL → PAID`; `DRAFT/FINAL → CANCELLED` while unpaid. Numbers `INV/2026-27/000001` and receipts `RCP/…` are consecutive per financial year.
 
 | Code | Status |
@@ -86,3 +107,6 @@ Live contract: `/v3/api-docs` (OpenAPI 3) and `/swagger-ui.html`. Base path `/ap
 | `INVALID_IDENTIFIER`, `DOB_OR_AGE`, `NOT_A_SLOT`, `NOT_A_DOCTOR` | 400 |
 | `IMPLAUSIBLE_BP`, `EMPTY_VITALS`, `EMPTY_NOTE`, `UNKNOWN_ICD10`, `FOLLOW_UP_DATE`, `INVALID_GST_RATE`, `DISCOUNT_TOO_HIGH`, `OVERPAYMENT`, `REFERENCE_REQUIRED`, `EMPTY_BILL` | 400 |
 | `ENCOUNTER_CLOSED`, `NOTE_LOCKED`, `NOT_SIGNED`, `NOTE_REQUIRED`, `DRAFT_OPEN`, `ALLERGY_CONFLICT`, `INVALID_STATE` | 409 |
+| `INSUFFICIENT_STOCK` (+ `available`), `OVER_RECEIPT`, `NOT_ON_PO`, `BATCH_MISMATCH` | 409 |
+| `WITNESS_REQUIRED`, `SUBSTITUTION_REASON`, `RETURN_TOO_MANY`, `GENERIC_REQUIRED`, `SAME_STORE`, `PO_MISMATCH` | 400 |
+| `WITNESS_INVALID`, `SELF_DISPENSE`, `CONTROLLED_DRUG`, `SELF_ASSIGNMENT`, `TARGET_PRIVILEGED` | 403 |

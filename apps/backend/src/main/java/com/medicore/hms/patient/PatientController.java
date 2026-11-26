@@ -59,7 +59,7 @@ class PatientController {
     }
 
     @PostMapping("/{id}/break-glass")
-    @PreAuthorize("hasAuthority('patient.read')")
+    @PreAuthorize("hasAuthority('patient.breakglass')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void breakGlass(@PathVariable UUID id, @Valid @RequestBody BreakGlassRequest req) {
         patients.breakGlass(id, req);

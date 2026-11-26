@@ -23,6 +23,26 @@ class ArchitectureIT extends IntegrationTest {
         ApplicationModules.of(BackendApplication.class).verify();
     }
 
+    /**
+     * The OpenAPI document names schemas by simple class name, so two records called the same with different fields
+     * silently overwrite each other in the spec (and in the generated web types). Same name is allowed only for same shape.
+     */
+    @Test
+    void recordsSharingANameHaveTheSameShape() throws Exception {
+        var scanner = new org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider(false);
+        scanner.addIncludeFilter((reader, factory) -> true);
+        java.util.Map<String, java.util.Set<String>> shapes = new java.util.TreeMap<>();
+        for (var bean : scanner.findCandidateComponents("com.medicore.hms")) {
+            Class<?> type = Class.forName(bean.getBeanClassName());
+            if (!type.isRecord() || type.isLocalClass()) continue;
+            String shape = java.util.Arrays.stream(type.getRecordComponents())
+                    .map(c -> c.getName() + ":" + c.getType().getSimpleName()).toList().toString();
+            shapes.computeIfAbsent(type.getSimpleName(), k -> new java.util.TreeSet<>()).add(shape);
+        }
+        assertThat(shapes.entrySet().stream().filter(e -> e.getValue().size() > 1).map(java.util.Map.Entry::getKey).toList())
+                .as("record names reused with different fields").isEmpty();
+    }
+
     @Test
     void everyApiEndpointDeclaresAnAuthorizationRule() {
         var unguarded = mappings.getHandlerMethods().entrySet().stream()

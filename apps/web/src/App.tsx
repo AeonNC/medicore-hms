@@ -1,6 +1,7 @@
 import { Navigate, NavLink, Outlet, Route, Routes } from 'react-router'
 import { useAuth } from './auth'
 import BillDetail from './pages/BillDetail'
+import Dispense from './pages/Dispense'
 import Encounter from './pages/Encounter'
 import Home from './pages/Home'
 import Login from './pages/Login'
@@ -20,6 +21,7 @@ export default function App() {
         <Route path="/patients/:id" element={<Guard permission="patient.read"><PatientDetail /></Guard>} />
         <Route path="/encounters/:id" element={<Guard permission="encounter.read"><Encounter /></Guard>} />
         <Route path="/bills/:id" element={<Guard permission="billing.read"><BillDetail /></Guard>} />
+        <Route path="/pharmacy/:id" element={<Guard permission="pharmacy.dispense"><Dispense /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
