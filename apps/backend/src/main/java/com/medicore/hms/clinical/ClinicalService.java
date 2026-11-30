@@ -75,10 +75,11 @@ class ClinicalService {
 
     // ---- reading -----------------------------------------------------------------------------------
 
-    @Transactional(readOnly = true)
+    @Transactional // not read-only: opening a patient's history is audited
     List<EncounterSummary> list(UUID facilityId, UUID patientId, LocalDate day) {
         LocalDate date = day != null ? day : LocalDate.now(zone);
         if (patientId == null) FacilityScope.require(facilityId, "encounter.read");
+        else patients.assertAccess(patientId, "ENCOUNTER_LIST");
         List<Encounter> found = (patientId != null
                 ? encounters.findByPatientIdOrderByStartedAtDesc(patientId)
                 : encounters.findByFacilityIdAndStartedAtBetweenOrderByStartedAt(facilityId,

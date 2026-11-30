@@ -1,0 +1,135 @@
+# App flow
+
+Screens and user journeys. **Built** flows match the current code; **Planned** flows are the intended design and may change
+when built. Endpoints and state machines are in [API.md](API.md).
+
+## 1. Sign-in and session (Built)
+
+```mermaid
+flowchart TD
+  A[Open app] --> B{Valid refresh cookie?}
+  B -- no --> L[/login/]
+  B -- yes --> H[Home: tiles for permitted screens]
+  L -- correct --> H
+  L -- wrong or locked --> E[Same error message] --> L
+  H --> S[Sign out] --> L
+```
+
+The access token lasts 10 minutes and is refreshed with the cookie. A screen the user lacks permission for is hidden, and
+opening its address returns them home. Unknown addresses also redirect home.
+
+**Planned:** after the password, users with two-factor sign-in enter a code (or a recovery code). A temporary password
+forces a change before anything else opens. "My account" holds password change and two-factor setup.
+
+## 2. Screens (Built)
+
+| Path | Screen | Permission |
+|---|---|---|
+| `/login` | Sign in | public |
+| `/` | Home | signed in |
+| `/dashboard` | OPD dashboard | `dashboard.opd` |
+| `/consult` | My consultations | `note.write` |
+| `/triage` | Triage and vitals | `vitals.write` |
+| `/patients`, `/patients/:id` | Patient search and record | `patient.read` |
+| `/appointments` | Appointments | `appointment.read` |
+| `/queue` | OPD queue | `queue.read` |
+| `/encounters/:id` | Visit | `encounter.read` |
+| `/inpatient`, `/inpatient/:id` | Inpatients and one stay | `admission.read` |
+| `/billing`, `/bills/:id` | Bills | `billing.read` |
+| `/pharmacy`, `/pharmacy/:id` | Prescriptions to dispense | `pharmacy.dispense` |
+| `/stock` | Stock | `inventory.read` |
+| `/purchasing` | Purchase orders and goods receipt | `grn.receive` |
+| `/items` | Items and suppliers | `inventory.read` |
+| `/beds` | Bed board | `bed.read` |
+| `/staff` | Staff | `staff.read` |
+| `/admin/departments`, `/admin/users`, `/admin/roles` | Administration | `org.read`, `user.read`, `role.read` |
+| `/audit` | Audit log | `audit.read` |
+
+## 3. Outpatient visit (Built)
+
+```mermaid
+flowchart LR
+  R[Search or register patient] --> A[Book appointment or walk-in]
+  A --> C[Check in: token, visit and draft bill created]
+  C --> T[Nurse: triage and vitals]
+  T --> D[Doctor: note, diagnosis, prescription, referral]
+  D --> F[Sign note and finish visit]
+  F --> B[Cashier: finalise bill, take payment, receipt]
+  F --> P[Pharmacist: dispense]
+```
+
+Branches: possible duplicate at registration; slot already taken (alternatives offered); allergy conflict on prescribing
+(written reason needed); restricted record (break-glass for doctors and nurses).
+
+## 4. Pharmacy and stock (Built)
+
+```mermaid
+flowchart LR
+  PO[Purchase order] --> G[Goods receipt: batch and expiry] --> S[(Store stock)]
+  S --> TR[Transfer to pharmacy or ward]
+  S --> DI[Dispense earliest expiry first] --> RT[Return]
+  S --> W[Wastage]
+```
+
+Controlled drugs need a second person to enter their own password. A prescriber cannot dispense their own controlled
+prescription.
+
+## 5. Inpatient stay (Built)
+
+```mermaid
+flowchart LR
+  AD[Admit to a free bed] --> RO[Rounds: vitals, notes, orders]
+  RO --> MAR[Nurse records doses]
+  MAR --> RO
+  RO --> TF[Transfer bed]
+  TF --> RO
+  RO --> DS[Discharge summary] --> DC[Discharge: bed to cleaning]
+```
+
+Gap: bed days and ward charges are not billed yet.
+
+## 6. Planned journeys
+
+| Module | Journey | Screens *(proposed)* |
+|---|---|---|
+| Lab | Order from visit or stay → collect and label sample → receive → enter result → validate → critical alert → report | `/lab` |
+| Radiology | Order → schedule → perform → report → sign | `/radiology` |
+| Billing and insurance | Collect charges → apply package or discount → pre-authorisation → claim → settlement → reconcile; refunds | `/billing`, `/claims` |
+| Emergency | Quick registration (unknown patient allowed) → triage category → tracking board → treat → admit, discharge, transfer or death | `/emergency` |
+| Operation theatre | Request surgery → book theatre and team (clashes refused) → pre-op checklist → safety checklist → operation and anaesthesia notes → recovery → ward | `/theatre` |
+| Blood bank | Donor → donation → screening → components into stock → request → cross-match → issue → return or discard | `/blood-bank` |
+| HR payroll | Salary structure → attendance and leave → draft run → review → finalise and lock → payslips | `/payroll` |
+| Ambulance | Request → assign vehicle → en route → arrived → completed or cancelled | `/ambulance` |
+| Diet | Doctor or dietitian orders diet → ward meal list → delivery marked | `/diet` |
+| Housekeeping | Discharge or transfer raises task → assign → done → bed available | `/housekeeping` |
+| Birth and death | Record from stay or emergency → verify → number assigned → print; corrections add a new entry | `/records` |
+| Offline | Work offline → outbox → sync → resolve conflicts ([OFFLINE_SYNC.md](OFFLINE_SYNC.md)) | `/sync` |
+| Patient portal | Patient signs in → appointments, reports, bills, consents | separate area |
+
+## 7. Public website (Planned)
+
+```mermaid
+flowchart LR
+  H[Home with call to action] --> SV[Services]
+  H --> C[Contact or appointment request]
+  SV --> C
+  C -- invalid --> C
+  C -- sent --> TY[Thank you]
+  H --> PP[Privacy policy]
+  H --> TM[Terms]
+  X[Unknown address] --> NF[404 with link home]
+```
+
+On the first visit a cookie banner appears; optional scripts load only after consent. A request from the form is a lead
+that reception confirms by phone; it never creates or reads a patient record by itself.
+
+## 8. Behaviour on every screen (Planned standard)
+
+| State | Behaviour |
+|---|---|
+| Loading | Placeholder in the shape of the content; submit buttons disabled and labelled while working |
+| Empty | Says there is nothing yet and offers the next action |
+| Field error | Message beside the field, focus moves to the first error, typed values kept |
+| Server error | Plain message with the request ID; retry where safe |
+| No permission | Screen hidden; direct address returns home |
+| Edited by someone else | Says so and offers to reload (`VERSION_CONFLICT`) |

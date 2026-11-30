@@ -112,9 +112,10 @@ public class BillingService {
 
     // ---- bills -------------------------------------------------------------------------------------
 
-    @Transactional(readOnly = true)
+    @Transactional // not read-only: opening a patient's bills is audited
     List<BillView> list(UUID facilityId, UUID patientId, LocalDate date) {
         if (patientId == null) FacilityScope.require(facilityId, "billing.read");
+        else patients.assertAccess(patientId, "BILL_LIST");
         List<Bill> found = (patientId != null ? bills.findByPatientIdOrderByCreatedAtDesc(patientId)
                 : bills.findByFacilityIdAndCreatedAtBetweenOrderByCreatedAtDesc(facilityId,
                         (date != null ? date : LocalDate.now(zone)).atStartOfDay(zone).toInstant(),

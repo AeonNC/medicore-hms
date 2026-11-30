@@ -63,10 +63,11 @@ class InpatientService {
 
     // ---- admission and beds ------------------------------------------------------------------------
 
-    /** Current inpatients of a facility, or every stay of one patient. */
-    @Transactional(readOnly = true)
+    /** Current inpatients of a facility, or every stay of one patient (which opens that patient's record). */
+    @Transactional
     List<AdmissionView> list(UUID facilityId, UUID patientId) {
         if (patientId == null) FacilityScope.require(facilityId, "admission.read");
+        else patients.assertAccess(patientId, "ADMISSION_LIST");
         return (patientId != null ? admissions.findByPatientIdOrderByAdmittedAtDesc(patientId)
                 : admissions.findByFacilityIdAndStatusOrderByAdmittedAt(facilityId, Admission.Status.ADMITTED))
                 .stream().filter(a -> FacilityScope.allows(a.facilityId, "admission.read"))
