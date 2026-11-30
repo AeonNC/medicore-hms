@@ -1,5 +1,8 @@
 # Roadmap
 
+Added scope (emergency, theatre, blood bank, payroll, public website and more) and the current build order are in
+[implementation.md](implementation.md).
+
 | Phase | Scope | Status |
 |---|---|---|
 | 0 | Foundation: auth, RBAC, audit, organization, OpenAPI, web shell, admin console, CI, E2E | **Done** |
