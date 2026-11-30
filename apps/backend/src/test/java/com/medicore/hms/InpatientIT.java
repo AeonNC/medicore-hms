@@ -195,4 +195,13 @@ class InpatientIT extends IntegrationTest {
                 "{\"bedId\":\"%s\",\"reason\":\"No\"}".formatted(bed2)).andExpect(status().isForbidden());
         call(POST, "/api/v1/inpatient/admissions", outsider, admitBody(patient("Other"), bed2)).andExpect(status().isForbidden());
     }
+
+    @Test
+    void aRestrictedPatientsStayHistoryNeedsRecordAccess() throws Exception {
+        admit();
+        jdbc.sql("update patient.patient set restricted = true where id = ?::uuid").param(patientId).update();
+        call(GET, "/api/v1/inpatient/admissions?patientId=" + patientId, nurse)
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("BREAK_GLASS_REQUIRED"));
+        call(GET, "/api/v1/inpatient/admissions?patientId=" + patientId, admin).andExpect(jsonPath("$.length()").value(1));
+    }
 }

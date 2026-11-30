@@ -108,4 +108,16 @@ class OpdFlowIT extends IntegrationTest {
         call(GET, "/api/v1/appointments?facilityId=" + facility, reception).andExpect(jsonPath("$[0].status").value("COMPLETED"));
         call(GET, "/api/v1/dashboard/opd?facilityId=" + facility, reception).andExpect(jsonPath("$.visitsFinished").value(1));
     }
+
+    @Test
+    void aRestrictedPatientsVisitsAndBillsNeedRecordAccess() throws Exception {
+        jdbc.sql("update patient.patient set restricted = true where id = ?::uuid").param(patientId).update();
+        call(GET, "/api/v1/encounters?patientId=" + patientId, nurse)
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("BREAK_GLASS_REQUIRED"));
+        call(GET, "/api/v1/bills?patientId=" + patientId, reception)
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("BREAK_GLASS_REQUIRED"));
+        String superAdmin = bearer(user("SUPER_ADMIN"));
+        call(GET, "/api/v1/encounters?patientId=" + patientId, superAdmin).andExpect(jsonPath("$.length()").value(1));
+        call(GET, "/api/v1/bills?patientId=" + patientId, superAdmin).andExpect(jsonPath("$.length()").value(1));
+    }
 }

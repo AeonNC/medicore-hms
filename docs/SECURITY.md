@@ -49,7 +49,9 @@
 - Patient search uses POST bodies, so names and numbers never appear in URLs or access logs.
 - Clinical integrity: only `diagnosis.write` (doctors) can code diagnoses; pharmacists, receptionists and cashiers cannot.
   Signed notes are immutable and changed only by signed amendments; diagnoses are never deleted. Every encounter read and
-  write is audited against the patient and respects restricted records and break-glass.
+  write is audited against the patient and respects restricted records and break-glass. Listing one patient's visits, bills or stays by
+  `patientId` is checked the same way (cashiers cannot break glass, so a restricted patient's bills are found through the
+  day's bill list). Day and ward lists still show restricted patients' names to staff of that facility.
 - Prescribing a drug that matches a recorded drug allergy needs a written clinical reason, audited as `ALLERGY_OVERRIDE`.
 - Money: discounts need `billing.discount` and a reason, payments are append-only receipts, and only unpaid bills can be cancelled.
 - Controlled drugs (NDPS / Schedule X): every movement out of stock (and every return) needs `controlled.dispense` and a
