@@ -6,7 +6,7 @@ from conftest import BASE_URL
 
 PAGES = ["/", "/dashboard", "/consult", "/triage", "/patients", "/appointments", "/queue", "/inpatient", "/billing",
          "/pharmacy", "/stock", "/purchasing", "/items", "/beds", "/staff", "/admin/departments", "/admin/users",
-         "/admin/roles", "/audit"]
+         "/admin/roles", "/audit", "/account"]
 ALLOWED_PX = [14, 16, 20, 24, 36]
 
 # Anything wider than the screen, or any element that scrolls sideways inside it.

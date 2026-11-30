@@ -25,6 +25,7 @@ reflects the code as it is then.
 - [x] Phase 4: inpatient and nursing
 - [x] Facility scoping on role grants and security review fixes
 - [x] Record access check on patient history lists (step 1)
+- [x] Password change, admin reset and two-factor sign-in (step 2)
 - [x] Design basics from step 13: text sizes, colours, tables and menu on phones and tablets
 
 ## To do, in order
@@ -32,7 +33,7 @@ reflects the code as it is then.
 | Step | Work | Hours | Done when |
 |---|---|---|---|
 | [x] 1 | Commit and merge the restricted-patient list access fix | 0.5 | On `master`, CI green |
-| [ ] 2 | Password change, admin reset, two-factor sign-in (`identity`) | 2–3 | All password and 2FA cases pass |
+| [x] 2 | Password change, admin reset, two-factor sign-in (`identity`) | 2–3 | All password and 2FA cases pass |
 | [ ] 3 | Users form facility picker; decide who edits shared masters | 1 | Facility admins no longer need the API |
 | [ ] 4 | Phase 5: lab and radiology (`lab`, `radiology`) | 4–6 | Order to signed PDF report in the browser |
 | [ ] 5 | Phase 6: billing and insurance, inpatient billing, pharmacy return refunds (`billing`, `insurance`), plus supplier returns and asset register | 6–9 | A stay is billed, claimed and reconciled |

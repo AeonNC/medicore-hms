@@ -58,9 +58,9 @@ every endpoint declares a permission, and business rules that must never break a
 
 | ID | Requirement |
 |---|---|
-| SEC-PW | A user changes their own password (current password required); other sessions end |
-| SEC-RESET | An administrator issues a one-time temporary password that must be changed at next sign-in *(proposed: no e-mail link, since no mail server exists yet)* |
-| SEC-2FA | Time-based one-time codes from an authenticator app, single-use recovery codes, admin reset of a lost device; mandatory for privileged roles *(proposed)* |
+| SEC-PW (built) | A user changes their own password (current password required); other sessions end |
+| SEC-RESET (built) | An administrator issues a one-time temporary password that must be changed at next sign-in *(proposed: no e-mail link, since no mail server exists yet)* |
+| SEC-2FA (built) | Time-based one-time codes from an authenticator app, single-use recovery codes, admin reset of a lost device; mandatory for privileged roles when `REQUIRE_2FA=true` (off by default) |
 | ER | Emergency registration including unidentified patients, triage categories, tracking board, treatment record, admit / discharge / transfer / death outcomes |
 | OT | Theatres, surgery booking with clash prevention for theatre and surgeon, pre-operative checklist, surgical safety checklist, anaesthesia and operation notes |
 | BB | Donor register, donation, screening results, component inventory with expiry, request, cross-match, issue and return; unscreened or expired units can never be issued |

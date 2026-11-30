@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -38,10 +39,11 @@ class AuthService {
     private final AccessService access;
     private final AuditSink audit;
     private final AuthProperties props;
+    private final SecondFactor secondFactor;
     private final String dummyHash;
 
     AuthService(UserRepository users, RefreshTokenRepository tokens, PasswordEncoder encoder, JwtEncoder jwt,
-                AccessService access, AuditSink audit, AuthProperties props) {
+                AccessService access, AuditSink audit, AuthProperties props, SecondFactor secondFactor) {
         this.users = users;
         this.tokens = tokens;
         this.encoder = encoder;
@@ -49,12 +51,13 @@ class AuthService {
         this.access = access;
         this.audit = audit;
         this.props = props;
+        this.secondFactor = secondFactor;
         this.dummyHash = encoder.encode("timing-equaliser"); // unknown users cost the same as wrong passwords
     }
 
     // noRollbackFor: failed-attempt counters and audit rows must be committed even though we throw.
     @Transactional(noRollbackFor = ApiException.class)
-    public Session login(String username, String password) {
+    public Session login(String username, String password, String code) {
         Instant now = Instant.now();
         UserAccount user = users.findByUsernameIgnoreCase(username).orElse(null);
         if (user == null || !user.isActive()) {
@@ -74,9 +77,40 @@ class AuthService {
             audit.record(user.getId(), "LOGIN", "UserAccount", user.getId(), "FAILURE", Map.of("reason", "BAD_PASSWORD"));
             throw invalidCredentials();
         }
+        // Asked for only after the password is right, so it reveals nothing to someone who is guessing.
+        if (user.isTotpEnabled()) {
+            if (code == null || code.isBlank()) {
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "MFA_REQUIRED", "Enter the code from your authenticator app");
+            }
+            if (!secondFactor.accept(user, code, now)) {
+                user.loginFailed(props.maxFailedLogins(), props.lockout(), now);
+                audit.record(user.getId(), "LOGIN", "UserAccount", user.getId(), "FAILURE", Map.of("reason", "BAD_CODE"));
+                throw SecondFactor.invalid(HttpStatus.UNAUTHORIZED);
+            }
+        }
         user.loginSucceeded(now);
         audit.record(user.getId(), "LOGIN", "UserAccount", user.getId(), "SUCCESS", null);
+        return newSession(user, now);
+    }
+
+    Session newSession(UserAccount user, Instant now) {
         return issue(user, Uuid7.next(), now);
+    }
+
+    /** Ends the user's sessions other than the one this refresh token belongs to (all of them without a token). */
+    @Transactional
+    public void revokeOtherSessions(UUID userId, String rawToken, Instant now) {
+        UUID keep = rawToken == null ? null : tokens.findByTokenHash(sha256(rawToken))
+                .filter(t -> t.getUserId().equals(userId)).map(RefreshToken::getFamilyId).orElse(null);
+        if (keep == null) tokens.revokeUser(userId, now);
+        else tokens.revokeUserExcept(userId, keep, now);
+    }
+
+    /** What the user has to do before the account can be used, or null. */
+    String setupRequired(UserAccount user, AccessService.Grants grants) {
+        if (user.isMustChangePassword()) return "PASSWORD";
+        if (props.requireTwoFactorForPrivileged() && !user.isTotpEnabled() && AccessService.isPrivileged(grants)) return "TWO_FACTOR";
+        return null;
     }
 
     /** Rotates the refresh token. Re-use of a spent token means it was copied: the whole session family is revoked. */
@@ -118,10 +152,13 @@ class AuthService {
                 .issuedAt(now)
                 .expiresAt(now.plus(props.accessTtl()))
                 .claim("name", user.getDisplayName())
-                .claim("roles", grants.roles())
-                .claim("perms", grants.permissions());
+                .claim("roles", grants.roles());
+        String setup = setupRequired(user, grants);
+        // Until set-up is done the token carries no permissions, so every protected endpoint refuses it.
+        claims.claim("perms", setup == null ? grants.permissions() : List.of());
+        if (setup != null) claims.claim("setup", setup);
         if (user.getFacilityId() != null) claims.claim("facilityId", user.getFacilityId().toString());
-        if (!grants.limits().isEmpty()) claims.claim(FacilityScope.CLAIM, grants.limits());
+        if (setup == null && !grants.limits().isEmpty()) claims.claim(FacilityScope.CLAIM, grants.limits());
         String accessToken = jwt.encode(JwtEncoderParameters.from(claims.build())).getTokenValue();
         return new Session(accessToken, props.accessTtl().toSeconds(), refresh, props.refreshTtl());
     }

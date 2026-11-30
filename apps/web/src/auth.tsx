@@ -6,7 +6,9 @@ type Auth = {
   me: Me | null
   loading: boolean
   can: (permission: string) => boolean
-  login: (username: string, password: string) => Promise<void>
+  login: (username: string, password: string, code?: string) => Promise<void>
+  /** Fetches a fresh token and profile after the user's own sign-in details change. */
+  reload: () => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -27,8 +29,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     me,
     loading,
     can: (p) => !!me?.permissions?.includes(p),
-    login: async (u, p) => {
-      await apiLogin(u, p)
+    login: async (u, p, code) => {
+      await apiLogin(u, p, code)
+      setMe(await api<Me>('/auth/me'))
+    },
+    reload: async () => {
+      await refreshSession()
       setMe(await api<Me>('/auth/me'))
     },
     logout: async () => {

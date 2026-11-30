@@ -26,6 +26,33 @@ public class AccessService {
     /** Permissions that control access itself. Only holders may hand them out; clinical roles can be granted by HR/admins. */
     static final Set<String> PRIVILEGED = Set.of("user.manage", "role.assign", "audit.read", "patient.read.restricted");
 
+    public static boolean isPrivileged(Grants grants) {
+        return grants.permissions().stream().anyMatch(PRIVILEGED::contains);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isPrivileged(UUID userId) {
+        return isPrivileged(grantsFor(userId));
+    }
+
+    /**
+     * May the caller reset this user's sign-in details? Taking over an account is as powerful as changing its roles, so
+     * the caller must hold the user's privileged permissions and manage users wherever the user has a role.
+     */
+    @Transactional(readOnly = true)
+    public void requireMayAdminister(UUID userId) {
+        requireNotMorePrivileged(grantsFor(userId));
+        List<UserRole> grants = userRoles.findByUserId(userId);
+        if (grants.isEmpty()) FacilityScope.require(null, "user.manage");
+        grants.forEach(g -> FacilityScope.require(g.getFacilityId(), "user.manage"));
+    }
+
+    private static void requireNotMorePrivileged(Grants target) {
+        if (target.permissions().stream().anyMatch(p -> PRIVILEGED.contains(p) && !coversAll(target, p))) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "TARGET_PRIVILEGED", "This user holds permissions you do not have");
+        }
+    }
+
     private final RoleRepository roles;
     private final UserRoleRepository userRoles;
     private final AuditSink audit;
@@ -76,9 +103,7 @@ public class AccessService {
         // Revoking counts too: nobody may change the roles of a user who holds privileged permissions they lack.
         Grants current = grantsFor(userId);
         List<UserRole> existing = userRoles.findByUserId(userId);
-        if (current.permissions().stream().anyMatch(p -> PRIVILEGED.contains(p) && !coversAll(current, p))) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "TARGET_PRIVILEGED", "This user holds permissions you do not have");
-        }
+        requireNotMorePrivileged(current);
         FacilityScope.require(facilityId, "role.assign");
         existing.forEach(g -> FacilityScope.require(g.getFacilityId(), "role.assign"));
         List<String> previous = current.roles();

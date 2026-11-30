@@ -55,8 +55,13 @@ export async function api<T = void>(path: string, init: { method?: string; body?
   return (res.status === 204 ? undefined : await res.json()) as T
 }
 
-export async function login(username: string, password: string) {
-  accessToken = (await api<Schemas['TokenResponse']>('/auth/login', { method: 'POST', body: { username, password } })).accessToken ?? null
+export async function login(username: string, password: string, code?: string) {
+  accessToken = (await api<Schemas['TokenResponse']>('/auth/login', { method: 'POST', body: { username, password, code } })).accessToken ?? null
+}
+
+/** The server ends every session and answers with a new one. */
+export async function changePassword(currentPassword: string, newPassword: string) {
+  accessToken = (await api<Schemas['TokenResponse']>('/auth/password', { method: 'POST', body: { currentPassword, newPassword } })).accessToken ?? null
 }
 
 export async function logout() {
