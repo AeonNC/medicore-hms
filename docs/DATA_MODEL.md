@@ -18,6 +18,7 @@ Never edit an applied migration; add a new `V<n>__<module>_<change>.sql`.
 |---|---|
 | `org.hospital`, `org.facility`, `org.department` | Organization hierarchy |
 | `iam.user_account` | Staff login: Argon2id hash, lockout counters, home facility |
+| `iam.recovery_code` | Single-use two-factor recovery codes, hashed (V18, with the password and TOTP columns on `user_account`) |
 | `iam.refresh_token` | SHA-256 of the refresh token, family id, used/revoked timestamps |
 | `access.permission`, `access.role`, `access.role_permission` | RBAC reference configuration (seeded by V2) |
 | `access.user_role` | Role grant, optionally scoped to a facility |

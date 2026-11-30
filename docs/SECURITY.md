@@ -6,6 +6,17 @@
 - Refresh tokens are random 256-bit values, stored as SHA-256 hashes and sent in an `HttpOnly; SameSite=Strict` cookie
   scoped to `/api/v1/auth`. Every refresh rotates the token. Replaying a spent token revokes the whole session family and is audited.
 - Five failed logins lock the account for 15 minutes. Unknown users and wrong passwords return the same error with the same timing.
+- Users change their own password (current password required, 12 characters or more); all other sessions end. A change or
+  reset also drops a two-factor set-up that was started but not finished.
+- Reset is by an administrator: a one-time temporary password. An administrator cannot reset themselves, anyone with
+  privileged permissions they lack, or a user outside their facilities. A reset also unlocks the account and ends sessions.
+- Two-factor sign-in is optional TOTP (RFC 6238); the secret is encrypted, each code works once, and 10 recovery codes are
+  stored hashed. Wrong codes count toward lockout. Set `REQUIRE_2FA=true` in production to require it for privileged users.
+- While a temporary password or required two-factor set-up is pending, the token carries no permissions, and a temporary
+  password cannot witness a controlled drug.
+- Limits: an access token already issued stays valid up to 10 minutes after a reset; an initial password chosen when the
+  account is created is not forced to change; the controlled-drug witness needs only a password; whoever can reset a
+  password can sign in as that user (audited as `PASSWORD_RESET`).
 - In production, `JWT_PRIVATE_KEY` must be set. Without it the API uses an ephemeral key and all sessions end on restart.
 
 **Authorization**

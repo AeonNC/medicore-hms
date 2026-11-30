@@ -42,8 +42,9 @@ public class WitnessVerifier {
     public Verified verify(String username, String password, UUID facilityId) {
         Instant now = Instant.now();
         UserAccount w = users.findByUsernameIgnoreCase(username == null ? "" : username.trim()).orElse(null);
-        boolean ok = w != null && w.isActive() && !w.isLocked(now) && encoder.matches(password == null ? "" : password, w.getPasswordHash());
-        if (w != null && !ok && w.isActive() && !w.isLocked(now)) w.loginFailed(props.maxFailedLogins(), props.lockout(), now);
+        boolean ok = w != null && w.isActive() && !w.isLocked(now) && !w.isMustChangePassword() && encoder.matches(password == null ? "" : password, w.getPasswordHash());
+        // A temporary password is known to the administrator who issued it, so it never signs for anyone.
+        if (w != null && !ok && w.isActive() && !w.isLocked(now) && !w.isMustChangePassword()) w.loginFailed(props.maxFailedLogins(), props.lockout(), now);
         if (!ok) {
             audit.record(null, "WITNESS_FAILED", "UserAccount", w == null ? null : w.getId(), "DENIED", null);
             throw new ApiException(HttpStatus.FORBIDDEN, "WITNESS_INVALID", "Witness username or password is incorrect");

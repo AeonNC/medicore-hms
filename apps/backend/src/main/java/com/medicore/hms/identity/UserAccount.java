@@ -22,6 +22,10 @@ class UserAccount extends BaseEntity {
     private int failedAttempts;
     private Instant lockedUntil;
     private Instant lastLoginAt;
+    private boolean mustChangePassword;
+    private String totpSecretEnc;
+    private boolean totpEnabled;
+    private Long totpLastStep;
 
     protected UserAccount() {}
 
@@ -46,6 +50,36 @@ class UserAccount extends BaseEntity {
         lockedUntil = null;
         lastLoginAt = now;
     }
+
+    void setPassword(String hash, boolean temporary) {
+        passwordHash = hash;
+        mustChangePassword = temporary;
+        if (!totpEnabled) clearTotp(); // a set-up started under the old password cannot be finished
+    }
+
+    void unlock() {
+        failedAttempts = 0;
+        lockedUntil = null;
+    }
+
+    void startTotp(String encryptedSecret) {
+        totpSecretEnc = encryptedSecret;
+        totpLastStep = null;
+    }
+
+    void enableTotp() { totpEnabled = true; }
+    void totpStepUsed(long step) { totpLastStep = step; }
+
+    void clearTotp() {
+        totpEnabled = false;
+        totpSecretEnc = null;
+        totpLastStep = null;
+    }
+
+    boolean isMustChangePassword() { return mustChangePassword; }
+    boolean isTotpEnabled() { return totpEnabled; }
+    String getTotpSecretEnc() { return totpSecretEnc; }
+    Long getTotpLastStep() { return totpLastStep; }
 
     String getUsername() { return username; }
     String getDisplayName() { return displayName; }

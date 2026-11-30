@@ -56,7 +56,7 @@ export default function Staff() {
               {staff.data?.map((s) => (
                 <tr key={s.id}>
                   <td className="font-mono">{s.employeeCode}</td>
-                  <td>{s.fullName}<div className="text-xs text-slate-500">{s.specialization}</div></td>
+                  <td>{s.fullName}<div className="text-sm text-slate-500">{s.specialization}</div></td>
                   <td><Badge>{s.staffType}</Badge></td>
                   <td>{deptName[s.departmentId!] ?? '—'}</td>
                   <td><Badge tone={s.active ? 'green' : 'red'}>{s.active ? 'Active' : 'Inactive'}</Badge></td>

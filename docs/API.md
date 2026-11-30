@@ -17,7 +17,11 @@ Live contract: `/v3/api-docs` (OpenAPI 3) and `/swagger-ui.html`. Base path `/ap
 |---|---|
 | `POST /auth/login` → access token + `mc_refresh` cookie | public |
 | `POST /auth/refresh` (rotates the cookie) · `POST /auth/logout` | public (cookie) |
-| `GET /auth/me` | authenticated |
+| `GET /auth/me` (with `setupRequired`: `PASSWORD`, `TWO_FACTOR` or null, and `twoFactorEnabled`) | authenticated |
+| `POST /auth/login` with two-factor on also takes `code` (401 `MFA_REQUIRED`, `MFA_INVALID`) | public |
+| `POST /auth/password` `{currentPassword, newPassword}` (400 `WRONG_PASSWORD`, `PASSWORD_UNCHANGED`) | authenticated |
+| `POST /auth/2fa/setup` `{password}` · `/enable` `{code}` · `/disable` `{password, code}` (403 `MFA_MANDATORY`) | authenticated |
+| `POST /admin/users/{id}/reset-password` · `/reset-2fa` (403 `SELF_RESET`, `TARGET_PRIVILEGED`) | `user.manage` |
 | `GET /org/facilities` · `GET /org/facilities/{id}/departments` | `org.read` |
 | `POST /org/facilities/{id}/departments` · `DELETE /org/departments/{id}` | `org.manage` |
 | `GET /admin/users` | `user.read` |

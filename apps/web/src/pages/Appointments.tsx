@@ -43,11 +43,11 @@ export default function Appointments() {
           <Table head={['Time', 'Token', 'Patient', 'Doctor', 'Status', '']} empty={list.data?.length === 0}>
             {list.data?.map((a) => (
               <tr key={a.id}>
-                <td>{time(a.startAt)}{a.source === 'WALK_IN' && <div className="text-xs text-slate-500">walk-in</div>}</td>
-                <td className="text-lg font-semibold">{a.tokenNumber ?? '—'}</td>
+                <td>{time(a.startAt)}{a.source === 'WALK_IN' && <div className="text-sm text-slate-500">walk-in</div>}</td>
+                <td className="text-xl font-semibold">{a.tokenNumber ?? '—'}</td>
                 <td>
                   <Link className="font-medium text-brand-700 hover:underline" to={`/patients/${a.patient?.id}`}>{a.patient?.name}</Link>
-                  <div className="font-mono text-xs text-slate-500">{a.patient?.mrn}</div>
+                  <div className="font-mono text-sm text-slate-500">{a.patient?.mrn}</div>
                 </td>
                 <td>{a.doctorName}</td>
                 <td><Badge tone={tone[a.status!]}>{a.status?.replace('_', ' ')}</Badge></td>

@@ -74,7 +74,7 @@ export function Diagnoses({ e, canWrite, act }: Props) {
     <Card title="Diagnoses (ICD-10)">
       <Table head={['Code', 'Diagnosis', 'Type', '']} empty={!e.diagnoses?.length}>
         {e.diagnoses?.map((d) => (
-          <tr key={d.id} className={d.status === 'ENTERED_IN_ERROR' ? 'text-slate-400 line-through' : ''}>
+          <tr key={d.id} className={d.status === 'ENTERED_IN_ERROR' ? 'text-slate-500 line-through' : ''}>
             <td className="font-mono">{d.code}</td>
             <td>{d.title} {d.primary && <Badge tone="green">primary</Badge>}</td>
             <td>{d.kind?.toLowerCase()}</td>
@@ -95,7 +95,7 @@ export function Diagnoses({ e, canWrite, act }: Props) {
           <ul className="divide-y divide-slate-100">
             {codes.data?.map((c) => (
               <li key={c.code}><button type="button" className="w-full px-2 py-2 text-left hover:bg-slate-50" onClick={() => add(c.code!)}>
-                <span className="font-mono">{c.code}</span> {c.title} {c.demo && <span className="text-xs text-slate-400">(demo subset)</span>}
+                <span className="font-mono">{c.code}</span> {c.title} {c.demo && <span className="text-sm text-slate-500">(demo subset)</span>}
               </button></li>
             ))}
           </ul>

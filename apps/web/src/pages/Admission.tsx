@@ -94,7 +94,7 @@ function Mar({ admission, canWrite }: { admission: A; canWrite: boolean }) {
                       {dateTime(r.administeredAt)} · {r.nurseName}{r.note && ` · ${r.note}`}
                     </span>
                     {r.errorReason ? <span className="ml-1 text-slate-500">entered in error: {r.errorReason}</span>
-                      : canWrite && <button type="button" className="ml-2 text-brand-700 hover:underline" onClick={() => strike(r.id!)}>Mark as error</button>}
+                      : canWrite && <button type="button" className="ml-2 min-h-11 text-brand-700 hover:underline" onClick={() => strike(r.id!)}>Mark as error</button>}
                   </li>
                 ))}
               </ul>

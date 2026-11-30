@@ -24,13 +24,16 @@ reflects the code as it is then.
 - [x] Phase 3: pharmacy and inventory
 - [x] Phase 4: inpatient and nursing
 - [x] Facility scoping on role grants and security review fixes
+- [x] Record access check on patient history lists (step 1)
+- [x] Password change, admin reset and two-factor sign-in (step 2)
+- [x] Design basics from step 13: text sizes, colours, tables and menu on phones and tablets
 
 ## To do, in order
 
 | Step | Work | Hours | Done when |
 |---|---|---|---|
-| [ ] 1 | Commit and merge the restricted-patient list access fix | 0.5 | On `master`, CI green |
-| [ ] 2 | Password change, admin reset, two-factor sign-in (`identity`) | 2–3 | All password and 2FA cases pass |
+| [x] 1 | Commit and merge the restricted-patient list access fix | 0.5 | On `master`, CI green |
+| [x] 2 | Password change, admin reset, two-factor sign-in (`identity`) | 2–3 | All password and 2FA cases pass |
 | [ ] 3 | Users form facility picker; decide who edits shared masters | 1 | Facility admins no longer need the API |
 | [ ] 4 | Phase 5: lab and radiology (`lab`, `radiology`) | 4–6 | Order to signed PDF report in the browser |
 | [ ] 5 | Phase 6: billing and insurance, inpatient billing, pharmacy return refunds (`billing`, `insurance`), plus supplier returns and asset register | 6–9 | A stay is billed, claimed and reconciled |
@@ -48,8 +51,8 @@ reflects the code as it is then.
 | [ ] 17 | Phase 9: hardening and operations, data-principal requests, breach workflow | 6–9 | Restore drill and load test recorded; deployment guide written |
 | [ ] 18 | Optional: RAG assistant over hospital policies | 6–10 | Answers cite sources; only if wanted |
 
-**Design first:** the shared parts of step 13 (text sizes, colours, phone layout for tables and the menu) are done before
-step 2, so every new screen follows the design rules from the start.
+**Design first:** the shared parts of step 13 (text sizes, colours, phone layout for tables and the menu) are done, so new
+screens follow the design rules from the start. The rest of step 13 is still to do.
 
 **Required total (steps 1–17): about 70–115 hours.** With step 18: about 75–125. At 3 hours a day, five days a week,
 roughly 5–7 weeks.

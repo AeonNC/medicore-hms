@@ -12,7 +12,7 @@ export default function Home() {
       {items.length === 0 && <p className="text-slate-600">Your console will appear here as modules are enabled for your role.</p>}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((n) => (
-          <Link key={n.to} to={n.to} className="rounded-xl bg-white p-6 text-lg font-semibold shadow-sm ring-1 ring-slate-200 hover:ring-brand-600">
+          <Link key={n.to} to={n.to} className="rounded-xl bg-white p-6 text-xl font-semibold ring-1 ring-slate-200 hover:ring-brand-600">
             {n.label}
           </Link>
         ))}

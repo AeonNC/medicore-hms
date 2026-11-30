@@ -7,7 +7,7 @@ import { Button, Card, ErrorNote, Input, PageTitle, Select, Skeleton } from '../
 
 const colours = {
   AVAILABLE: 'bg-green-50 ring-green-300', OCCUPIED: 'bg-red-50 ring-red-300', RESERVED: 'bg-amber-50 ring-amber-300',
-  CLEANING: 'bg-sky-50 ring-sky-300', MAINTENANCE: 'bg-slate-100 ring-slate-300',
+  CLEANING: 'bg-white ring-slate-300', MAINTENANCE: 'bg-slate-100 ring-slate-300',
 } as const
 // Housekeeping moves a nurse may make; OCCUPIED is set only by admission/discharge.
 const NEXT: Record<string, string[]> = {
@@ -57,11 +57,11 @@ export default function Beds() {
                   const code = prompt(`New bed code for ${w.name}, e.g. ${w.code}-${String((w.beds?.length ?? 0) + 1).padStart(2, '0')}`)
                   if (code?.trim()) addBed.mutate({ wardId: w.id!, code: code.trim().toUpperCase() })
                 }}>Add bed</Button>}>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
               {w.beds?.map((b) => (
                 <div key={b.id} className={`rounded-lg p-3 ring-1 ${colours[b.status!]}`}>
                   <div className="font-semibold">{b.code}</div>
-                  <div className="text-xs text-slate-600">{b.room ?? ''}</div>
+                  <div className="text-sm text-slate-600">{b.room ?? ''}</div>
                   {can('bed.status') && NEXT[b.status!].length > 0 ? (
                     <Select aria-label={`Status of ${b.code}`} value={b.status} onChange={(e) => setStatus.mutate({ bed: b, status: e.target.value })}>
                       <option>{b.status}</option>

@@ -70,14 +70,14 @@ export default function Stock() {
               {stock.data?.map((s) => (
                 <tr key={s.itemId}>
                   <td>{s.name} {(s.schedule === 'NDPS' || s.schedule === 'X') && <Badge tone="red">controlled</Badge>}
-                    <div className="text-xs text-slate-500">{s.genericName} · {s.code}</div></td>
-                  <td className={`font-semibold tabular-nums ${(s.total ?? 0) <= (s.reorderLevel ?? 0) ? 'text-red-700' : ''}`}>{s.total} {s.unit}</td>
+                    <div className="text-sm text-slate-500">{s.genericName} · {s.code}</div></td>
+                  <td className={`font-semibold tabular-nums ${(s.total ?? 0) <= (s.reorderLevel ?? 0) ? 'text-red-700' : ''}`}>{s.total} {s.unit}{(s.total ?? 0) <= (s.reorderLevel ?? 0) && ' · low'}</td>
                   <td><div className="flex flex-wrap gap-2">{s.batches?.map((b) => {
                     const d = daysUntil(b.expiryDate)
                     return (
-                      <span key={b.batchId} className={`rounded-md px-2 py-1 text-xs ring-1 ${d < 0 ? 'bg-red-50 ring-red-300' : d <= 90 ? 'bg-amber-50 ring-amber-300' : 'ring-slate-200'}`}>
-                        {b.batchNo} · {b.expiryDate} · {b.quantity} · {inr(b.mrp)}
-                        {can('stock.wastage') && <button className="ml-2 text-red-700 underline" onClick={() => writeOff(b, s)}>write off</button>}
+                      <span key={b.batchId} className={`rounded-md px-2 py-1 text-sm ring-1 ${d < 0 ? 'bg-red-50 ring-red-300' : d <= 90 ? 'bg-amber-50 ring-amber-300' : 'ring-slate-200'}`}>
+                        {b.batchNo} · {b.expiryDate} · {b.quantity} · {inr(b.mrp)}{d < 0 ? ' · expired' : d <= 90 ? ' · expiring' : ''}
+                        {can('stock.wastage') && <button className="ml-2 min-h-11 text-red-700 underline" onClick={() => writeOff(b, s)}>write off</button>}
                       </span>
                     )
                   })}</div></td>
@@ -114,9 +114,9 @@ export default function Stock() {
               {ledger.data?.map((l) => (
                 <tr key={l.id}>
                   <td className="whitespace-nowrap">{new Date(l.occurredAt!).toLocaleString('en-IN', { timeZone: HOSPITAL_TZ })}</td>
-                  <td>{l.itemName}</td><td className="font-mono">{l.batchNo}</td><td>{l.movement}{l.reason && <div className="text-xs text-slate-500">{l.reason}</div>}</td>
+                  <td>{l.itemName}</td><td className="font-mono">{l.batchNo}</td><td>{l.movement}{l.reason && <div className="text-sm text-slate-500">{l.reason}</div>}</td>
                   <td className={`tabular-nums ${(l.quantity ?? 0) < 0 ? 'text-red-700' : 'text-green-700'}`}>{l.quantity}</td>
-                  <td className="tabular-nums">{l.balanceAfter}</td><td>{l.actorName}{l.witnessName && <div className="text-xs">witness: {l.witnessName}</div>}</td>
+                  <td className="tabular-nums">{l.balanceAfter}</td><td>{l.actorName}{l.witnessName && <div className="text-sm">witness: {l.witnessName}</div>}</td>
                 </tr>
               ))}
             </Table>

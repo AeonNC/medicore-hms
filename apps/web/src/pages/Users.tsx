@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { api, type Schemas } from '../api/client'
@@ -14,7 +15,7 @@ const schema = z.object({
 })
 
 export default function Users() {
-  const { can } = useAuth()
+  const { can, me } = useAuth()
   const qc = useQueryClient()
   const users = useQuery({ queryKey: ['users'], queryFn: () => api<Schemas['UserView'][]>('/admin/users') })
   const canCreate = can('user.manage') && can('role.assign')
@@ -29,6 +30,15 @@ export default function Users() {
     },
   })
   const e = form.formState.errors
+
+  const [temporary, setTemporary] = useState<{ username: string; password: string }>()
+  const reset = useMutation({
+    mutationFn: async ({ user, what }: { user: Schemas['UserView']; what: 'password' | '2fa' }) => {
+      const result = await api<Schemas['TemporaryPassword'] | undefined>(`/admin/users/${user.id}/reset-${what}`, { method: 'POST' })
+      setTemporary(result?.temporaryPassword ? { username: user.username!, password: result.temporaryPassword } : undefined)
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['users'] }),
+  })
 
   return (
     <>
@@ -60,15 +70,29 @@ export default function Users() {
         )}
 
         <Card>
-          <ErrorNote error={users.error} />
+          <ErrorNote error={users.error ?? reset.error} />
+          {temporary && (
+            <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3 ring-1 ring-amber-200">
+              Temporary password for <b>{temporary.username}</b>: <code data-testid="temporary-password" className="break-all">{temporary.password}</code>.
+              Give it to them directly. It is shown only now, and they must change it at sign-in.
+            </p>
+          )}
           {users.isLoading ? <Skeleton /> : (
-            <Table head={['Username', 'Name', 'Status', 'Last sign-in']} empty={users.data?.length === 0}>
+            <Table head={['Username', 'Name', 'Status', 'Last sign-in', '']} empty={users.data?.length === 0}>
               {users.data?.map((u) => (
                 <tr key={u.id}>
                   <td className="font-mono">{u.username}</td>
                   <td>{u.displayName}</td>
                   <td><Badge tone={u.active ? 'green' : 'red'}>{u.active ? 'Active' : 'Inactive'}</Badge></td>
                   <td>{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('en-IN') : '—'}</td>
+                  <td className="space-x-2 text-right">
+                    {can('user.manage') && u.id !== me?.id && (
+                      <>
+                        <Button variant="secondary" onClick={() => confirm(`Reset the password of ${u.username}? Their sessions will end.`) && reset.mutate({ user: u, what: 'password' })}>Reset password</Button>
+                        {u.twoFactorEnabled && <Button variant="danger" onClick={() => confirm(`Turn off two-factor sign-in for ${u.username}?`) && reset.mutate({ user: u, what: '2fa' })}>Reset 2FA</Button>}
+                      </>
+                    )}
+                  </td>
                 </tr>
               ))}
             </Table>

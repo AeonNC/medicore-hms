@@ -44,7 +44,7 @@ export default function BillDetail() {
           <Table head={['Item', 'Qty', 'Rate', 'Discount', 'GST', 'Amount', '']} empty={!b.items?.length}>
             {b.items?.map((i, line) => (
               <tr key={line}>
-                <td>{i.description}{i.discountReason && <div className="text-xs text-slate-500">Discount: {i.discountReason}</div>}</td>
+                <td>{i.description}{i.discountReason && <div className="text-sm text-slate-500">Discount: {i.discountReason}</div>}</td>
                 <td>{i.quantity}</td><td>{inr(i.unitPrice)}</td><td>{inr(i.discount)}</td>
                 <td>{i.gstRate ? `${i.gstRate}% · ${inr(i.tax)}` : 'exempt'}</td><td className="font-medium">{inr(i.amount)}</td>
                 <td className="space-x-2 text-right whitespace-nowrap">

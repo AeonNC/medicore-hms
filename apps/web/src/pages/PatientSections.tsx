@@ -30,7 +30,7 @@ export function Allergies({ patient }: P) {
       <Table head={['Substance', 'Severity', 'Reaction', '']} empty={!patient.allergies?.length}>
         {patient.allergies?.map((a) => (
           <tr key={a.id} className={a.active ? '' : 'text-slate-400 line-through'}>
-            <td>{a.substance} <span className="text-xs text-slate-500">{a.category}</span></td>
+            <td>{a.substance} <span className="text-sm text-slate-500">{a.category}</span></td>
             <td><Badge tone={a.severity === 'SEVERE' ? 'red' : 'amber'}>{a.severity}</Badge></td>
             <td>{a.reaction ?? '—'}</td>
             <td className="text-right">{a.active && can('allergy.write') && (

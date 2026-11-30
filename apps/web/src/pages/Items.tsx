@@ -61,7 +61,7 @@ export default function Items() {
               {shown.map((i) => (
                 <tr key={i.id}>
                   <td className="font-mono">{i.code}</td>
-                  <td>{i.name}<div className="text-xs text-slate-500">{i.genericName ?? i.kind?.toLowerCase()} {i.strength}</div></td>
+                  <td>{i.name}<div className="text-sm text-slate-500">{i.genericName ?? i.kind?.toLowerCase()} {i.strength}</div></td>
                   <td>{i.form?.toLowerCase() ?? '—'} · {i.unit}</td><td>{i.gstRate}%</td>
                   <td>{i.controlled ? <Badge tone="red">{i.schedule}</Badge> : <Badge>{i.schedule}</Badge>}</td><td>{i.reorderLevel}</td>
                 </tr>

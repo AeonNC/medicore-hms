@@ -1,11 +1,110 @@
 @import "tailwindcss";
 
+/* Design rules DS-5 and DS-6 (docs/technical-requirements.md). These are the only text sizes and colours there are:
+   the defaults are cleared, so a class such as text-lg or bg-purple-500 does nothing. */
 @theme {
+  --text-*: initial;
+  --text-sm: 0.875rem;          /* small: 14px */
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;            /* body and fields: 16px */
+  --text-base--line-height: 1.5rem;
+  --text-xl: 1.25rem;           /* section heading: 20px */
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;           /* page title: 24px */
+  --text-2xl--line-height: 2rem;
+  --text-4xl: 2.25rem;          /* large figures: 36px */
+  --text-4xl--line-height: 2.5rem;
+
+  --color-*: initial;
+  --color-white: #ffffff;
+
+  /* One blue, for actions and links. */
   --color-brand-50: #eff8ff;
   --color-brand-600: #0b6bcb;
   --color-brand-700: #0a58a8;
+
+  /* Neutrals. 500 is the lightest shade used for text; it keeps 4.5:1 on slate-100. */
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-500: #596780;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+
+  /* Status only. */
+  --color-red-50: #fef2f2;
+  --color-red-100: #fee2e2;
+  --color-red-200: #fecaca;
+  --color-red-300: #fca5a5;
+  --color-red-700: #b91c1c;
+  --color-red-800: #991b1b;
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-300: #fcd34d;
+  --color-amber-700: #b45309;
+  --color-amber-800: #92400e;
+  --color-amber-900: #78350f;
+  --color-green-50: #f0fdf4;
+  --color-green-100: #dcfce7;
+  --color-green-200: #bbf7d0;
+  --color-green-300: #86efac;
+  --color-green-700: #15803d;
+  --color-green-800: #166534;
+  --color-green-900: #14532d;
 }
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+
+  /* Grid children may shrink below their content, so a wide child cannot widen the page. */
+  .grid > * {
+    min-width: 0;
+  }
+}
+
+/* Tables become one block per row when their own space is narrow (phones, side-by-side cards). */
+@container (width < 40rem) {
+  .stack,
+  .stack tbody,
+  .stack tr,
+  .stack td {
+    display: block;
+  }
+
+  .stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .stack tr {
+    padding-block: 0.75rem;
+  }
+
+  .stack tbody td {
+    padding: 0.25rem 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .stack td:empty {
+    display: none;
+  }
+
+  .stack td[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    display: block;
+    font-size: var(--text-sm);
+    font-weight: 400;
+    color: var(--color-slate-500);
+  }
 }

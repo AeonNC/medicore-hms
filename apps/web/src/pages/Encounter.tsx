@@ -86,11 +86,11 @@ function Vitals({ e, canWrite, act }: { e: E; canWrite: boolean; act: Act }) {
         </form>
       )}
       {latest && (
-        <dl className="mb-4 grid grid-cols-4 gap-2 text-sm">
+        <dl className="mb-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
           {FIELDS.map(([k, label]) => (
-            <div key={k} className="rounded-lg bg-slate-50 p-2"><dt className="text-slate-500">{label}</dt><dd className="text-lg font-semibold">{String(latest[k] ?? '—')}</dd></div>
+            <div key={k} className="rounded-lg bg-slate-50 p-2"><dt className="text-slate-500">{label}</dt><dd className="text-xl font-semibold">{String(latest[k] ?? '—')}</dd></div>
           ))}
-          <p className="col-span-4 text-xs text-slate-500">
+          <p className="col-span-full text-sm text-slate-500">
             Latest by {String(latest.recorderName)} at {new Date(String(latest.recordedAt)).toLocaleTimeString('en-IN', { timeZone: HOSPITAL_TZ })} · {e.vitals?.length} set(s)
           </p>
         </dl>

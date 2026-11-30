@@ -16,10 +16,12 @@ flowchart TD
 ```
 
 The access token lasts 10 minutes and is refreshed with the cookie. A screen the user lacks permission for is hidden, and
-opening its address returns them home. Unknown addresses also redirect home.
+opening its address returns them home. Unknown addresses also redirect home. Below 1024 px wide the side menu is behind
+a **Menu** button.
 
-**Planned:** after the password, users with two-factor sign-in enter a code (or a recovery code). A temporary password
-forces a change before anything else opens. "My account" holds password change and two-factor setup.
+Users with two-factor sign-in then enter a code (or a recovery code). A temporary password, or required two-factor
+set-up, shows only that screen until it is done. **My account** (`/account`) holds password change and two-factor set-up;
+administrators reset either from **Users**.
 
 ## 2. Screens (Built)
 

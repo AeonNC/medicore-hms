@@ -42,8 +42,8 @@ export default function Queue() {
         {doctorId && (
           <>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Card title="Now serving"><p className="text-6xl font-bold text-brand-700">{current?.tokenNumber ?? '—'}</p></Card>
-              <Card title="Waiting"><p className="text-6xl font-bold">{waiting}</p></Card>
+              <Card title="Now serving"><p className="text-4xl font-bold text-brand-700">{current?.tokenNumber ?? '—'}</p></Card>
+              <Card title="Waiting"><p className="text-4xl font-bold">{waiting}</p></Card>
             </div>
             <Card>
               <ErrorNote error={queue.error ?? move.error} />

@@ -42,3 +42,4 @@ medicore:
     cookie-secure: ${COOKIE_SECURE:true}
     max-failed-logins: 5
     lockout: 15m
+    require-two-factor-for-privileged: ${REQUIRE_2FA:false}   # turn on in production
