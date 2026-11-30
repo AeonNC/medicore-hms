@@ -9,7 +9,7 @@ How to test MediCore HMS. Commands are for PowerShell and start from the reposit
 | API integration | `apps/backend/src/test/java` | Real application against a throwaway PostgreSQL 18 container: rules, permissions, audit, concurrency |
 | Architecture | `ArchitectureIT` | Module boundaries and endpoint rules |
 | Web static checks | `apps/web` | Lint and type-checked build |
-| Browser (end to end) | `e2e/` | Main journeys: sign-in, reception, OPD, inpatient |
+| Browser (end to end) | `e2e/` | Main journeys: sign-in, reception, OPD, inpatient; text sizes, sideways scrolling and phone menu (`test_layout.py`) |
 | CI | `.github/workflows/ci.yml` | All of the above on pull requests and pushes to `master` |
 
 There are no web unit or component tests today.

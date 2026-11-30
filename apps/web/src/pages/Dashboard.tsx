@@ -5,9 +5,9 @@ import { inr, todayISO, useFacilityId } from '../shared'
 import { Card, ErrorNote, Field, Input, PageTitle, Skeleton, Table } from '../ui'
 
 const Stat = ({ label, value }: { label: string; value: string | number }) => (
-  <div className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+  <div className="rounded-xl bg-white p-5 ring-1 ring-slate-200">
     <div className="text-sm text-slate-500">{label}</div>
-    <div className="mt-1 text-3xl font-semibold tabular-nums">{value}</div>
+    <div className="mt-1 text-4xl font-semibold tabular-nums">{value}</div>
   </div>
 )
 

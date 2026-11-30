@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from 'react'
+import { useLayoutEffect, useRef, type ButtonHTMLAttributes, type ComponentProps, type ReactNode } from 'react'
 import { ApiError } from './api/client'
 
 // Small set of shared, touch-friendly (44px) primitives. Keep page code free of styling decisions.
@@ -36,10 +36,10 @@ export function Field({ label, error, children }: { label: string; error?: strin
 
 export function Card({ title, actions, children }: { title?: string; actions?: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <section className="rounded-xl bg-white p-5 ring-1 ring-slate-200">
       {(title || actions) && (
-        <header className="mb-4 flex items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold">{title}</h2>
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-4">
+          <h2 className="text-xl font-semibold">{title}</h2>
           {actions}
         </header>
       )}
@@ -49,9 +49,14 @@ export function Card({ title, actions, children }: { title?: string; actions?: R
 }
 
 export function Table({ head, children, empty }: { head: string[]; children: ReactNode; empty?: boolean }) {
+  const table = useRef<HTMLTableElement>(null)
+  // On narrow screens the header row is hidden and each cell shows its column name instead (see .stack in index.css).
+  useLayoutEffect(() => {
+    table.current?.querySelectorAll<HTMLTableCellElement>('tbody td').forEach((td) => { td.dataset.label = head[td.cellIndex] ?? '' })
+  })
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+    <div className="@container overflow-x-auto">
+      <table ref={table} className="stack w-full text-left text-sm">
         <thead className="border-b border-slate-200 text-slate-500">
           <tr>{head.map((h) => <th key={h} className="py-2 pr-4 font-medium">{h}</th>)}</tr>
         </thead>
@@ -64,7 +69,7 @@ export function Table({ head, children, empty }: { head: string[]; children: Rea
 
 export const Badge = ({ children, tone = 'slate' }: { children: ReactNode; tone?: 'slate' | 'green' | 'red' | 'amber' }) => {
   const tones = { slate: 'bg-slate-100 text-slate-700', green: 'bg-green-100 text-green-800', red: 'bg-red-100 text-red-800', amber: 'bg-amber-100 text-amber-800' }
-  return <span className={`inline-block rounded-md px-2 py-0.5 text-xs font-medium ${tones[tone]}`}>{children}</span>
+  return <span className={`inline-block rounded-md px-2 py-0.5 text-sm font-medium ${tones[tone]}`}>{children}</span>
 }
 
 export function ErrorNote({ error }: { error: unknown }) {

@@ -13,7 +13,7 @@ export default function Roles() {
           <Table head={['Role', 'Permissions']}>
             {roles.data?.map((r) => (
               <tr key={r.code}>
-                <td className="font-medium">{r.name}<div className="font-mono text-xs text-slate-500">{r.code}</div></td>
+                <td className="font-medium">{r.name}<div className="font-mono text-sm text-slate-500">{r.code}</div></td>
                 <td><div className="flex flex-wrap gap-1">{r.permissions?.map((p) => <Badge key={p}>{p}</Badge>)}</div></td>
               </tr>
             ))}

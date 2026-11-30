@@ -57,7 +57,7 @@ export default function Billing() {
                 <tr key={b.id}>
                   <td>{time(b.createdAt)}</td>
                   <td><Link className="font-medium text-brand-700 hover:underline" to={`/bills/${b.id}`}>{b.billNumber ?? 'Draft'}</Link></td>
-                  <td>{b.patient?.name} <span className="font-mono text-xs text-slate-500">{b.patient?.mrn}</span></td>
+                  <td>{b.patient?.name} <span className="font-mono text-sm text-slate-500">{b.patient?.mrn}</span></td>
                   <td>{inr(b.total)}</td>
                   <td>{inr(b.balance)}</td>
                   <td><Badge tone={billTone[b.status!]}>{b.status}</Badge></td>

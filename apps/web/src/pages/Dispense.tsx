@@ -134,7 +134,7 @@ export default function Dispense() {
             <Table head={['Item', 'Batch', 'Expiry', 'Qty', 'Returned', '']}>
               {d.lines?.map((l) => (
                 <tr key={l.lineNo}>
-                  <td>{l.itemName}{l.substitutionReason && <div className="text-xs text-amber-700">Substituted: {l.substitutionReason}</div>}</td>
+                  <td>{l.itemName}{l.substitutionReason && <div className="text-sm text-amber-700">Substituted: {l.substitutionReason}</div>}</td>
                   <td className="font-mono">{l.batchNo}</td><td>{l.expiryDate}</td><td>{l.quantity}</td><td>{l.returned}</td>
                   <td className="text-right">{can('pharmacy.return') && (l.returned ?? 0) < (l.quantity ?? 0) && (
                     <Button variant="secondary" onClick={() => {

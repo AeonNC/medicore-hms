@@ -41,7 +41,7 @@ export default function Audit() {
                   <td className="font-mono">{r.action}</td>
                   <td>{r.resourceType}</td>
                   <td><Badge tone={tone[r.outcome as keyof typeof tone] ?? 'slate'}>{r.outcome}</Badge></td>
-                  <td className="font-mono text-xs text-slate-500">{r.actorId?.slice(0, 8) ?? 'system'}</td>
+                  <td className="font-mono text-sm text-slate-500">{r.actorId?.slice(0, 8) ?? 'system'}</td>
                 </tr>
               ))}
             </Table>

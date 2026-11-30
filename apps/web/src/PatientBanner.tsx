@@ -6,7 +6,7 @@ import { Badge } from './ui'
 export default function PatientBanner({ patient }: { patient: Schemas['PatientView'] }) {
   const allergies = patient.allergies?.filter((a) => a.active) ?? []
   return (
-    <div className="mb-6 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <div className="mb-6 rounded-xl bg-white p-5 ring-1 ring-slate-200">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h1 className="text-2xl font-semibold">{patient.givenName} {patient.familyName}</h1>
         <span className="text-slate-600">{ageSex(patient)}{patient.dobEstimated ? ' (approx.)' : ''}</span>

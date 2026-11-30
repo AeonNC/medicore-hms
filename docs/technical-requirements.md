@@ -110,8 +110,10 @@ A separate public site, so that search engines and social previews work and no s
 | DS-7 | Every word easy to read: plain everyday language, medical terms only where staff use them, contrast of at least 4.5:1, nothing smaller than 14 px |
 | DS-8 | Fits desktop, tablet and phone: usable from 360 px up with no sideways scrolling, tables become stacked rows on phones, touch targets at least 44 px |
 
-Today the app has no purple, blur or gradient styling and buttons and fields are already 44 px high. Still to fix: 12 px
-text and extra sizes are used, a second blue (`sky`) appears, and tables scroll sideways on phones.
+Text sizes and colours are defined in `apps/web/src/index.css`, which clears Tailwind's defaults, so an off-list class does
+nothing. Tables stack into rows when narrow and the menu collapses below 1024 px. `e2e/test_layout.py` checks sizes and
+sideways scrolling on the main screens. Not yet checked: contrast on every screen, wording (for example codes such as
+`SUPER_ADMIN` are shown as stored) and touch size of text links.
 
 ### Optional, last: RAG assistant
 
