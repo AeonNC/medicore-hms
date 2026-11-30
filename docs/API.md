@@ -126,3 +126,86 @@ of (and back into) stock of NDPS / Schedule X items.
 | `INSUFFICIENT_STOCK` (+ `available`), `OVER_RECEIPT`, `NOT_ON_PO`, `BATCH_MISMATCH` | 409 |
 | `WITNESS_REQUIRED`, `SUBSTITUTION_REASON`, `RETURN_TOO_MANY`, `GENERIC_REQUIRED`, `SAME_STORE`, `PO_MISMATCH` | 400 |
 | `WITNESS_INVALID`, `SELF_DISPENSE`, `CONTROLLED_DRUG`, `SELF_ASSIGNMENT`, `TARGET_PRIVILEGED` | 403 |
+
+**Laboratory endpoints** (all under `/lab`)
+
+| Method & path | Permission |
+|---|---|
+| `GET /tests` · `POST /tests` (hospital-wide) | `lab.read` · `lab.catalog` |
+| `POST /orders` `{encounterId, testIds, priority}` (one order per specimen) | `lab.order` |
+| `GET /orders?facilityId=` or `patientId=` or `encounterId=` · `GET /orders/{id}` | `lab.read` |
+| `POST /orders/{id}/collect` · `/cancel` `{reason}` | `lab.collect` · `lab.order` |
+| `POST /orders/{id}/receive` · `/results` `{itemId, value, correctionReason?}` · `/validate` | `lab.result` · `lab.result` · `lab.validate` |
+| `GET /alerts?facilityId=` · `POST /alerts/{id}/acknowledge` `{note}` | `lab.read` · `lab.order` or `lab.collect` |
+
+Lab order: `ORDERED → COLLECTED → RECEIVED → RESULTED → VALIDATED`; `ORDERED → CANCELLED`; a correction returns
+`VALIDATED → RESULTED`. Errors: `REASON_REQUIRED`, `NUMBER_REQUIRED`, `INVALID_RANGE` (400); `RESULTS_MISSING`,
+`TEST_CODE_TAKEN` (409).
+
+**Radiology endpoints** (all under `/radiology`)
+
+| Method & path | Permission |
+|---|---|
+| `GET /procedures` · `POST /procedures` (hospital-wide) | `rad.read` · `rad.catalog` |
+| `POST /orders` `{encounterId, procedureId, priority, clinicalNotes?}` | `rad.order` |
+| `GET /orders?facilityId=` or `patientId=` or `encounterId=` · `GET /orders/{id}` | `rad.read` |
+| `POST /orders/{id}/schedule` `{scheduledAt}` · `/perform` · `/cancel` `{reason}` | `rad.perform` · `rad.perform` · `rad.order` |
+| `PUT /orders/{id}/report` `{findings, impression, critical, addendumReason?}` · `POST /orders/{id}/sign` | `rad.report` |
+| `GET /alerts?facilityId=` · `POST /alerts/{reportId}/acknowledge` `{note}` | `rad.read` · `rad.order` |
+
+Imaging order: `ORDERED → SCHEDULED → PERFORMED → REPORTED → SIGNED`; `ORDERED/SCHEDULED → CANCELLED`; an addendum returns
+`SIGNED → REPORTED`.
+
+**Bed charges and refunds**
+
+| Method & path | Permission |
+|---|---|
+| `PUT /org/wards/{id}/rate` `{dailyRate, gstRate}` (204) | `tariff.manage` |
+| `POST /inpatient/admissions/{id}/charges` → `{billId, nights, total, unpricedNights}` (409 `NOTHING_TO_BILL`) | `billing.create` |
+| `POST /bills/{id}/refunds` `{amount, mode, reference, reason}` (400 `REFUND_TOO_HIGH`) | `billing.refund` |
+
+**Packages, insurance claims, payment matching**
+
+| Method & path | Permission |
+|---|---|
+| `GET /packages` · `POST /packages` (hospital-wide) · `POST /bills/{id}/package` `{packageId}` | `billing.read` · `tariff.manage` · `billing.create` |
+| `GET /insurance/claims?facilityId=` · `GET /insurance/claims/{id}` | `insurance.read` |
+| `GET /insurance/insurers?patientId=` · `POST /insurance/claims` `{patientId, facilityId, insurerName}` | `insurance.manage` |
+| `POST /insurance/claims/{id}/preauth` · `/preauth-decision` · `/submit` `{billIds}` · `/decision` · `/settle` `{reference}` | `insurance.manage` |
+| `GET /reconciliation?facilityId=` · `POST /reconciliation/match` `{facilityId, lines[{reference, amount}]}` | `billing.reconcile` |
+
+Claim: `DRAFT → PREAUTH_REQUESTED → PREAUTH_APPROVED | PREAUTH_REJECTED`; `DRAFT | PREAUTH_APPROVED → SUBMITTED →
+APPROVED | REJECTED`; `APPROVED → SETTLED`.
+
+**Supplier returns and assets**
+
+| Method & path | Permission |
+|---|---|
+| `GET /inventory/supplier-returns?storeId=` · `POST /inventory/supplier-returns` `{supplierId, storeId, reason, lines[{batchId, quantity}], witness?}` (400 `WRONG_SUPPLIER`) | `inventory.read` · `purchase.manage` |
+| `GET /assets?facilityId=` · `POST /assets` | `asset.read` · `asset.manage` |
+| `POST /assets/{id}/events` `{type: SERVICE/REPAIR/MOVE/RETIRE, note, location?, nextServiceDue?}` | `asset.manage` |
+
+**Emergency endpoints** (all under `/emergency/visits`)
+
+| Method & path | Permission |
+|---|---|
+| `GET ?facilityId=` (board) · `GET /{id}` | `emergency.read` |
+| `POST` `{facilityId, doctorId, patientId or unidentified{sex, ageYears, description?}, complaint, arrivalMode}` | `emergency.register` |
+| `POST /{id}/triage` `{category}` · `/start` `{bay?}` | `emergency.triage` |
+| `POST /{id}/close` `{outcome, note}` (409 `NOT_ADMITTED`, `DRAFT_OPEN`) | `emergency.close` |
+| `POST /{id}/identify` `{patientId}` | `emergency.register` |
+
+Emergency visit: `WAITING → IN_TREATMENT → CLOSED` with one outcome. `POST /encounters/{id}/finish` refuses it
+(`USE_OUTCOME`).
+
+**Operation theatre endpoints** (all under `/theatre`)
+
+| Method & path | Permission |
+|---|---|
+| `GET /theatres?facilityId=` · `POST /theatres` | `ot.read` · `ot.manage` |
+| `GET /checklists` · `GET /surgeries?facilityId=&date=` or `?encounterId=` · `GET /surgeries/{id}` | `ot.read` |
+| `POST /surgeries` · `PUT /surgeries/{id}/slot` · `POST /surgeries/{id}/cancel` (409 `THEATRE_BUSY`, `SURGEON_BUSY`) | `ot.book` |
+| `POST /surgeries/{id}/checklist` `{stage, confirmed[]}` | `ot.checklist` |
+| `POST /surgeries/{id}/start` · `/notes` `{kind, text}` · `/finish` · `/complete` (409 `CHECKLIST_INCOMPLETE`, `NOTE_REQUIRED`) | `ot.note` |
+
+Surgery: `BOOKED → IN_PROGRESS → RECOVERY → COMPLETED`; `BOOKED → CANCELLED`.

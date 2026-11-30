@@ -7,8 +7,11 @@ import BillDetail from './pages/BillDetail'
 import Dispense from './pages/Dispense'
 import Encounter from './pages/Encounter'
 import Home from './pages/Home'
+import ImagingOrder from './pages/ImagingOrder'
+import LabOrder from './pages/LabOrder'
 import Login from './pages/Login'
 import PatientDetail from './pages/PatientDetail'
+import Surgery from './pages/Surgery'
 import { Button, Skeleton } from './ui'
 import { NAV } from './nav'
 
@@ -25,6 +28,9 @@ export default function App() {
         <Route path="/patients/:id" element={<Guard permission="patient.read"><PatientDetail /></Guard>} />
         <Route path="/encounters/:id" element={<Guard permission="encounter.read"><Encounter /></Guard>} />
         <Route path="/inpatient/:id" element={<Guard permission="admission.read"><Admission /></Guard>} />
+        <Route path="/lab/:id" element={<Guard permission="lab.read"><LabOrder /></Guard>} />
+        <Route path="/radiology/:id" element={<Guard permission="rad.read"><ImagingOrder /></Guard>} />
+        <Route path="/theatre/:id" element={<Guard permission="ot.read"><Surgery /></Guard>} />
         <Route path="/bills/:id" element={<Guard permission="billing.read"><BillDetail /></Guard>} />
         <Route path="/pharmacy/:id" element={<Guard permission="pharmacy.dispense"><Dispense /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -26,6 +26,13 @@ reflects the code as it is then.
 - [x] Facility scoping on role grants and security review fixes
 - [x] Record access check on patient history lists (step 1)
 - [x] Password change, admin reset and two-factor sign-in (step 2)
+- [x] Facility choice on new users; shared lists limited to hospital-wide staff (step 3)
+- [x] Step 4: laboratory and radiology
+- [x] Step 5a: bed charges and refunds.
+- [x] Step 5b: packages, insurance claims, payment matching.
+- [x] Step 5c: supplier returns and asset register (step 5 complete)
+- [x] Step 6: emergency department
+- [x] Step 7: operation theatre
 - [x] Design basics from step 13: text sizes, colours, tables and menu on phones and tablets
 
 ## To do, in order
@@ -34,11 +41,11 @@ reflects the code as it is then.
 |---|---|---|---|
 | [x] 1 | Commit and merge the restricted-patient list access fix | 0.5 | On `master`, CI green |
 | [x] 2 | Password change, admin reset, two-factor sign-in (`identity`) | 2–3 | All password and 2FA cases pass |
-| [ ] 3 | Users form facility picker; decide who edits shared masters | 1 | Facility admins no longer need the API |
-| [ ] 4 | Phase 5: lab and radiology (`lab`, `radiology`) | 4–6 | Order to signed PDF report in the browser |
-| [ ] 5 | Phase 6: billing and insurance, inpatient billing, pharmacy return refunds (`billing`, `insurance`), plus supplier returns and asset register | 6–9 | A stay is billed, claimed and reconciled |
-| [ ] 6 | Emergency department (`emergency`) | 3–5 | Arrival to outcome journey |
-| [ ] 7 | Operation theatre (`theatre`) | 3–5 | Clash-free booking through operation note |
+| [x] 3 | Users form facility picker; decide who edits shared masters | 1 | Facility admins no longer need the API |
+| [x] 4 | Phase 5: lab and radiology (`lab`, `radiology`) | 4–6 | Order to signed PDF report in the browser |
+| [x] 5 | Phase 6: billing and insurance, inpatient billing, pharmacy return refunds (`billing`, `insurance`), plus supplier returns and asset register | 6–9 | A stay is billed, claimed and reconciled |
+| [x] 6 | Emergency department (`emergency`) | 3–5 | Arrival to outcome journey |
+| [x] 7 | Operation theatre (`theatre`) | 3–5 | Clash-free booking through operation note |
 | [ ] 8 | Blood bank (`bloodbank`) | 3–4 | Donation to issue, safety rules enforced |
 | [ ] 9 | Clinical carried-forward items (below) | 6–9.5 | Each has a test |
 | [ ] 10 | Rosters, shifts and leave, then payroll (`workforce`, `payroll`) | 6–9 | Locked pay run with payslips |

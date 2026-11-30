@@ -9,7 +9,8 @@ break-glass), staff, wards and beds, OPD appointments and queues, and the OPD cl
 notes, ICD-10 diagnoses, prescriptions with allergy checks, referrals) with GST billing, receipts and an OPD dashboard;
 pharmacy and inventory (item master, batches with expiry, FEFO stock ledger, purchase orders, GRN, transfers, wastage,
 dispensing with substitutions and returns, witnessed controlled drugs); inpatient care (admission, bed transfers, medication record, rounds on the visit record,
-discharge summary), password change and two-factor sign-in. Repository: https://github.com/AeonNC/medicore-hms
+discharge summary), password change and two-factor sign-in; laboratory orders, samples, results and critical alerts; imaging orders and signed reports; bed charges, refunds, packages, insurance claims, payment matching, supplier
+returns and an asset register; emergency arrivals, triage and tracking board; theatre booking, surgical checklists and operation notes. Repository: https://github.com/AeonNC/medicore-hms
 See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Layout

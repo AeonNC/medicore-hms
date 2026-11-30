@@ -47,6 +47,7 @@ class Bill extends BaseEntity {
     BigDecimal taxTotal = BigDecimal.ZERO;
     BigDecimal total = BigDecimal.ZERO;
     BigDecimal paid = BigDecimal.ZERO;
+    BigDecimal refunded = BigDecimal.ZERO;
     Instant finalizedAt;
     String cancelReason;
 
@@ -88,12 +89,28 @@ class Bill extends BaseEntity {
     }
 }
 
-/** Append-only receipt. Corrections are refunds (Phase 6), never edits. */
+/** Append-only record of money given back. */
+@Entity
+@Table(schema = "billing", name = "refund")
+class Refund {
+    @Id UUID id = Uuid7.next();
+    UUID billId;
+    String refundNumber;
+    BigDecimal amount;
+    @Enumerated(EnumType.STRING) Payment.Mode mode;
+    String reference;
+    String reason;
+    UUID refundedBy;
+    String refundedByName;
+    Instant refundedAt = Instant.now();
+}
+
+/** Append-only receipt. Corrections are refunds, never edits. */
 @Entity
 @Table(schema = "billing", name = "payment")
 class Payment {
 
-    enum Mode { CASH, UPI, CARD, NET_BANKING }
+    enum Mode { CASH, UPI, CARD, NET_BANKING, INSURANCE }
 
     @Id UUID id = Uuid7.next();
     UUID billId;
@@ -115,6 +132,10 @@ interface BillRepository extends JpaRepository<Bill, UUID> {
     List<Bill> findByPatientIdOrderByCreatedAtDesc(UUID patientId);
     List<Bill> findByFacilityIdAndCreatedAtBetweenOrderByCreatedAtDesc(UUID facilityId, Instant from, Instant to);
     Optional<Bill> findByAppointmentId(UUID appointmentId);
+}
+
+interface RefundRepository extends JpaRepository<Refund, UUID> {
+    List<Refund> findByBillIdOrderByRefundedAt(UUID billId);
 }
 
 interface PaymentRepository extends JpaRepository<Payment, UUID> {

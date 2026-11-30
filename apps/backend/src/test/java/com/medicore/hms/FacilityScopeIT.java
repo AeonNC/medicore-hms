@@ -157,6 +157,31 @@ class FacilityScopeIT extends IntegrationTest {
     }
 
     @Test
+    void sharedMasterListsNeedAHospitalWideGrant() throws Exception {
+        String item = "{\"code\":\"I-%s\",\"kind\":\"CONSUMABLE\",\"name\":\"Gauze\",\"unit\":\"PIECE\",\"gstRate\":12,"
+                + "\"schedule\":\"NONE\",\"reorderLevel\":0,\"active\":true,\"version\":0}";
+        String tariff = "{\"code\":\"T-%s\",\"name\":\"Dressing\",\"category\":\"PROCEDURE\",\"price\":10,\"gstRate\":0}";
+        String supplier = "{\"name\":\"Acme %s\"}";
+        String localStore = bearer(userAt(here, "STORE_MANAGER"));
+        String localBilling = bearer(userAt(here, "BILLING_SUPERVISOR"));
+        String id = read(call(POST, "/api/v1/inventory/items", bearer(user("STORE_MANAGER")), item.formatted(code()))
+                .andExpect(status().isCreated()), "$.id");
+
+        forbidden(call(POST, "/api/v1/inventory/items", localStore, item.formatted(code())));
+        forbidden(call(PUT, "/api/v1/inventory/items/" + id, localStore, item.formatted(code())));
+        forbidden(call(POST, "/api/v1/inventory/suppliers", localStore, supplier.formatted(code())));
+        forbidden(call(POST, "/api/v1/tariffs", localBilling, tariff.formatted(code())));
+        // Reading them stays open, and a facility's own stores are still its business.
+        call(GET, "/api/v1/inventory/items", localStore).andExpect(status().isOk());
+        call(POST, "/api/v1/inventory/stores", localStore,
+                "{\"facilityId\":\"%s\",\"code\":\"S-%s\",\"name\":\"Own\",\"type\":\"WARD\"}".formatted(here, code()))
+                .andExpect(status().isCreated());
+        call(POST, "/api/v1/inventory/suppliers", bearer(user("STORE_MANAGER")), supplier.formatted(code()))
+                .andExpect(status().isCreated());
+        call(POST, "/api/v1/tariffs", bearer(user("BILLING_SUPERVISOR")), tariff.formatted(code())).andExpect(status().isCreated());
+    }
+
+    @Test
     void witnessMustHoldTheRoleWhereTheStockIs() throws Exception {
         String manager = bearer(user("STORE_MANAGER"));
         String item = read(call(POST, "/api/v1/inventory/items", manager, """

@@ -84,7 +84,7 @@ class ClinicalService {
                 ? encounters.findByPatientIdOrderByStartedAtDesc(patientId)
                 : encounters.findByFacilityIdAndStartedAtBetweenOrderByStartedAt(facilityId,
                         date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant()))
-                .stream().filter(x -> FacilityScope.allows(x.facilityId, "encounter.read") && (patientId != null || !x.type.equals("IPD"))).toList();
+                .stream().filter(x -> FacilityScope.allows(x.facilityId, "encounter.read") && (patientId != null || x.type.equals("OPD"))).toList();
         var people = patients.summaries(found.stream().map(x -> x.patientId).toList());
         var doctors = staff.summaries(found.stream().map(x -> x.doctorId).toList());
         Set<UUID> withVitals = new HashSet<>();
@@ -305,6 +305,9 @@ class ClinicalService {
         Encounter e = encounter(id, "note.write", "ENCOUNTER_FINISH");
         e.requireOpen();
         if (e.type.equals("IPD")) throw new ApiException(HttpStatus.CONFLICT, "USE_DISCHARGE", "An inpatient visit closes at discharge");
+        if (e.type.equals("EMERGENCY")) {
+            throw new ApiException(HttpStatus.CONFLICT, "USE_OUTCOME", "An emergency visit closes with its outcome on the emergency board");
+        }
         List<ClinicalNote> list = notes.findByEncounterIdOrderByCreatedAt(id);
         if (list.stream().noneMatch(n -> n.status == ClinicalNote.Status.SIGNED)) {
             throw new ApiException(HttpStatus.CONFLICT, "NOTE_REQUIRED", "Sign a consultation note before finishing the visit");

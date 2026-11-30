@@ -29,6 +29,17 @@ DEMO_DOCTORS = [  # (employee code, name, department code, specialization) - fic
     ("DEMO-D02", "Dr Demo Iyer", "PED", "Paediatrics"),
     ("DEMO-D03", "Dr Demo Khan", "CARD", "Cardiology"),
 ]
+DEMO_LAB_TESTS = [  # (code, name, specimen, unit, ref low, ref high, critical low, critical high, price) - DEMO, not clinical advice
+    ("DEMO-HB", "Haemoglobin (DEMO)", "BLOOD", "g/dL", 12, 16, 7, 20, 150),
+    ("DEMO-K", "Potassium (DEMO)", "BLOOD", "mmol/L", 3.5, 5.1, 2.8, 6.2, 200),
+    ("DEMO-FBS", "Fasting glucose (DEMO)", "BLOOD", "mg/dL", 70, 100, 50, 400, 100),
+    ("DEMO-URINE-GLU", "Urine glucose (DEMO)", "URINE", None, None, None, None, None, 80),
+]
+DEMO_PROCEDURES = [  # (code, name, modality, price) - DEMO prices
+    ("DEMO-CXR", "Chest X-ray (DEMO)", "XRAY", 400),
+    ("DEMO-USG-ABD", "Ultrasound abdomen (DEMO)", "ULTRASOUND", 900),
+    ("DEMO-CT-HEAD", "CT head (DEMO)", "CT", 2500),
+]
 DEMO_TARIFFS = [  # (code, name, category, department code or None, price, GST %) - DEMO prices, not a real rate card
     ("DEMO-REG", "OPD registration", "REGISTRATION", None, 50, 0),
     ("DEMO-OPD", "OPD consultation", "CONSULTATION", None, 300, 0),
@@ -138,6 +149,14 @@ def seed_demo(_):
         cur.executemany("""insert into billing.tariff (id, code, name, category, department_id, price, gst_rate)
                            values (%s, %s, %s, %s, %s, %s, %s) on conflict (code) do update set price = excluded.price""",
                         [(uuid.uuid7(), c, n, cat, dept.get(d) if d else None, price, gst) for c, n, cat, d, price, gst in DEMO_TARIFFS])
+
+        cur.executemany("""insert into lab.test (id, code, name, specimen, unit, ref_low, ref_high, critical_low, critical_high, price, gst_rate)
+                           values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0) on conflict (code) where deleted_at is null do nothing""",
+                        [(uuid.uuid7(), *t) for t in DEMO_LAB_TESTS])
+
+        cur.executemany("""insert into radiology.procedure (id, code, name, modality, price, gst_rate)
+                           values (%s, %s, %s, %s, %s, 0) on conflict (code) where deleted_at is null do nothing""",
+                        [(uuid.uuid7(), *p) for p in DEMO_PROCEDURES])
 
         # Stores, a supplier, items and opening stock (a second, short-dated pharmacy batch shows the expiry alert).
         stores = {}

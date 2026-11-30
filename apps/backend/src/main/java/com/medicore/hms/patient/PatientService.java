@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.Year;
+import java.util.stream.Collectors;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -74,6 +75,43 @@ public class PatientService {
         apply(p, req);
         patients.save(p);
         return view(p);
+    }
+
+    /** An emergency arrival nobody can name. The caller has authorised the registration. */
+    @Transactional
+    public UUID registerUnidentified(UUID facilityId, String sex, int ageYears) {
+        Patient p = new Patient();
+        p.mrn = "%s-%02d-%08d".formatted(mrnPrefix, Year.now().getValue() % 100, patients.nextMrnNumber());
+        p.facilityId = facilityId;
+        p.noticeVersion = "UNIDENTIFIED"; // nobody could be shown the notice; record it once identified
+        p.givenName = "Unknown";
+        p.familyName = p.mrn.substring(p.mrn.length() - 4); // tells two unknown patients apart
+        p.sex = Patient.Sex.valueOf(sex);
+        p.dobEstimated = true;
+        p.dateOfBirth = LocalDate.now().minusYears(ageYears).withDayOfYear(1);
+        return patients.saveAndFlush(p).getId();
+    }
+
+    /**
+     * Notes that the unidentified record and the known one are the same person, and carries the known allergies across so
+     * that prescribing on the emergency record is checked against them. Nothing else moves.
+     */
+    @Transactional
+    public void matchRecords(UUID unidentifiedId, UUID knownId) {
+        Patient unknown = patients.findById(unidentifiedId).orElseThrow(() -> ApiException.notFound("Patient"));
+        Patient known = patients.findById(knownId).orElseThrow(() -> ApiException.notFound("Patient"));
+        unknown.sameAs = knownId;
+        if (known.restricted) unknown.restricted = true; // what is copied across stays as protected as it was
+        allergies.findByPatientIdOrderByActiveDescCreatedAtDesc(knownId).stream().filter(a -> a.active).forEach(a -> {
+            Allergy copy = new Allergy();
+            copy.patientId = unidentifiedId;
+            copy.substance = a.substance;
+            copy.category = a.category;
+            copy.severity = a.severity;
+            copy.reaction = a.reaction;
+            allergies.save(copy);
+        });
+        audit.recordPatient("PATIENT_MATCHED", knownId, "SUCCESS", Map.of("unidentifiedRecord", unidentifiedId.toString()));
     }
 
     @Transactional
@@ -203,6 +241,26 @@ public class PatientService {
     public List<String> activeDrugAllergies(UUID patientId) {
         return allergies.findByPatientIdOrderByActiveDescCreatedAtDesc(patientId).stream()
                 .filter(a -> a.active && a.category == Allergy.Category.DRUG).map(a -> a.substance).toList();
+    }
+
+    /**
+     * Of these patients, the restricted ones the current user may not open right now. Lists use it to withhold clinical
+     * content without a denial per row; opening a record still goes through {@link #assertAccess}.
+     */
+    @Transactional(readOnly = true)
+    public Set<UUID> hiddenFromCurrentUser(Collection<UUID> ids) {
+        if (CurrentUser.permissions().contains("patient.read.restricted")) return Set.of();
+        UUID user = CurrentUser.id().orElseThrow();
+        return patients.findAllById(ids).stream()
+                .filter(x -> x.restricted && !breakGlass.existsByPatientIdAndUserIdAndExpiresAtAfter(x.getId(), user, Instant.now()))
+                .map(Patient::getId).collect(Collectors.toSet());
+    }
+
+    /** Names of the payers recorded on the patient. Callers check access first. */
+    @Transactional(readOnly = true)
+    public List<String> insurersOf(UUID patientId) {
+        return patients.findById(patientId).orElseThrow(() -> ApiException.notFound("Patient"))
+                .insurance.stream().map(Patient.InsurancePolicy::payerName).distinct().toList();
     }
 
     /** Batch lookup for other modules. Restricted patients are returned with their name hidden. */

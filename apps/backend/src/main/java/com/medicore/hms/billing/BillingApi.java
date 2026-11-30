@@ -41,6 +41,18 @@ final class BillingApi {
     record PaymentRequest(@NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal amount,
                           @NotNull Payment.Mode mode, @Size(max = 60) String reference) {}
 
+    record RefundRequest(@NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal amount,
+                         @NotNull Payment.Mode mode, @Size(max = 60) String reference, @NotBlank @Size(max = 300) String reason) {}
+
+    record RefundView(UUID id, String refundNumber, BigDecimal amount, Payment.Mode mode, String reference, String reason,
+                      String refundedBy, Instant refundedAt) {
+        static RefundView of(Refund r) {
+            return new RefundView(r.id, r.refundNumber, r.amount, r.mode, r.reference, r.reason, r.refundedByName, r.refundedAt);
+        }
+    }
+
+    record ApplyPackageRequest(@NotNull UUID packageId) {}
+
     record ReasonRequest(@NotBlank @Size(max = 300) String reason) {}
 
     record PaymentView(UUID id, String receiptNumber, BigDecimal amount, Payment.Mode mode, String reference, Instant receivedAt) {
@@ -51,10 +63,11 @@ final class BillingApi {
 
     record BillView(UUID id, String billNumber, PatientSummary patient, UUID appointmentId, Bill.Status status, List<Bill.BillLine> items,
                     BigDecimal subtotal, BigDecimal discountTotal, BigDecimal taxTotal, BigDecimal total, BigDecimal paid,
-                    BigDecimal balance, List<PaymentView> payments, Instant createdAt, Instant finalizedAt, String cancelReason, Long version) {
-        static BillView of(Bill b, PatientSummary patient, List<PaymentView> payments) {
+                    BigDecimal balance, BigDecimal refunded, List<PaymentView> payments,
+                    List<RefundView> refunds, Instant createdAt, Instant finalizedAt, String cancelReason, Long version) {
+        static BillView of(Bill b, PatientSummary patient, List<PaymentView> payments, List<RefundView> refunds) {
             return new BillView(b.getId(), b.billNumber, patient, b.appointmentId, b.status, List.copyOf(b.items), b.subtotal,
-                    b.discountTotal, b.taxTotal, b.total, b.paid, b.balance(), payments, b.getCreatedAt(), b.finalizedAt,
+                    b.discountTotal, b.taxTotal, b.total, b.paid, b.balance(), b.refunded, payments, refunds, b.getCreatedAt(), b.finalizedAt,
                     b.cancelReason, b.getVersion());
         }
     }
@@ -133,6 +146,18 @@ class BillingController {
     @PreAuthorize("hasAuthority('payment.collect')")
     BillingApi.BillView pay(@PathVariable UUID id, @Valid @RequestBody BillingApi.PaymentRequest req) {
         return billing.pay(id, req);
+    }
+
+    @PostMapping("/bills/{id}/package")
+    @PreAuthorize("hasAuthority('billing.create')")
+    BillingApi.BillView applyPackage(@PathVariable UUID id, @Valid @RequestBody BillingApi.ApplyPackageRequest req) {
+        return billing.applyPackage(id, req.packageId());
+    }
+
+    @PostMapping("/bills/{id}/refunds")
+    @PreAuthorize("hasAuthority('billing.refund')")
+    BillingApi.BillView refund(@PathVariable UUID id, @Valid @RequestBody BillingApi.RefundRequest req) {
+        return billing.refund(id, req);
     }
 
     @PostMapping("/bills/{id}/cancel")

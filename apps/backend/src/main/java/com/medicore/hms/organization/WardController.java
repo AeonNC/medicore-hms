@@ -9,6 +9,8 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -20,6 +22,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.*;
 
 @Entity
@@ -34,6 +37,8 @@ class Ward extends BaseEntity {
     String code;
     String name;
     @Enumerated(EnumType.STRING) Type type;
+    BigDecimal dailyRate;
+    BigDecimal gstRate = BigDecimal.ZERO;
 }
 
 @Entity
@@ -86,7 +91,11 @@ class WardController {
         static BedView of(Bed b) { return new BedView(b.getId(), b.code, b.room, b.status, b.getVersion()); }
     }
 
-    record WardView(UUID id, String code, String name, Ward.Type type, UUID departmentId, List<BedView> beds) {}
+    record WardView(UUID id, String code, String name, Ward.Type type, UUID departmentId, BigDecimal dailyRate, BigDecimal gstRate,
+                    List<BedView> beds) {}
+
+    record RateRequest(@NotNull @DecimalMin("0.00") @Digits(integer = 10, fraction = 2) BigDecimal dailyRate,
+                       @NotNull @Digits(integer = 2, fraction = 2) BigDecimal gstRate) {}
 
     private final WardRepository wards;
     private final BedRepository beds;
@@ -107,7 +116,8 @@ class WardController {
         Map<UUID, List<BedView>> byWard = new HashMap<>();
         beds.findByWardIdInOrderByCode(list.stream().map(Ward::getId).toList())
                 .forEach(b -> byWard.computeIfAbsent(b.wardId, k -> new ArrayList<>()).add(BedView.of(b)));
-        return list.stream().map(w -> new WardView(w.getId(), w.code, w.name, w.type, w.departmentId, byWard.getOrDefault(w.getId(), List.of()))).toList();
+        return list.stream().map(w -> new WardView(w.getId(), w.code, w.name, w.type, w.departmentId, w.dailyRate, w.gstRate,
+                byWard.getOrDefault(w.getId(), List.of()))).toList();
     }
 
     @PostMapping("/facilities/{facilityId}/wards")
@@ -123,7 +133,22 @@ class WardController {
         w.type = req.type();
         w.departmentId = req.departmentId();
         wards.save(w);
-        return new WardView(w.getId(), w.code, w.name, w.type, w.departmentId, List.of());
+        return new WardView(w.getId(), w.code, w.name, w.type, w.departmentId, w.dailyRate, w.gstRate, List.of());
+    }
+
+    /** What a night costs. A price, so it belongs to whoever maintains the tariff at this facility. */
+    @PutMapping("/wards/{wardId}/rate")
+    @PreAuthorize("hasAuthority('tariff.manage')")
+    @ResponseStatus(HttpStatus.NO_CONTENT) // the web client reads a body on every other success
+    @Transactional
+    void setRate(@PathVariable UUID wardId, @Valid @RequestBody RateRequest req) {
+        Ward ward = wards.findById(wardId).orElseThrow(() -> ApiException.notFound("Ward"));
+        FacilityScope.require(ward.facilityId, "tariff.manage");
+        if (!Set.of(0, 5, 12, 18, 28).contains(req.gstRate().intValue()) || req.gstRate().stripTrailingZeros().scale() > 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_GST_RATE", "GST rate must be 0, 5, 12, 18 or 28 per cent");
+        }
+        ward.dailyRate = req.dailyRate();
+        ward.gstRate = req.gstRate();
     }
 
     @PostMapping("/wards/{wardId}/beds")

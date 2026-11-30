@@ -88,3 +88,35 @@ ServiceRequest, DiagnosticReport, Consent, Coverage, AuditEvent.
 | `inpatient.medication_administration` | Append-only MAR: given, held, refused or not available, with an order snapshot and the nurse |
 | `inpatient.medication_error` | Append-only: strikes out a wrong MAR entry without changing it |
 | `inpatient.discharge_summary` | Draft until discharge, then signed |
+
+**Laboratory tables** (V19)
+
+| Table | Purpose |
+|---|---|
+| `lab.test` | Catalog: specimen, unit, normal and critical limits, price |
+| `lab.lab_order`, `lab.order_item` | One specimen per order with its sample number; tests copied as defined when ordered |
+| `lab.result` | Append-only values; a correction points at the result it replaces |
+| `lab.critical_alert` | Raised at entry for a critical value, open until acknowledged |
+
+**Radiology tables** (V20)
+
+| Table | Purpose |
+|---|---|
+| `radiology.procedure` | Procedure list with modality and price |
+| `radiology.imaging_order` | One procedure per order, with accession number and study identifier |
+| `radiology.report` | Draft until signed; addenda point at the report they replace; carries the critical alert |
+
+**Bed charges and refunds** (V21, V22): `org.ward.daily_rate` and `gst_rate`; `inpatient.bed_charge` (one row per billed
+night, so none is billed twice); append-only `billing.refund` and `billing.bill.refunded` (never above `paid`).
+
+**Packages, claims, matching** (V23): `billing.package` and `package_item`; `billing.reconciliation` (one row per matched
+receipt or refund); `insurance.claim` and `claim_bill` (a bill is on one live claim). Payments may have mode `INSURANCE`.
+
+**Supplier returns and assets** (V24): `inventory.supplier_return` and `supplier_return_line` (ledger movement
+`SUPPLIER_RETURN_OUT`); `asset.asset` and append-only `asset.asset_event`.
+
+**Emergency** (V25): `emergency.visit` over a `clinical.encounter` of type `EMERGENCY` (a closed visit has exactly one
+outcome, by CHECK); `patient.patient.same_as` links an unidentified record to the person's earlier one.
+
+**Operation theatre** (V26): `theatre.theatre`, `theatre.surgery` (exclusion constraints stop a theatre or surgeon being
+double booked), `theatre.checklist` (each stage once), append-only `theatre.note`. Needs the `btree_gist` extension.

@@ -148,6 +148,7 @@ class InventoryController {
     @PreAuthorize("hasAuthority('item.manage')")
     @ResponseStatus(HttpStatus.CREATED)
     InventoryApi.ItemView createItem(@Valid @RequestBody InventoryApi.ItemMasterRequest req) {
+        FacilityScope.require(null, "item.manage"); // shared by every facility
         if (items.existsByCode(req.code())) throw new ApiException(HttpStatus.CONFLICT, "ITEM_CODE_TAKEN", "Item code already exists");
         Item i = new Item();
         i.code = req.code();
@@ -158,6 +159,7 @@ class InventoryController {
     @PreAuthorize("hasAuthority('item.manage')")
     @Transactional
     InventoryApi.ItemView updateItem(@PathVariable UUID id, @Valid @RequestBody InventoryApi.ItemMasterRequest req) {
+        FacilityScope.require(null, "item.manage"); // shared by every facility
         Item i = items.findById(id).orElseThrow(() -> ApiException.notFound("Item"));
         return InventoryApi.ItemView.of(items.saveAndFlush(apply(i, req)));
     }
@@ -193,6 +195,7 @@ class InventoryController {
     @PreAuthorize("hasAuthority('item.manage')")
     @ResponseStatus(HttpStatus.CREATED)
     InventoryApi.SupplierView createSupplier(@Valid @RequestBody InventoryApi.SupplierRequest req) {
+        FacilityScope.require(null, "item.manage"); // shared by every facility
         Supplier s = new Supplier();
         s.name = req.name().trim();
         s.gstin = req.gstin();

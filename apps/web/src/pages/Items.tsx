@@ -35,6 +35,7 @@ export default function Items() {
     <>
       <PageTitle>Items &amp; suppliers</PageTitle>
       <div className="space-y-6">
+        {can('item.manage') && <p className="text-sm text-slate-600">These lists are shared by all facilities, so only hospital-wide staff can change them.</p>}
         {can('item.manage') && (
           <Card title="Add item">
             <form className="grid gap-3 sm:grid-cols-4" onSubmit={(e) => { e.preventDefault(); create.mutate() }}>

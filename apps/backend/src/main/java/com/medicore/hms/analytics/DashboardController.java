@@ -59,8 +59,12 @@ class DashboardController {
 
         Map<String, BigDecimal> byMode = new java.util.TreeMap<>();
         jdbc.sql("""
-                select p.mode, sum(p.amount) as total from billing.payment p join billing.bill b on b.id = p.bill_id
-                where b.facility_id = ? and p.received_at >= ? and p.received_at < ? group by p.mode""")
+                select m.mode, sum(m.amount) as total from (
+                    select bill_id, mode, amount, received_at as at from billing.payment
+                    union all
+                    select bill_id, mode, -amount, refunded_at from billing.refund) m
+                join billing.bill b on b.id = m.bill_id
+                where b.facility_id = ? and m.at >= ? and m.at < ? group by m.mode""")
                 .params(facilityId, from, to).query((rs, i) -> byMode.put(rs.getString("mode"), rs.getBigDecimal("total"))).list();
 
         List<DoctorLoad> doctors = jdbc.sql("""

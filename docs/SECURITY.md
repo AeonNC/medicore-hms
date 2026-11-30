@@ -33,8 +33,9 @@
   facilities. A controlled-drug witness needs the role at the store's facility. Role assignment is limited to the caller's
   facilities, both for the grants added and the grants removed. The audit log needs a hospital-wide grant.
 - Deliberately hospital-wide, whatever the grant: the patient registry (one record per patient across facilities,
-  including restricted-record permission and break-glass), the user list, and the shared masters (items, suppliers,
-  tariffs, ICD-10). Review these before facilities that must not share them are added.
+  including restricted-record permission and break-glass), the user list, and reading the shared masters (items,
+  suppliers, tariffs, ICD-10). Changing items, suppliers or tariffs needs a hospital-wide grant. Review these before
+  facilities that must not share them are added.
 - Denied requests are audited (`ACCESS_DENIED`).
 
 **Audit trail**
@@ -64,6 +65,9 @@
   `patientId` is checked the same way (cashiers cannot break glass, so a restricted patient's bills are found through the
   day's bill list). Day and ward lists still show restricted patients' names to staff of that facility.
 - Prescribing a drug that matches a recorded drug allergy needs a written clinical reason, audited as `ALLERGY_OVERRIDE`.
+- Refunds need `billing.refund` and a reason, are append-only and audited, and never exceed what was paid.
+- Insurance claims are facility-checked and audited against the patient. `INSURANCE` receipts come only from settling a
+  claim. Nothing is transmitted to insurers.
 - Money: discounts need `billing.discount` and a reason, payments are append-only receipts, and only unpaid bills can be cancelled.
 - Controlled drugs (NDPS / Schedule X): every movement out of stock (and every return) needs `controlled.dispense` and a
   witness who re-enters their own password, holds `controlled.witness`, and is a different person. Failed witness attempts
@@ -76,6 +80,26 @@ purposes (ABDM sharing, research, SMS/WhatsApp, teleconsultation) have explicit 
 Still to come: data-principal requests (export, correction, erasure as restriction where medical-record retention applies)
 and the breach workflow.
 This is a design mapping, not legal advice; it needs review by the hospital's DPO.
+
+**Laboratory**: every order read and step is facility-checked and audited against the patient. Unvalidated values are
+shown only to holders of `lab.result` or `lab.validate`; critical values appear in the alert list at once. Results are
+corrected by new rows with a reason. Limits: lab staff cannot process a restricted patient's sample (they cannot break
+glass); the same person may enter and validate a result; alerts are shown on screen only (no SMS or push).
+
+**Radiology**: the same rules as the laboratory. Draft reports are shown only to holders of `rad.report`. The image
+archive is a mock: no images are stored.
+
+**Restricted patients in lab and radiology lists**: worklists and critical-alert lists still show the entry (with the
+name hidden) but replace the test, result or finding with "Restricted" for users who may not open the record.
+
+**Emergency**: registering an arrival is never blocked by a restricted record; the board then hides the name and
+complaint, and opening the record needs access or break-glass. Matching an unidentified patient needs access to both
+records, and a match to a restricted record makes the emergency record restricted too. It copies allergies only; the
+two records are not merged, so history on the earlier record is not shown on the emergency one.
+
+**Operation theatre**: facility-checked and audited against the patient. The start of an operation needs the pre-operative,
+sign-in and time-out checklists; finishing needs sign-out and both notes. Notes cannot be edited. The checklist wording
+needs clinical review.
 
 **Inpatient care**: admissions are checked against their facility and the patient record (restricted records,
 break-glass, access audit). The discharge summary is shown only to holders of `encounter.read`. A dose cannot be charted

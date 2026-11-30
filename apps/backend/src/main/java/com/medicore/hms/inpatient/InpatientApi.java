@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -41,6 +42,8 @@ final class InpatientApi {
                     s.signedByName, s.signedAt);
         }
     }
+
+    record BedChargeView(UUID billId, int nights, BigDecimal total, int unpricedNights) {}
 
     record StayView(String bedCode, String wardName, Instant fromAt, Instant toAt, String reason, String movedByName) {}
 
@@ -91,6 +94,13 @@ class InpatientController {
     @PreAuthorize("hasAuthority('admission.manage')")
     InpatientApi.AdmissionView transfer(@PathVariable UUID id, @Valid @RequestBody InpatientApi.BedMoveRequest req) {
         return inpatient.transfer(id, req);
+    }
+
+    /** Interim bill for the nights not yet billed. Discharge does this by itself. */
+    @PostMapping("/{id}/charges")
+    @PreAuthorize("hasAuthority('billing.create')")
+    InpatientApi.BedChargeView billNights(@PathVariable UUID id) {
+        return inpatient.billNights(id);
     }
 
     @GetMapping("/{id}/mar")

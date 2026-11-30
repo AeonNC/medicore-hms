@@ -47,9 +47,9 @@ every endpoint declares a permission, and business rules that must never break a
 
 | ID | Requirement |
 |---|---|
-| LAB | Test catalog, orders, barcoded samples, result entry and validation, critical alerts, PDF reports |
-| RAD | Imaging orders, reports, mock PACS |
-| BIL | Packages, refunds, TPA claims, reconciliation, inpatient bed-day and ward billing |
+| LAB (built) | Test catalog, orders, barcoded samples, result entry and validation, critical alerts, PDF reports |
+| RAD (built) | Imaging orders, reports, mock PACS |
+| BIL (built) | Packages, refunds, TPA claims, reconciliation, inpatient bed-day and ward billing |
 | OFF | Installable web app, encrypted local store, outbox, conflict screens ([OFFLINE_SYNC.md](OFFLINE_SYNC.md)) |
 | INT | ABDM and FHIR, HL7, SMS, WhatsApp, e-mail, payment gateway, patient portal; each a port with a mock adapter by default |
 | OPS | Analytics, insert-only database role for audit, audit hash anchoring, backups with restore drill, load test, deployment guide |
@@ -61,8 +61,8 @@ every endpoint declares a permission, and business rules that must never break a
 | SEC-PW (built) | A user changes their own password (current password required); other sessions end |
 | SEC-RESET (built) | An administrator issues a one-time temporary password that must be changed at next sign-in *(proposed: no e-mail link, since no mail server exists yet)* |
 | SEC-2FA (built) | Time-based one-time codes from an authenticator app, single-use recovery codes, admin reset of a lost device; mandatory for privileged roles when `REQUIRE_2FA=true` (off by default) |
-| ER | Emergency registration including unidentified patients, triage categories, tracking board, treatment record, admit / discharge / transfer / death outcomes |
-| OT | Theatres, surgery booking with clash prevention for theatre and surgeon, pre-operative checklist, surgical safety checklist, anaesthesia and operation notes |
+| ER (built) | Emergency registration including unidentified patients, triage categories, tracking board, treatment record, admit / discharge / transfer / death outcomes |
+| OT (built) | Theatres, surgery booking with clash prevention for theatre and surgeon, pre-operative checklist, surgical safety checklist, anaesthesia and operation notes |
 | BB | Donor register, donation, screening results, component inventory with expiry, request, cross-match, issue and return; unscreened or expired units can never be issued |
 | PAY | Salary structures, attendance and leave input, monthly pay run, payslips, locking of a finalised run. Statutory deductions (PF, ESI, professional tax, TDS) need confirmed rules from an accountant |
 | AMB | Vehicles, requests, dispatch and trip status |

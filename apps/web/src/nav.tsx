@@ -1,19 +1,26 @@
 import Appointments from './pages/Appointments'
+import AssetRegister from './pages/AssetRegister'
 import Audit from './pages/Audit'
 import Beds from './pages/Beds'
 import Billing from './pages/Billing'
 import Consult from './pages/Consult'
 import Dashboard from './pages/Dashboard'
 import Departments from './pages/Departments'
+import Emergency from './pages/Emergency'
 import Inpatients from './pages/Inpatients'
+import Insurance from './pages/Insurance'
 import Items from './pages/Items'
+import Lab from './pages/Lab'
+import Matching from './pages/Matching'
 import Patients from './pages/Patients'
 import Pharmacy from './pages/Pharmacy'
 import Purchasing from './pages/Purchasing'
 import Queue from './pages/Queue'
+import Radiology from './pages/Radiology'
 import Roles from './pages/Roles'
 import Staff from './pages/Staff'
 import Stock from './pages/Stock'
+import Theatre from './pages/Theatre'
 import Triage from './pages/Triage'
 import Users from './pages/Users'
 
@@ -22,15 +29,22 @@ export const NAV = [
   { to: '/dashboard', label: 'Dashboard', permission: 'dashboard.opd', element: <Dashboard /> },
   { to: '/consult', label: 'My consultations', permission: 'note.write', element: <Consult /> },
   { to: '/triage', label: 'Triage & vitals', permission: 'vitals.write', element: <Triage /> },
+  { to: '/emergency', label: 'Emergency', permission: 'emergency.read', element: <Emergency /> },
   { to: '/patients', label: 'Patients', permission: 'patient.read', element: <Patients /> },
   { to: '/appointments', label: 'Appointments', permission: 'appointment.read', element: <Appointments /> },
   { to: '/queue', label: 'OPD queue', permission: 'queue.read', element: <Queue /> },
   { to: '/inpatient', label: 'Inpatients', permission: 'admission.read', element: <Inpatients /> },
+  { to: '/theatre', label: 'Operation theatre', permission: 'ot.read', element: <Theatre /> },
+  { to: '/lab', label: 'Laboratory', permission: 'lab.read', element: <Lab /> },
+  { to: '/radiology', label: 'Radiology', permission: 'rad.read', element: <Radiology /> },
   { to: '/billing', label: 'Billing', permission: 'billing.read', element: <Billing /> },
+  { to: '/insurance', label: 'Insurance claims', permission: 'insurance.read', element: <Insurance /> },
+  { to: '/matching', label: 'Payment matching', permission: 'billing.reconcile', element: <Matching /> },
   { to: '/pharmacy', label: 'Pharmacy', permission: 'pharmacy.dispense', element: <Pharmacy /> },
   { to: '/stock', label: 'Stock', permission: 'inventory.read', element: <Stock /> },
   { to: '/purchasing', label: 'Purchasing', permission: 'grn.receive', element: <Purchasing /> },
   { to: '/items', label: 'Items & suppliers', permission: 'inventory.read', element: <Items /> },
+  { to: '/assets', label: 'Assets', permission: 'asset.read', element: <AssetRegister /> },
   { to: '/beds', label: 'Bed board', permission: 'bed.read', element: <Beds /> },
   { to: '/staff', label: 'Staff', permission: 'staff.read', element: <Staff /> },
   { to: '/admin/departments', label: 'Departments', permission: 'org.read', element: <Departments /> },

@@ -85,3 +85,24 @@ export function useStores(type?: 'CENTRAL' | 'PHARMACY' | 'WARD') {
 /** Days until a date (negative when past), in the hospital's calendar. */
 export const daysUntil = (iso?: string) =>
   iso ? Math.round((new Date(iso).getTime() - new Date(todayISO()).getTime()) / 86_400_000) : 0
+
+export const labTone = (status?: string): 'green' | 'red' | 'slate' | 'amber' =>
+  status === 'VALIDATED' ? 'green' : status === 'CANCELLED' ? 'red' : status === 'ORDERED' ? 'slate' : 'amber'
+
+export const labStatus: Record<string, string> = {
+  ORDERED: 'To collect', COLLECTED: 'Collected', RECEIVED: 'In the lab', RESULTED: 'To validate', VALIDATED: 'Validated', CANCELLED: 'Cancelled',
+}
+
+export const imagingTone = (status?: string): 'green' | 'red' | 'slate' | 'amber' =>
+  status === 'SIGNED' ? 'green' : status === 'CANCELLED' ? 'red' : status === 'ORDERED' ? 'slate' : 'amber'
+
+export const imagingStatus: Record<string, string> = {
+  ORDERED: 'To book', SCHEDULED: 'Booked', PERFORMED: 'To report', REPORTED: 'To sign', SIGNED: 'Signed', CANCELLED: 'Cancelled',
+}
+
+export const surgeryTone = (status?: string): 'green' | 'red' | 'slate' | 'amber' =>
+  status === 'COMPLETED' ? 'green' : status === 'CANCELLED' ? 'red' : status === 'BOOKED' ? 'slate' : 'amber'
+
+export const surgeryStatus: Record<string, string> = {
+  BOOKED: 'Booked', IN_PROGRESS: 'Operating', RECOVERY: 'In recovery', COMPLETED: 'Completed', CANCELLED: 'Cancelled',
+}

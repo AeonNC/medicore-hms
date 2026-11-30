@@ -17,10 +17,16 @@
 | `billing` | Tariffs, bills, GST, discounts, payments and receipts | platform, patient, workforce, scheduling |
 | `inventory` | Item master, stores, suppliers, batches, stock, ledger, PO, GRN, transfers, wastage, alerts (`StockService` is the only writer) | platform, identity |
 | `pharmacy` | Dispensing, substitutions, returns, controlled-drug register | platform, clinical, inventory, billing, patient, identity |
+| `lab` | Test catalog, orders, samples, results, validation, critical alerts | platform, clinical, patient, billing |
+| `radiology` | Imaging procedures, orders, reports, alerts; mock PACS behind `ImagingArchive` | platform, clinical, patient, billing |
+| `insurance` | Claims from pre-authorisation to settlement | platform, billing, patient |
+| `asset` | Asset register and its history | platform |
+| `emergency` | Arrivals, triage, tracking board, outcomes | platform, clinical, inpatient, patient, workforce |
+| `theatre` | Theatres, surgery booking, checklists, operation and anaesthesia notes | platform, clinical, patient, workforce, billing |
 | `inpatient` | Admissions, bed stays, medication administration record, discharge summary | platform, patient, workforce, organization, clinical |
 | `analytics` | Read-only dashboards (plain SQL across schemas; never writes) | — |
 
-Planned modules (one per phase): emergency, lab, radiology,
+Planned modules (one per phase): emergency,
 insurance, notification, documents, sync, integration, analytics.
 
 **Rules**

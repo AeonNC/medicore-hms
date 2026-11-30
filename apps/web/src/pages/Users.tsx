@@ -5,13 +5,17 @@ import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { api, type Schemas } from '../api/client'
 import { useAuth } from '../auth'
-import { Badge, Button, Card, ErrorNote, Field, Input, PageTitle, Skeleton, Table } from '../ui'
+import { Badge, Button, Card, ErrorNote, Field, Input, PageTitle, Select, Skeleton, Table } from '../ui'
+
+const NOT_CHOSEN = '-'
 
 const schema = z.object({
   username: z.string().regex(/^[A-Za-z0-9._-]{3,50}$/, '3–50 letters, digits, dot, dash or underscore'),
   displayName: z.string().trim().min(1, 'Required').max(120),
   password: z.string().min(12, 'At least 12 characters').max(128),
   roles: z.array(z.string()).min(1, 'Pick at least one role'),
+  // '' means every facility. There is no silent default: it is the widest grant.
+  facilityId: z.string().refine((v) => v !== NOT_CHOSEN, 'Choose a facility'),
 })
 
 export default function Users() {
@@ -21,9 +25,12 @@ export default function Users() {
   const canCreate = can('user.manage') && can('role.assign')
   const roles = useQuery({ queryKey: ['roles'], enabled: canCreate, queryFn: () => api<Schemas['RoleView'][]>('/admin/roles') })
 
-  const form = useForm({ resolver: zodResolver(schema), defaultValues: { roles: [] as string[] } })
+  const facilities = useQuery({ queryKey: ['facilities'], queryFn: () => api<Schemas['FacilityView'][]>('/org/facilities') })
+  const facilityName = (id?: string) => (id ? facilities.data?.find((f) => f.id === id)?.name ?? 'Another facility' : 'All')
+
+  const form = useForm({ resolver: zodResolver(schema), defaultValues: { roles: [] as string[], facilityId: NOT_CHOSEN } })
   const create = useMutation({
-    mutationFn: (body: z.infer<typeof schema>) => api('/admin/users', { method: 'POST', body }),
+    mutationFn: (body: z.infer<typeof schema>) => api('/admin/users', { method: 'POST', body: { ...body, facilityId: body.facilityId || undefined } }),
     onSuccess: () => {
       form.reset()
       qc.invalidateQueries({ queryKey: ['users'] })
@@ -51,6 +58,13 @@ export default function Users() {
                 <Field label="Username" error={e.username?.message}><Input autoComplete="off" {...form.register('username')} /></Field>
                 <Field label="Full name" error={e.displayName?.message}><Input {...form.register('displayName')} /></Field>
                 <Field label="Initial password" error={e.password?.message}><Input type="password" autoComplete="new-password" {...form.register('password')} /></Field>
+                <Field label="Facility" error={e.facilityId?.message}>
+                  <Select {...form.register('facilityId')}>
+                    <option value={NOT_CHOSEN}>Choose…</option>
+                    {facilities.data?.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                    <option value="">All facilities</option>
+                  </Select>
+                </Field>
               </div>
               <fieldset>
                 <legend className="mb-2 text-sm font-medium text-slate-700">Roles</legend>
@@ -78,11 +92,12 @@ export default function Users() {
             </p>
           )}
           {users.isLoading ? <Skeleton /> : (
-            <Table head={['Username', 'Name', 'Status', 'Last sign-in', '']} empty={users.data?.length === 0}>
+            <Table head={['Username', 'Name', 'Facility', 'Status', 'Last sign-in', '']} empty={users.data?.length === 0}>
               {users.data?.map((u) => (
                 <tr key={u.id}>
                   <td className="font-mono">{u.username}</td>
                   <td>{u.displayName}</td>
+                  <td>{facilityName(u.facilityId)}</td>
                   <td><Badge tone={u.active ? 'green' : 'red'}>{u.active ? 'Active' : 'Inactive'}</Badge></td>
                   <td>{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('en-IN') : '—'}</td>
                   <td className="space-x-2 text-right">

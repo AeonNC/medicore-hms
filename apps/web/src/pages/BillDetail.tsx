@@ -5,6 +5,7 @@ import { api, type Schemas } from '../api/client'
 import { useAuth } from '../auth'
 import { HOSPITAL_TZ, inr, printSlip } from '../shared'
 import { Badge, Button, Card, ErrorNote, Field, Input, PageTitle, Select, Skeleton, Table } from '../ui'
+import StartClaim from './StartClaim'
 
 const MODES = ['CASH', 'UPI', 'CARD', 'NET_BANKING']
 type B = Schemas['BillView']
@@ -19,16 +20,20 @@ export default function BillDetail() {
     mutationFn: ({ path, method = 'POST', body }: { path: string; method?: string; body?: unknown }) => api<B>(`/bills/${id}${path}`, { method, body }),
     onSuccess: (b) => { qc.setQueryData(['bill', id], b); qc.invalidateQueries({ queryKey: ['bills'] }) },
   })
+  const packages = useQuery({ queryKey: ['packages'], queryFn: () => api<Schemas['PackageView'][]>('/packages') })
+  const [packageId, setPackageId] = useState('')
   const [tariffId, setTariffId] = useState('')
   const [qty, setQty] = useState(1)
   const [mode, setMode] = useState('CASH')
   const [amount, setAmount] = useState('')
   const [reference, setReference] = useState('')
+  const [refund, setRefund] = useState({ amount: '', mode: 'CASH', reference: '', reason: '' })
 
   if (bill.isLoading) return <Skeleton />
   if (!bill.data) return <ErrorNote error={bill.error} />
   const b = bill.data
   const draft = b.status === 'DRAFT'
+  const refundable = (b.paid ?? 0) - (b.refunded ?? 0)
 
   const collect = async () => {
     const paid = await act.mutateAsync({ path: '/payments', body: { amount: Number(amount || b.balance), mode, reference: reference || null } })
@@ -61,7 +66,7 @@ export default function BillDetail() {
           <dl className="mt-4 ml-auto grid max-w-xs grid-cols-2 gap-1 text-right">
             <dt>Subtotal</dt><dd>{inr(b.subtotal)}</dd><dt>Discount</dt><dd>−{inr(b.discountTotal)}</dd>
             <dt>GST</dt><dd>{inr(b.taxTotal)}</dd><dt className="font-semibold">Total</dt><dd className="font-semibold">{inr(b.total)}</dd>
-            <dt>Paid</dt><dd>{inr(b.paid)}</dd><dt className="font-semibold">Balance</dt><dd className="font-semibold">{inr(b.balance)}</dd>
+            <dt>Paid</dt><dd>{inr(b.paid)}</dd>{!!b.refunded && <><dt>Refunded</dt><dd>−{inr(b.refunded)}</dd></>}<dt className="font-semibold">Balance</dt><dd className="font-semibold">{inr(b.balance)}</dd>
           </dl>
           <ErrorNote error={act.error} />
         </Card>
@@ -76,12 +81,23 @@ export default function BillDetail() {
               <Input type="number" min={1} max={999} value={qty} onChange={(e) => setQty(Number(e.target.value))} aria-label="Quantity" />
               <Button type="submit" variant="secondary" disabled={!tariffId}>Add</Button>
             </form>
+            {!!packages.data?.length && (
+              <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); act.mutate({ path: '/package', body: { packageId } }) }}>
+                <Select className="max-w-72" aria-label="Package" value={packageId} onChange={(e) => setPackageId(e.target.value)}>
+                  <option value="">Choose package…</option>
+                  {packages.data.map((p) => <option key={p.id} value={p.id}>{p.name} · {inr(p.price)}</option>)}
+                </Select>
+                <Button type="submit" variant="secondary" disabled={!packageId}>Apply package</Button>
+              </form>
+            )}
             <Button className="mt-4" disabled={!b.items?.length || act.isPending}
                     onClick={() => confirm(`Finalise for ${inr(b.total)}? The bill gets an invoice number and can no longer be edited.`) && act.mutate({ path: '/finalize' })}>
               Finalise bill
             </Button>
           </Card>
         )}
+
+        {b.status === 'FINAL' && can('insurance.manage') && <StartClaim patientId={b.patient!.id!} />}
 
         {b.status === 'FINAL' && can('payment.collect') && (
           <Card title="Collect payment">
@@ -102,6 +118,36 @@ export default function BillDetail() {
                   <td className="font-mono">{p.receiptNumber}</td><td>{p.mode}{p.reference && ` · ${p.reference}`}</td><td>{inr(p.amount)}</td>
                   <td>{new Date(p.receivedAt!).toLocaleString('en-IN', { timeZone: HOSPITAL_TZ })}</td>
                   <td className="text-right"><Button variant="secondary" onClick={() => printReceipt(b, p.id)}>Reprint</Button></td>
+                </tr>
+              ))}
+            </Table>
+          </Card>
+        )}
+
+        {refundable > 0 && can('billing.refund') && (
+          <Card title="Refund">
+            <form className="grid gap-3 sm:grid-cols-4 sm:items-end" onSubmit={(e) => {
+              e.preventDefault()
+              if (!confirm(`Give back ${inr(Number(refund.amount))}? This cannot be undone.`)) return
+              act.mutateAsync({ path: '/refunds', body: { ...refund, amount: Number(refund.amount), reference: refund.reference || null } })
+                .then(() => setRefund({ amount: '', mode: 'CASH', reference: '', reason: '' })).catch(() => undefined)
+            }}>
+              <Field label="Refund amount ₹"><Input inputMode="decimal" placeholder={`up to ${refundable}`} value={refund.amount} onChange={(e) => setRefund({ ...refund, amount: e.target.value })} /></Field>
+              <Field label="Paid back by"><Select value={refund.mode} onChange={(e) => setRefund({ ...refund, mode: e.target.value })}>{MODES.map((m) => <option key={m}>{m}</option>)}</Select></Field>
+              {refund.mode !== 'CASH' && <Field label="Refund reference no."><Input value={refund.reference} onChange={(e) => setRefund({ ...refund, reference: e.target.value })} /></Field>}
+              <Field label="Reason for the refund"><Input value={refund.reason} onChange={(e) => setRefund({ ...refund, reason: e.target.value })} /></Field>
+              <Button type="submit" variant="danger" disabled={!refund.amount || !refund.reason.trim() || act.isPending}>Give refund</Button>
+            </form>
+          </Card>
+        )}
+
+        {!!b.refunds?.length && (
+          <Card title="Refunds">
+            <Table head={['Refund', 'Mode', 'Amount', 'Reason', 'By']}>
+              {b.refunds.map((r) => (
+                <tr key={r.id}>
+                  <td className="font-mono">{r.refundNumber}</td><td>{r.mode}{r.reference && ` · ${r.reference}`}</td><td>{inr(r.amount)}</td>
+                  <td>{r.reason}</td><td>{r.refundedBy}, {new Date(r.refundedAt!).toLocaleString('en-IN', { timeZone: HOSPITAL_TZ })}</td>
                 </tr>
               ))}
             </Table>

@@ -1,5 +1,6 @@
 package com.medicore.hms.inpatient;
 
+import com.medicore.hms.billing.BillingService;
 import com.medicore.hms.clinical.InpatientVisits;
 import com.medicore.hms.organization.BedDirectory;
 import com.medicore.hms.patient.PatientService;
@@ -11,6 +12,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.RoundingMode;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -43,11 +46,13 @@ class InpatientService {
     private final StaffDirectory staff;
     private final DocumentNumbers numbers;
     private final AuditSink audit;
+    private final BillingService billing;
     private final JdbcClient jdbc;
     private final ZoneId zone;
 
     InpatientService(AdmissionRepository admissions, DischargeSummaryRepository summaries, BedDirectory beds, InpatientVisits visits,
-                     PatientService patients, StaffDirectory staff, DocumentNumbers numbers, AuditSink audit, JdbcClient jdbc,
+                     PatientService patients, StaffDirectory staff, DocumentNumbers numbers, AuditSink audit, BillingService billing,
+                     JdbcClient jdbc,
                      @Value("${medicore.timezone}") String zone) {
         this.admissions = admissions;
         this.summaries = summaries;
@@ -57,6 +62,7 @@ class InpatientService {
         this.staff = staff;
         this.numbers = numbers;
         this.audit = audit;
+        this.billing = billing;
         this.jdbc = jdbc;
         this.zone = ZoneId.of(zone);
     }
@@ -279,7 +285,72 @@ class InpatientService {
         a.dischargedAt = s.signedAt;
         summaries.saveAndFlush(s);
         admissions.saveAndFlush(a);
+        raiseNightCharges(a);
         return view(a, true);
+    }
+
+    // ---- bed charges -------------------------------------------------------------------------------
+
+    @Transactional
+    BedChargeView billNights(UUID id) {
+        Admission a = open(id, "billing.create", "BED_CHARGE");
+        BedChargeView raised = raiseNightCharges(a);
+        if (raised.billId() == null && raised.unpricedNights() == 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "NOTHING_TO_BILL", "Every night that has ended is already billed");
+        }
+        return raised;
+    }
+
+    /**
+     * Puts the unbilled nights on one draft bill, each at the ward the patient was in when that day ended. The discharge
+     * day is not a night, except when the stay began and ended on the same day.
+     */
+    private BedChargeView raiseNightCharges(Admission a) {
+        // Serialises billing of one stay, so a night cannot land on two bills.
+        jdbc.sql("select id from inpatient.admission where id = ? for update").param(a.getId()).query(UUID.class).single();
+        jdbc.sql("select distinct bill_id from inpatient.bed_charge where admission_id = ?").param(a.getId()).query(UUID.class).list()
+                .stream().filter(billing::isCancelled)
+                .forEach(bill -> jdbc.sql("delete from inpatient.bed_charge where bill_id = ?").param(bill).update());
+        Set<LocalDate> billed = new HashSet<>(jdbc.sql("select night from inpatient.bed_charge where admission_id = ?")
+                .param(a.getId()).query((rs, i) -> rs.getObject("night", LocalDate.class)).list());
+
+        LocalDate first = a.admittedAt.atZone(zone).toLocalDate();
+        LocalDate end = (a.dischargedAt != null ? a.dischargedAt : Instant.now()).atZone(zone).toLocalDate();
+        if (a.dischargedAt != null && first.equals(end)) end = end.plusDays(1);
+
+        Map<BedDirectory.NightRate, List<LocalDate>> byWard = new LinkedHashMap<>();
+        int unpriced = 0;
+        for (LocalDate night = first; night.isBefore(end); night = night.plusDays(1)) {
+            if (billed.contains(night)) continue;
+            var rate = beds.nightRate(bedAtEndOf(a.getId(), night));
+            if (rate.dailyRate() == null) unpriced++;
+            else byWard.computeIfAbsent(rate, r -> new ArrayList<>()).add(night);
+        }
+        if (byWard.isEmpty()) return new BedChargeView(null, 0, BigDecimal.ZERO, unpriced);
+
+        List<BillingService.ExternalLine> lines = new ArrayList<>();
+        BigDecimal total = BigDecimal.ZERO;
+        int nights = 0;
+        for (var entry : byWard.entrySet()) {
+            var rate = entry.getKey();
+            int count = entry.getValue().size();
+            lines.add(new BillingService.ExternalLine("Bed charge: %s, from %s (%s)".formatted(rate.wardName(),
+                    entry.getValue().getFirst(), a.admissionNumber), count, rate.dailyRate(), rate.gstRate()));
+            BigDecimal amount = rate.dailyRate().multiply(BigDecimal.valueOf(count));
+            total = total.add(amount.add(amount.multiply(rate.gstRate()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)));
+            nights += count;
+        }
+        UUID bill = billing.createItemisedBill(a.patientId, a.facilityId, lines);
+        byWard.values().forEach(days -> days.forEach(night ->
+                jdbc.sql("insert into inpatient.bed_charge (admission_id, night, bill_id) values (?, ?, ?)")
+                        .params(a.getId(), night, bill).update()));
+        return new BedChargeView(bill, nights, total, unpriced);
+    }
+
+    private UUID bedAtEndOf(UUID admissionId, LocalDate day) {
+        return jdbc.sql("select bed_id from inpatient.bed_stay where admission_id = ? and from_at < ? order by from_at desc limit 1")
+                .params(admissionId, java.sql.Timestamp.from(day.plusDays(1).atStartOfDay(zone).toInstant()))
+                .query(UUID.class).single();
     }
 
     // ---- helpers -----------------------------------------------------------------------------------

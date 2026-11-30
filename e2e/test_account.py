@@ -33,6 +33,7 @@ def test_reset_forced_change_and_two_factor(sign_in):
     page.get_by_label("Username").fill(username)
     page.get_by_label("Full name").fill("E2E Account")
     page.get_by_label("Initial password").fill(first)
+    page.get_by_label("Facility").select_option("")  # all facilities
     page.get_by_label("Nurse").check()
     page.get_by_role("button", name="Create user").click()
     page.on("dialog", lambda dialog: dialog.accept())
@@ -67,3 +68,18 @@ def test_reset_forced_change_and_two_factor(sign_in):
     page.get_by_label("Code from your authenticator app").fill(totp(secret, 1))  # the set-up code cannot be reused
     page.get_by_role("button", name="Sign in").click()
     expect(page.get_by_role("button", name="Sign out")).to_be_visible()
+
+
+def test_new_user_is_limited_to_the_chosen_facility(sign_in):
+    page = sign_in("super_admin")
+    username = f"a-fac{int(time.time())}"
+    page.goto(f"{BASE_URL}/admin/users")
+    page.get_by_label("Username").fill(username)
+    page.get_by_label("Full name").fill("E2E Facility")
+    page.get_by_label("Initial password").fill("First-Password-1234")
+    page.get_by_label("Nurse").check()
+    page.get_by_role("button", name="Create user").click()
+    expect(page.get_by_text("Choose a facility")).to_be_visible()  # no silent default
+    page.get_by_label("Facility").select_option(label="Main Campus (DEMO)")
+    page.get_by_role("button", name="Create user").click()
+    expect(page.get_by_role("row").filter(has_text=username)).to_contain_text("Main Campus (DEMO)")

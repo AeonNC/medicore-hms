@@ -40,6 +40,17 @@ export default function Beds() {
     mutationFn: ({ wardId, code }: { wardId: string; code: string }) => api(`/org/wards/${wardId}/beds`, { method: 'POST', body: { code } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: key }),
   })
+  const setRate = useMutation({
+    mutationFn: ({ wardId, dailyRate, gstRate }: { wardId: string; dailyRate: number; gstRate: number }) =>
+      api(`/org/wards/${wardId}/rate`, { method: 'PUT', body: { dailyRate, gstRate } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+  })
+  const askRate = (wardId: string, name: string) => {
+    const dailyRate = prompt(`Charge for one night in ${name}, in ₹ (before GST)`)?.trim()
+    if (!dailyRate) return
+    const gstRate = prompt('GST % on it (0, 5, 12, 18 or 28)', '0')?.trim()
+    if (gstRate) setRate.mutate({ wardId, dailyRate: Number(dailyRate), gstRate: Number(gstRate) })
+  }
   const counts = (board.data ?? []).flatMap((w) => w.beds ?? []).reduce<Record<string, number>>((m, b) => ({ ...m, [b.status!]: (m[b.status!] ?? 0) + 1 }), {})
 
   return (
@@ -49,14 +60,20 @@ export default function Beds() {
         <div className="flex flex-wrap gap-2">
           {Object.entries(colours).map(([s, c]) => <span key={s} className={`rounded-lg px-3 py-1 text-sm ring-1 ${c}`}>{s.toLowerCase()}: {counts[s] ?? 0}</span>)}
         </div>
-        <ErrorNote error={board.error ?? setStatus.error ?? addBed.error} />
+        <ErrorNote error={board.error ?? setStatus.error ?? addBed.error ?? setRate.error} />
         {board.isLoading && <Skeleton />}
         {board.data?.map((w) => (
           <Card key={w.id} title={`${w.name} (${w.type})`}
-                actions={can('bed.manage') && <Button variant="secondary" onClick={() => {
-                  const code = prompt(`New bed code for ${w.name}, e.g. ${w.code}-${String((w.beds?.length ?? 0) + 1).padStart(2, '0')}`)
-                  if (code?.trim()) addBed.mutate({ wardId: w.id!, code: code.trim().toUpperCase() })
-                }}>Add bed</Button>}>
+                actions={<div className="flex flex-wrap gap-2">
+                  {can('tariff.manage') && <Button variant="secondary" onClick={() => askRate(w.id!, w.name!)}>Set daily rate</Button>}
+                  {can('bed.manage') && <Button variant="secondary" onClick={() => {
+                    const code = prompt(`New bed code for ${w.name}, e.g. ${w.code}-${String((w.beds?.length ?? 0) + 1).padStart(2, '0')}`)
+                    if (code?.trim()) addBed.mutate({ wardId: w.id!, code: code.trim().toUpperCase() })
+                  }}>Add bed</Button>}
+                </div>}>
+            <p className="mb-3 text-sm text-slate-600">
+              {w.dailyRate != null ? `₹${w.dailyRate.toLocaleString('en-IN')} a night${w.gstRate ? ` + ${w.gstRate}% GST` : ''}` : 'No daily rate: nights here are not billed'}
+            </p>
             <div className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3">
               {w.beds?.map((b) => (
                 <div key={b.id} className={`rounded-lg p-3 ring-1 ${colours[b.status!]}`}>

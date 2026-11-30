@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 /** What the admission workflow may do with beds. It alone sets and releases OCCUPIED. */
@@ -13,6 +14,15 @@ import java.util.UUID;
 public class BedDirectory {
 
     public record BedPlace(UUID bedId, String bedCode, String wardName, UUID facilityId) {}
+
+    /** What a night in the bed's ward costs; dailyRate is null while the ward is not priced. */
+    public record NightRate(UUID wardId, String wardName, BigDecimal dailyRate, BigDecimal gstRate) {}
+
+    @Transactional(readOnly = true)
+    public NightRate nightRate(UUID bedId) {
+        Ward ward = wards.findById(bed(bedId).wardId).orElseThrow(() -> ApiException.notFound("Ward"));
+        return new NightRate(ward.getId(), ward.name, ward.dailyRate, ward.gstRate);
+    }
 
     private final BedRepository beds;
     private final WardRepository wards;

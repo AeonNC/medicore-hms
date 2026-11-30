@@ -6,6 +6,7 @@ import { useAuth } from '../auth'
 import PatientBanner from '../PatientBanner'
 import { dateTime, printSlip, todayISO, useFreeBeds } from '../shared'
 import { Badge, Button, Card, ErrorNote, Field, Input, Select, Skeleton, Table } from '../ui'
+import StartClaim from './StartClaim'
 
 type A = Schemas['AdmissionView']
 
@@ -38,6 +39,8 @@ export default function Admission() {
           <Link className="font-medium text-brand-700 hover:underline" to={`/encounters/${a.encounterId}`}>Vitals, rounds notes &amp; prescriptions</Link>
         )}
       </div>
+      {can('billing.create') && <NightCharges admissionId={a.id!} />}
+      {can('insurance.manage') && a.patient?.id && <StartClaim patientId={a.patient.id} />}
       <div className="space-y-6">
         {can('encounter.read') && <Mar admission={a} canWrite={admitted && can('mar.write')} />}
         <div className="grid gap-6 lg:grid-cols-2">
@@ -46,6 +49,26 @@ export default function Admission() {
         </div>
       </div>
     </>
+  )
+}
+
+/** Discharge bills the bed by itself; this raises an interim bill for the nights that have already ended. */
+function NightCharges({ admissionId }: { admissionId: string }) {
+  const bill = useMutation({
+    mutationFn: () => api<Schemas['BedChargeView']>(`/inpatient/admissions/${admissionId}/charges`, { method: 'POST' }),
+  })
+  const r = bill.data
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-3">
+      <Button variant="secondary" disabled={bill.isPending} onClick={() => bill.mutate()}>Bill bed nights so far</Button>
+      {r && (
+        <span role="status">
+          {r.billId ? <><Link className="text-brand-700 underline" to={`/bills/${r.billId}`}>Draft bill</Link> for {r.nights} night(s).</> : 'Nothing billed.'}
+          {!!r.unpricedNights && ` ${r.unpricedNights} night(s) are in a ward with no daily rate.`}
+        </span>
+      )}
+      <ErrorNote error={bill.error} />
+    </div>
   )
 }
 
