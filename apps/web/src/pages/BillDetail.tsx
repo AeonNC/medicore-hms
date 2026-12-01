@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useParams } from 'react-router'
@@ -74,20 +75,20 @@ export default function BillDetail() {
         {draft && can('billing.create') && (
           <Card title="Add item">
             <form className="grid gap-3 sm:grid-cols-[1fr_6rem_auto]" onSubmit={(e) => { e.preventDefault(); act.mutate({ path: '/items', body: { tariffId, quantity: qty } }) }}>
-              <Select value={tariffId} onChange={(e) => setTariffId(e.target.value)} aria-label="Service">
+              <Select required value={tariffId} onChange={(e) => setTariffId(e.target.value)} aria-label="Service">
                 <option value="">Choose service…</option>
                 {tariffs.data?.map((t) => <option key={t.id} value={t.id}>{t.name} · {inr(t.price)}{t.gstRate ? ` + ${t.gstRate}% GST` : ''}</option>)}
               </Select>
               <Input type="number" min={1} max={999} value={qty} onChange={(e) => setQty(Number(e.target.value))} aria-label="Quantity" />
-              <Button type="submit" variant="secondary" disabled={!tariffId}>Add</Button>
+              <Button type="submit" variant="secondary">Add</Button>
             </form>
             {!!packages.data?.length && (
               <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); act.mutate({ path: '/package', body: { packageId } }) }}>
-                <Select className="max-w-72" aria-label="Package" value={packageId} onChange={(e) => setPackageId(e.target.value)}>
+                <Select required className="max-w-72" aria-label="Package" value={packageId} onChange={(e) => setPackageId(e.target.value)}>
                   <option value="">Choose package…</option>
                   {packages.data.map((p) => <option key={p.id} value={p.id}>{p.name} · {inr(p.price)}</option>)}
                 </Select>
-                <Button type="submit" variant="secondary" disabled={!packageId}>Apply package</Button>
+                <Button type="submit" variant="secondary">Apply package</Button>
               </form>
             )}
             <Button className="mt-4" disabled={!b.items?.length || act.isPending}
@@ -102,7 +103,7 @@ export default function BillDetail() {
         {b.status === 'FINAL' && can('payment.collect') && (
           <Card title="Collect payment">
             <form className="grid gap-3 sm:grid-cols-4 sm:items-end" onSubmit={(e) => { e.preventDefault(); collect() }}>
-              <Field label="Mode"><Select value={mode} onChange={(e) => setMode(e.target.value)}>{MODES.map((m) => <option key={m}>{m}</option>)}</Select></Field>
+              <Field label="Mode"><Select value={mode} onChange={(e) => setMode(e.target.value)}>{MODES.map((m) => <option key={m} value={m}>{words(m)}</option>)}</Select></Field>
               <Field label="Amount ₹"><Input inputMode="decimal" placeholder={String(b.balance)} value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
               {mode !== 'CASH' && <Field label="Reference no."><Input value={reference} onChange={(e) => setReference(e.target.value)} /></Field>}
               <Button type="submit" disabled={act.isPending || (mode !== 'CASH' && !reference.trim())}>Collect &amp; print receipt</Button>
@@ -132,11 +133,11 @@ export default function BillDetail() {
               act.mutateAsync({ path: '/refunds', body: { ...refund, amount: Number(refund.amount), reference: refund.reference || null } })
                 .then(() => setRefund({ amount: '', mode: 'CASH', reference: '', reason: '' })).catch(() => undefined)
             }}>
-              <Field label="Refund amount ₹"><Input inputMode="decimal" placeholder={`up to ${refundable}`} value={refund.amount} onChange={(e) => setRefund({ ...refund, amount: e.target.value })} /></Field>
-              <Field label="Paid back by"><Select value={refund.mode} onChange={(e) => setRefund({ ...refund, mode: e.target.value })}>{MODES.map((m) => <option key={m}>{m}</option>)}</Select></Field>
+              <Field label="Refund amount ₹"><Input required inputMode="decimal" placeholder={`up to ${refundable}`} value={refund.amount} onChange={(e) => setRefund({ ...refund, amount: e.target.value })} /></Field>
+              <Field label="Paid back by"><Select value={refund.mode} onChange={(e) => setRefund({ ...refund, mode: e.target.value })}>{MODES.map((m) => <option key={m} value={m}>{words(m)}</option>)}</Select></Field>
               {refund.mode !== 'CASH' && <Field label="Refund reference no."><Input value={refund.reference} onChange={(e) => setRefund({ ...refund, reference: e.target.value })} /></Field>}
-              <Field label="Reason for the refund"><Input value={refund.reason} onChange={(e) => setRefund({ ...refund, reason: e.target.value })} /></Field>
-              <Button type="submit" variant="danger" disabled={!refund.amount || !refund.reason.trim() || act.isPending}>Give refund</Button>
+              <Field label="Reason for the refund"><Input required pattern=".*\S.*" value={refund.reason} onChange={(e) => setRefund({ ...refund, reason: e.target.value })} /></Field>
+              <Button type="submit" variant="danger" disabled={act.isPending}>Give refund</Button>
             </form>
           </Card>
         )}

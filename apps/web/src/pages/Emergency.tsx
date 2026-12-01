@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -144,7 +145,7 @@ function Arrival({ facilityId }: { facilityId?: string }) {
       )}
       {!unknown && patient && <p className="mb-3">{patient.name} · <span className="font-mono">{patient.mrn}</span> <Button variant="secondary" onClick={() => setPatient(undefined)}>Change</Button></p>}
       <form className="grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); arrive.mutate() }}>
-        {unknown && <Field label="Sex"><Select {...f('sex')}>{['UNKNOWN', 'MALE', 'FEMALE', 'OTHER'].map((s) => <option key={s}>{s}</option>)}</Select></Field>}
+        {unknown && <Field label="Sex"><Select {...f('sex')}>{['UNKNOWN', 'MALE', 'FEMALE', 'OTHER'].map((s) => <option key={s} value={s}>{words(s)}</option>)}</Select></Field>}
         {unknown && <Field label="Estimated age"><Input inputMode="numeric" maxLength={3} {...f('ageYears')} /></Field>}
         {unknown && <Field label="Description (clothing, marks)"><Input {...f('description')} /></Field>}
         <Field label="Complaint"><Input {...f('complaint')} /></Field>
@@ -152,7 +153,7 @@ function Arrival({ facilityId }: { facilityId?: string }) {
           <option value="">Choose doctor…</option>
           {doctors.data?.filter((d) => d.facilityId === facilityId && d.active).map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
         </Select></Field>
-        <Field label="Arrived by"><Select {...f('arrivalMode')}>{['WALK_IN', 'AMBULANCE', 'POLICE', 'REFERRAL', 'OTHER'].map((m) => <option key={m}>{m}</option>)}</Select></Field>
+        <Field label="Arrived by"><Select {...f('arrivalMode')}>{['WALK_IN', 'AMBULANCE', 'POLICE', 'REFERRAL', 'OTHER'].map((m) => <option key={m} value={m}>{words(m)}</option>)}</Select></Field>
         <div className="sm:col-span-3"><ErrorNote error={arrive.error} /></div>
         <Button type="submit" disabled={!ready || arrive.isPending}>Register arrival</Button>
       </form>

@@ -93,10 +93,10 @@ function Types({ types }: { types: Schemas['LeaveTypeView'][] }) {
   return (
     <Card title="Leave types">
       <form className="mb-4 grid items-end gap-3 sm:grid-cols-4" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
-        <Field label="Type name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label="Type name"><Input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Days a year (blank: no limit)"><Input type="number" min={0.5} step={0.5} value={yearly} onChange={(e) => setYearly(e.target.value)} /></Field>
         <label className="flex h-11 items-center gap-2"><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} /> Paid</label>
-        <Button type="submit" disabled={!name || add.isPending}>Add leave type</Button>
+        <Button type="submit" disabled={add.isPending}>Add leave type</Button>
       </form>
       <ErrorNote error={add.error ?? toggle.error} />
       <Table head={['Name', 'Pay', 'Days a year', '']} empty={types.length === 0}>

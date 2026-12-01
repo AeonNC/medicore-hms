@@ -62,5 +62,5 @@ def test_one_opd_visit_from_walk_in_to_receipt(sign_in):
     page.get_by_role("row", name=re.compile(name)).first.get_by_role("link").click()
     page.get_by_role("button", name="Finalise bill").click()
     page.get_by_role("button", name="Collect & print receipt").click()
-    expect(page.get_by_text("PAID", exact=True)).to_be_visible()
+    expect(page.get_by_text("Paid", exact=True)).to_be_visible()
     expect(page.get_by_text(re.compile(r"RCP/\d{4}-\d{2}/\d{6}"))).to_be_visible()

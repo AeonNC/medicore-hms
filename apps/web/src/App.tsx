@@ -1,27 +1,30 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { Navigate, NavLink, Outlet, Route, Routes } from 'react-router'
 import { useAuth } from './auth'
-import Account from './pages/Account'
-import Admission from './pages/Admission'
-import BillDetail from './pages/BillDetail'
-import BloodRequest from './pages/BloodRequest'
-import Dispense from './pages/Dispense'
-import Encounter from './pages/Encounter'
-import Home from './pages/Home'
-import ImagingOrder from './pages/ImagingOrder'
-import LabOrder from './pages/LabOrder'
-import Login from './pages/Login'
-import MyWork from './pages/MyWork'
-import PatientDetail from './pages/PatientDetail'
-import PayRun from './pages/PayRun'
-import Surgery from './pages/Surgery'
 import { Button, Skeleton } from './ui'
 import { NAV } from './nav'
+import { LoadState, NotFound, useTitle } from './shell'
+import { words } from './words'
+
+const Account = lazy(() => import('./pages/Account'))
+const Admission = lazy(() => import('./pages/Admission'))
+const BillDetail = lazy(() => import('./pages/BillDetail'))
+const BloodRequest = lazy(() => import('./pages/BloodRequest'))
+const Dispense = lazy(() => import('./pages/Dispense'))
+const Encounter = lazy(() => import('./pages/Encounter'))
+const Home = lazy(() => import('./pages/Home'))
+const ImagingOrder = lazy(() => import('./pages/ImagingOrder'))
+const LabOrder = lazy(() => import('./pages/LabOrder'))
+const Login = lazy(() => import('./pages/Login'))
+const MyWork = lazy(() => import('./pages/MyWork'))
+const PatientDetail = lazy(() => import('./pages/PatientDetail'))
+const PayRun = lazy(() => import('./pages/PayRun'))
+const Surgery = lazy(() => import('./pages/Surgery'))
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
+      <Route path="/login" element={<Suspense fallback={<Skeleton />}><Login /></Suspense>} />
       <Route element={<Shell />}>
         <Route index element={<Home />} />
         <Route path="/account" element={<Account />} />
@@ -39,7 +42,7 @@ export default function App() {
         <Route path="/blood-bank/:id" element={<Guard permission="bb.read"><BloodRequest /></Guard>} />
         <Route path="/bills/:id" element={<Guard permission="billing.read"><BillDetail /></Guard>} />
         <Route path="/pharmacy/:id" element={<Guard permission="pharmacy.dispense"><Dispense /></Guard>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   )
@@ -52,6 +55,7 @@ function Guard({ permission, children }: { permission: string; children: React.R
 function Shell() {
   const { me, loading, can, logout } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
+  useTitle()
   if (loading) return <div className="p-8"><Skeleton /></div>
   if (!me) return <Navigate to="/login" replace />
   // The server gives no permissions until this is done, so nothing else is offered.
@@ -59,7 +63,7 @@ function Shell() {
     return (
       <main className="mx-auto max-w-xl p-4 sm:p-6">
         <div className="mb-6 flex justify-end"><Button variant="secondary" onClick={logout}>Sign out</Button></div>
-        <Account />
+        <Suspense fallback={<Skeleton />}><Account /></Suspense>
       </main>
     )
   }
@@ -88,13 +92,16 @@ function Shell() {
         <header className="flex flex-wrap items-center justify-end gap-4 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
           <div className="text-right text-sm">
             <div className="font-medium">{me.name}</div>
-            <div className="text-slate-500">{me.roles?.join(', ')}</div>
+            <div className="text-slate-500">{me.roles?.map(words).join(', ')}</div>
           </div>
           <NavLink to="/my-work" className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline">My work</NavLink>
           <NavLink to="/account" className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline">My account</NavLink>
           <Button variant="secondary" onClick={logout}>Sign out</Button>
         </header>
-        <main className="mx-auto max-w-6xl p-4 sm:p-6"><Outlet /></main>
+        <main className="mx-auto max-w-6xl p-4 sm:p-6">
+          <LoadState />
+          <Suspense fallback={<Skeleton />}><Outlet /></Suspense>
+        </main>
       </div>
     </div>
   )

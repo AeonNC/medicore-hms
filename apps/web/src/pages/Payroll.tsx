@@ -40,8 +40,8 @@ function Runs({ facilityId }: { facilityId?: string }) {
   return (
     <Card title="Pay runs">
       <form className="mb-4 flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); create.mutate() }}>
-        <Field label="Month"><Input type="month" value={month} max={todayISO().slice(0, 7)} onChange={(e) => setMonth(e.target.value)} /></Field>
-        <Button type="submit" disabled={!month || create.isPending}>Start pay run</Button>
+        <Field label="Month"><Input required type="month" value={month} max={todayISO().slice(0, 7)} onChange={(e) => setMonth(e.target.value)} /></Field>
+        <Button type="submit" disabled={create.isPending}>Start pay run</Button>
       </form>
       <ErrorNote error={create.error ?? runs.error} />
       <Table head={['Month', 'Status', 'People', 'Net pay']} empty={runs.data?.length === 0}>
@@ -97,19 +97,19 @@ function Salaries({ facilityId, components }: { facilityId?: string; components:
     <Card title="Salaries">
       <form className="mb-4 grid items-end gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
         <Field label="Staff member">
-          <Select value={staffId} onChange={(e) => choose(e.target.value)}>
+          <Select required value={staffId} onChange={(e) => choose(e.target.value)}>
             <option value="">Choose</option>
             {people.map((s) => <option key={s.id} value={s.id}>{s.fullName} ({s.employeeCode})</option>)}
           </Select>
         </Field>
-        <Field label="From month"><Input type="month" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label="Basic pay a month"><Input type="number" min={0.01} step={0.01} value={basic} onChange={(e) => setBasic(e.target.value)} /></Field>
+        <Field label="From month"><Input required type="month" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label="Basic pay a month"><Input required type="number" min={0.01} step={0.01} value={basic} onChange={(e) => setBasic(e.target.value)} /></Field>
         {usable.map((c) => (
           <Field key={c.id} label={`${c.name} (${c.kind === 'EARNING' ? 'earning' : 'deduction'}, ${c.calc === 'PERCENT' ? '% of basic' : 'amount'})`}>
             <Input type="number" min={0.01} step={0.01} value={values[c.id!] ?? ''} onChange={(e) => setValues({ ...values, [c.id!]: e.target.value })} />
           </Field>
         ))}
-        <Button type="submit" disabled={!staffId || !basic || !from || save.isPending}>Save salary</Button>
+        <Button type="submit" disabled={save.isPending}>Save salary</Button>
         {save.isSuccess && <p role="status" className="self-center text-green-800">Saved.</p>}
         <div className="sm:col-span-3"><ErrorNote error={save.error ?? salaries.error} /></div>
       </form>
@@ -145,14 +145,14 @@ function Components({ components }: { components: Schemas['PayComponentView'][] 
     <Card title="Pay components">
       <p className="mb-3 text-sm text-slate-500">Basic pay is built in. PF, ESI, professional tax and income tax are not calculated.</p>
       <form className="mb-4 grid items-end gap-3 sm:grid-cols-4" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
-        <Field label="Component name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label="Component name"><Input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Adds or takes away">
           <Select value={kind} onChange={(e) => setKind(e.target.value)}><option value="EARNING">Earning</option><option value="DEDUCTION">Deduction</option></Select>
         </Field>
         <Field label="Worked out as">
           <Select value={calc} onChange={(e) => setCalc(e.target.value)}><option value="FIXED">Fixed amount</option><option value="PERCENT">Percentage of basic</option></Select>
         </Field>
-        <Button type="submit" disabled={!name || add.isPending}>Add component</Button>
+        <Button type="submit" disabled={add.isPending}>Add component</Button>
       </form>
       <ErrorNote error={add.error ?? toggle.error} />
       <Table head={['Name', 'Type', 'Worked out as', '']} empty={components.length === 0}>

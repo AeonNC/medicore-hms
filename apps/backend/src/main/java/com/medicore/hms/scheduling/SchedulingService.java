@@ -181,6 +181,7 @@ public class SchedulingService {
         a.cancelReason = reason.trim();
         tokens.findByAppointmentId(id).filter(t -> t.status == QueueToken.Status.WAITING).ifPresent(t -> t.moveTo(QueueToken.Status.SKIPPED));
         events.publishEvent(new AppointmentEvents.Cancelled(id));
+        events.publishEvent(new QueueStream.QueueChanged(a.doctorId));
         return views(List.of(a)).getFirst();
     }
 
@@ -226,6 +227,7 @@ public class SchedulingService {
             case SERVED -> a.moveTo(Appointment.Status.COMPLETED);
             case WAITING, SKIPPED -> { if (a.status == Appointment.Status.IN_CONSULTATION) a.moveTo(Appointment.Status.CHECKED_IN); }
         }
+        events.publishEvent(new QueueStream.QueueChanged(a.doctorId));
         return TokenView.of(t, patients.summaries(List.of(a.patientId)).get(a.patientId));
     }
 
@@ -238,6 +240,7 @@ public class SchedulingService {
         if (t != null && t.status == QueueToken.Status.CALLED) t.moveTo(QueueToken.Status.SERVED);
         if (a.status == Appointment.Status.CHECKED_IN) a.moveTo(Appointment.Status.IN_CONSULTATION);
         if (a.status == Appointment.Status.IN_CONSULTATION) a.moveTo(Appointment.Status.COMPLETED);
+        events.publishEvent(new QueueStream.QueueChanged(a.doctorId));
     }
 
     // ---- helpers -----------------------------------------------------------------------------------
@@ -255,6 +258,7 @@ public class SchedulingService {
         t.tokenDate = today;
         t.tokenNumber = number;
         tokens.save(t);
+        events.publishEvent(new QueueStream.QueueChanged(a.doctorId));
     }
 
     private List<AppointmentView> views(List<Appointment> list) {

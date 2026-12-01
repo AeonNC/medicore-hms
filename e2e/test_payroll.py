@@ -23,9 +23,17 @@ def test_pay_run_to_payslip(sign_in):
     # Earlier runs of this test have finalised later months, which refuses a salary from 2000: that salary then stays.
     expect(page.get_by_text("Saved.").or_(page.get_by_text("finalised; start from a later month"))).to_be_visible()
 
-    page.get_by_label("Month", exact=True).fill(month)
-    page.get_by_role("button", name="Start pay run").click()
-    expect(page.get_by_role("heading", name=re.compile("^Pay run"))).to_be_visible()
+    started = page.get_by_role("heading", name=re.compile("^Pay run,"))
+    taken = page.get_by_text("There is already a pay run for this month")
+    for _ in range(10):
+        page.get_by_label("Month", exact=True).fill(month)
+        page.get_by_role("button", name="Start pay run").click()
+        expect(started.or_(taken)).to_be_visible()
+        if started.count():
+            break
+        month = f"{random.randint(2001, 2025)}-{random.randint(1, 12):02d}"
+        page.reload()
+    expect(started).to_be_visible()
     expect(page.get_by_role("heading", name="Dr Demo Sharma (DEMO-D01)")).to_be_visible()
     page.get_by_role("button", name="Finalise and lock").click()
     expect(page.get_by_text(re.compile(r"PAY/\d{4}-\d{2}/\d{6}")).first).to_be_visible()

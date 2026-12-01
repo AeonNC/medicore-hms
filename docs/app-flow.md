@@ -141,7 +141,7 @@ flowchart LR
 On the first visit a cookie banner appears; optional scripts load only after consent. A request from the form is a lead
 that reception confirms by phone; it never creates or reads a patient record by itself.
 
-## 8. Behaviour on every screen (Planned standard)
+## 8. Behaviour on every screen (standard; partly built, see plans/stage-13-screen-quality.md)
 
 | State | Behaviour |
 |---|---|
@@ -150,4 +150,5 @@ that reception confirms by phone; it never creates or reads a patient record by 
 | Field error | Message beside the field, focus moves to the first error, typed values kept |
 | Server error | Plain message with the request ID; retry where safe |
 | No permission | Screen hidden; direct address returns home |
+| Unknown address | "Page not found" |
 | Edited by someone else | Says so and offers to reload (`VERSION_CONFLICT`) |

@@ -39,6 +39,7 @@ reflects the code as it is then.
 - [x] Step 10a: shifts, roster, leave, attendance, staff self-service ([plan](plans/stage-10a-rosters-leave-attendance.md))
 - [x] Step 10b: salaries, pay runs and payslips (step 10 complete; [plan](plans/stage-10b-payroll.md))
 - [x] Step 11: ambulance, diet, housekeeping; step 12: birth and death records ([plan](plans/stage-11-12-support-and-records.md))
+- [x] Step 13: screen quality and queue push ([plan](plans/stage-13-screen-quality.md))
 - [x] Design basics from step 13: text sizes, colours, tables and menu on phones and tablets
 
 ## To do, in order
@@ -57,7 +58,7 @@ reflects the code as it is then.
 | [x] 10 | Rosters, shifts and leave, then payroll (`workforce`, `payroll`) | 6–9 | Locked pay run with payslips |
 | [x] 11 | Ambulance, diet, housekeeping | 3–5 | Discharge to free bed through housekeeping |
 | [x] 12 | Birth and death records (`records`) | 1–2 | Numbered, printable record |
-| [ ] 13 | Staff app quality: design rules, 404, titles, loading and error states, phone and tablet layouts, lazy-loaded routes | 7–13 | Screen checklist passes |
+| [x] 13 | Staff app quality: design rules, 404, titles, loading and error states, phone and tablet layouts, lazy-loaded routes | 7–13 | Screen checklist passes |
 | [ ] 14 | Public website with all web items (`apps/site`) | 7–10 | Website checklist passes |
 | [ ] 15 | Phase 7: offline sync | 6–10 | Conflict rules pass with the network cut |
 | [ ] 16 | Phase 8: integrations and patient portal | 6–12 | Mock adapters pass; portal journey works |

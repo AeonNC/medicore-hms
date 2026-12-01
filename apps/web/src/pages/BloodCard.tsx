@@ -38,8 +38,8 @@ export default function BloodCard({ encounterId, canRequest }: { encounterId: st
             <Field label="Component"><Select value={component} onChange={(e) => setComponent(e.target.value)}>{Object.entries(bloodWords).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</Select></Field>
             <Field label="Number of units"><Input inputMode="numeric" value={units} onChange={(e) => setUnits(e.target.value)} /></Field>
             <Field label="How soon"><Select value={urgency} onChange={(e) => setUrgency(e.target.value)}><option value="ROUTINE">Routine</option><option value="URGENT">Urgent</option></Select></Field>
-            <Field label="Why blood is needed"><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
-            <Button type="submit" variant="secondary" disabled={!reason.trim() || !Number(units) || send.isPending}>Send request</Button>
+            <Field label="Why blood is needed"><Input required pattern=".*\S.*" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+            <Button type="submit" variant="secondary" disabled={!Number(units) || send.isPending}>Send request</Button>
           </form>
         </details>
       )}

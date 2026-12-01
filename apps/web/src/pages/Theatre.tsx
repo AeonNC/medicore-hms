@@ -53,9 +53,9 @@ export default function Theatre() {
           {theatres.data?.length === 0 && <p className="mb-3 text-slate-500">No theatre yet</p>}
           {can('ot.manage') && (
             <form className="grid gap-3 sm:grid-cols-[10rem_1fr_auto] sm:items-end" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
-              <Field label="Theatre code"><Input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></Field>
-              <Field label="Theatre name"><Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
-              <Button type="submit" variant="secondary" disabled={!form.code || !form.name.trim()}>Add theatre</Button>
+              <Field label="Theatre code"><Input required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></Field>
+              <Field label="Theatre name"><Input required pattern=".*\S.*" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+              <Button type="submit" variant="secondary">Add theatre</Button>
               <div className="sm:col-span-3"><ErrorNote error={add.error} /></div>
             </form>
           )}

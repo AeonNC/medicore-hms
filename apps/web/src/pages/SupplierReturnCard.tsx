@@ -28,20 +28,20 @@ export default function SupplierReturnCard({ storeId }: { storeId: string }) {
   return (
     <Card title="Return to supplier">
       <form className="grid gap-3 sm:grid-cols-4" onSubmit={(e) => { e.preventDefault(); send.mutate() }}>
-        <Field label="Return to"><Select {...f('supplierId')}>
+        <Field label="Return to"><Select required {...f('supplierId')}>
           <option value="">Choose supplier…</option>
           {suppliers.data?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </Select></Field>
-        <Field label="Batch to return"><Select {...f('batchId')}>
+        <Field label="Batch to return"><Select required {...f('batchId')}>
           <option value="">Choose batch…</option>
           {batches.map((b) => <option key={b.batchId} value={b.batchId}>{b.label}</option>)}
         </Select></Field>
-        <Field label="Return quantity"><Input inputMode="numeric" {...f('quantity')} /></Field>
-        <Field label="Why it goes back"><Input {...f('reason')} /></Field>
+        <Field label="Return quantity"><Input required inputMode="numeric" {...f('quantity')} /></Field>
+        <Field label="Why it goes back"><Input required pattern=".*\S.*" {...f('reason')} /></Field>
         {controlled && <Field label="Witness username"><Input autoComplete="off" {...f('witnessName')} /></Field>}
         {controlled && <Field label="Witness password"><Input type="password" autoComplete="off" {...f('witnessPassword')} /></Field>}
         <div className="sm:col-span-4"><ErrorNote error={send.error} /></div>
-        <Button type="submit" variant="secondary" disabled={!form.supplierId || !form.batchId || !form.quantity || !form.reason.trim() || send.isPending}>Record return</Button>
+        <Button type="submit" variant="secondary" disabled={send.isPending}>Record return</Button>
       </form>
       {!!returns.data?.length && (
         <div className="mt-4">

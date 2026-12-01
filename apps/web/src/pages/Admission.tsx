@@ -128,9 +128,9 @@ function Mar({ admission, canWrite }: { admission: A; canWrite: boolean }) {
       {pending && (
         <form className="mb-4 flex flex-wrap items-end gap-2 rounded-lg bg-amber-50 p-3 ring-1 ring-amber-200" onSubmit={(e) => { e.preventDefault(); sign() }}>
           <p className="w-full font-medium text-amber-900">{pending.name} is a controlled drug: a second person signs with their own password.</p>
-          <Field label="Witness username"><Input autoComplete="off" value={witness.username} onChange={(e) => setWitness({ ...witness, username: e.target.value })} /></Field>
-          <Field label="Witness password"><Input type="password" autoComplete="off" value={witness.password} onChange={(e) => setWitness({ ...witness, password: e.target.value })} /></Field>
-          <Button type="submit" disabled={!witness.username || !witness.password || write.isPending}>Record with witness</Button>
+          <Field label="Witness username"><Input required autoComplete="off" value={witness.username} onChange={(e) => setWitness({ ...witness, username: e.target.value })} /></Field>
+          <Field label="Witness password"><Input required type="password" autoComplete="off" value={witness.password} onChange={(e) => setWitness({ ...witness, password: e.target.value })} /></Field>
+          <Button type="submit" disabled={write.isPending}>Record with witness</Button>
           <Button type="button" variant="secondary" onClick={() => setPending(undefined)}>Cancel</Button>
         </form>
       )}
@@ -203,14 +203,14 @@ function Beds({ admission, canMove }: { admission: A; canMove: boolean }) {
       {canMove && (
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); move.mutate() }}>
           <Field label="Move to bed">
-            <Select value={form.bedId} onChange={(e) => setForm({ ...form, bedId: e.target.value })}>
+            <Select required value={form.bedId} onChange={(e) => setForm({ ...form, bedId: e.target.value })}>
               <option value="">Choose…</option>
               {beds.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
             </Select>
           </Field>
-          <Field label="Reason for move"><Input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></Field>
+          <Field label="Reason for move"><Input required pattern=".*\S.*" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></Field>
           <ErrorNote error={move.error} />
-          <Button type="submit" variant="secondary" disabled={!form.bedId || !form.reason.trim() || move.isPending}>Transfer</Button>
+          <Button type="submit" variant="secondary" disabled={move.isPending}>Transfer</Button>
         </form>
       )}
     </Card>

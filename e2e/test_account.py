@@ -82,4 +82,12 @@ def test_new_user_is_limited_to_the_chosen_facility(sign_in):
     expect(page.get_by_text("Choose a facility")).to_be_visible()  # no silent default
     page.get_by_label("Facility").select_option(label="Main Campus (DEMO)")
     page.get_by_role("button", name="Create user").click()
-    expect(page.get_by_role("row").filter(has_text=username)).to_contain_text("Main Campus (DEMO)")
+    # Accounts are listed 50 at a time by username, and test runs add up.
+    expect(page.get_by_label("Username")).to_have_value("")
+    row = page.get_by_role("row").filter(has_text=username)
+    following = page.get_by_role("button", name="Next page")
+    page.get_by_role("cell", name="demo.doctor").or_(following).first.wait_for()
+    while not row.count() and following.count() and following.is_enabled():
+        following.click()
+        page.wait_for_load_state("networkidle")
+    expect(row).to_contain_text("Main Campus (DEMO)")

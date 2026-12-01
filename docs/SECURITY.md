@@ -150,3 +150,7 @@ have no retention rule yet.
 table owner could still drop them). Linking or opening a restricted patient's record needs break-glass, and lists withhold
 its details. Limits: an unlinked record is visible to anyone with records rights at the facility; a wrong "deceased"
 discharge or emergency outcome blocks booking and cannot be undone in the app.
+
+**Screens**: browser titles come from the address, so patient names do not enter browser history; the staff app is marked
+`noindex`. The queue stream carries no patient data; permissions are checked when it opens, at most five minutes apart.
+It is held in memory, so with more than one application instance the one-minute poll is what keeps screens right.

@@ -21,7 +21,9 @@ const schema = z.object({
 export default function Users() {
   const { can, me } = useAuth()
   const qc = useQueryClient()
-  const users = useQuery({ queryKey: ['users'], queryFn: () => api<Schemas['UserView'][]>('/admin/users') })
+  // The server sends 50 accounts at a time, by username.
+  const [page, setPage] = useState(0)
+  const users = useQuery({ queryKey: ['users', page], queryFn: () => api<Schemas['UserView'][]>(`/admin/users?page=${page}`) })
   const canCreate = can('user.manage') && can('role.assign')
   const roles = useQuery({ queryKey: ['roles'], enabled: canCreate, queryFn: () => api<Schemas['RoleView'][]>('/admin/roles') })
 
@@ -111,6 +113,13 @@ export default function Users() {
                 </tr>
               ))}
             </Table>
+          )}
+          {(page > 0 || users.data?.length === 50) && (
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Button variant="secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous page</Button>
+              <Button variant="secondary" disabled={users.data?.length !== 50} onClick={() => setPage(page + 1)}>Next page</Button>
+              <span className="text-sm text-slate-500">Page {page + 1}</span>
+            </div>
           )}
         </Card>
       </div>

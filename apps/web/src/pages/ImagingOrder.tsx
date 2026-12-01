@@ -69,8 +69,8 @@ export default function ImagingOrder() {
             )}
             {booking && (
               <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); act.mutate({ path: 'schedule', body: { scheduledAt: new Date(when).toISOString() } }) }}>
-                <Field label="Date and time"><Input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></Field>
-                <Button type="submit" variant="secondary" disabled={!when}>{o.status === 'SCHEDULED' ? 'Rebook' : 'Book'}</Button>
+                <Field label="Date and time"><Input required type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} /></Field>
+                <Button type="submit" variant="secondary">{o.status === 'SCHEDULED' ? 'Rebook' : 'Book'}</Button>
                 {o.status === 'SCHEDULED' && <Button type="button" onClick={() => act.mutate({ path: 'perform' })}>Mark performed</Button>}
               </form>
             )}

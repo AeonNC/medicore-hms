@@ -95,15 +95,15 @@ function Changes({ slip, totals, act }: { slip: Schemas['PayslipView']; totals: 
           act({ path: `/payroll/payslips/${slip.id}/adjustments`, body: { ...adjustment, amount: Number(adjustment.amount) } })
           setAdjustment({ name: '', kind: 'EARNING', amount: '', reason: '' })
         }}>
-          <Field label="Adjustment name"><Input value={adjustment.name} onChange={(e) => setAdjustment({ ...adjustment, name: e.target.value })} /></Field>
+          <Field label="Adjustment name"><Input required value={adjustment.name} onChange={(e) => setAdjustment({ ...adjustment, name: e.target.value })} /></Field>
           <Field label="Type">
             <Select value={adjustment.kind} onChange={(e) => setAdjustment({ ...adjustment, kind: e.target.value })}>
               <option value="EARNING">Earning</option><option value="DEDUCTION">Deduction</option>
             </Select>
           </Field>
-          <Field label="Amount"><Input type="number" min={0.01} step={0.01} value={adjustment.amount} onChange={(e) => setAdjustment({ ...adjustment, amount: e.target.value })} /></Field>
-          <Field label="Reason"><Input value={adjustment.reason} onChange={(e) => setAdjustment({ ...adjustment, reason: e.target.value })} /></Field>
-          <Button type="submit" disabled={!adjustment.name || !adjustment.amount || !adjustment.reason}>Add adjustment</Button>
+          <Field label="Amount"><Input required type="number" min={0.01} step={0.01} value={adjustment.amount} onChange={(e) => setAdjustment({ ...adjustment, amount: e.target.value })} /></Field>
+          <Field label="Reason"><Input required value={adjustment.reason} onChange={(e) => setAdjustment({ ...adjustment, reason: e.target.value })} /></Field>
+          <Button type="submit">Add adjustment</Button>
         </form>
       </details>
     </div>

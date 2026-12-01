@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, type Schemas } from '../api/client'
@@ -81,10 +82,10 @@ export default function Beds() {
                   <div className="text-sm text-slate-600">{b.room ?? ''}</div>
                   {can('bed.status') && NEXT[b.status!].length > 0 ? (
                     <Select aria-label={`Status of ${b.code}`} value={b.status} onChange={(e) => setStatus.mutate({ bed: b, status: e.target.value })}>
-                      <option>{b.status}</option>
-                      {NEXT[b.status!].map((s) => <option key={s}>{s}</option>)}
+                      <option value={b.status}>{words(b.status)}</option>
+                      {NEXT[b.status!].map((s) => <option key={s} value={s}>{words(s)}</option>)}
                     </Select>
-                  ) : <div className="mt-2 text-sm">{b.status?.toLowerCase()}</div>}
+                  ) : <div className="mt-2 text-sm">{words(b.status)}</div>}
                 </div>
               ))}
             </div>
@@ -93,12 +94,12 @@ export default function Beds() {
         {can('bed.manage') && (
           <Card title="Add ward">
             <form className="grid gap-3 sm:grid-cols-[10rem_1fr_12rem_auto]" onSubmit={(e) => { e.preventDefault(); addWard.mutate() }}>
-              <Input placeholder="Code" value={ward.code} onChange={(e) => setWard({ ...ward, code: e.target.value.toUpperCase() })} />
-              <Input placeholder="Name" value={ward.name} onChange={(e) => setWard({ ...ward, name: e.target.value })} />
+              <Input required placeholder="Code" value={ward.code} onChange={(e) => setWard({ ...ward, code: e.target.value.toUpperCase() })} />
+              <Input required placeholder="Name" value={ward.name} onChange={(e) => setWard({ ...ward, name: e.target.value })} />
               <Select value={ward.type} onChange={(e) => setWard({ ...ward, type: e.target.value })}>
-                {['GENERAL', 'PRIVATE', 'SEMI_PRIVATE', 'ICU', 'HDU', 'NICU', 'EMERGENCY', 'DAY_CARE'].map((t) => <option key={t}>{t}</option>)}
+                {['GENERAL', 'PRIVATE', 'SEMI_PRIVATE', 'ICU', 'HDU', 'NICU', 'EMERGENCY', 'DAY_CARE'].map((t) => <option key={t} value={t}>{words(t)}</option>)}
               </Select>
-              <Button type="submit" disabled={!ward.code || !ward.name || addWard.isPending}>Add</Button>
+              <Button type="submit" disabled={addWard.isPending}>Add</Button>
             </form>
             <ErrorNote error={addWard.error} />
           </Card>

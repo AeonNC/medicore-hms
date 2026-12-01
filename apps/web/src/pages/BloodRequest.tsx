@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useParams } from 'react-router'
@@ -102,19 +103,19 @@ function Crossmatch({ request }: { request: R }) {
   return (
     <Card title="Cross-match a unit">
       <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
-        <Field label="Unit"><Select value={unitId} onChange={(e) => setUnitId(e.target.value)}>
+        <Field label="Unit"><Select required value={unitId} onChange={(e) => setUnitId(e.target.value)}>
           <option value="">Choose…</option>
           {units.map((u) => <option key={u.id} value={u.id}>{u.unitNumber} · {u.group}</option>)}
         </Select></Field>
         {/* Typed from the sample tested now, never filled in from an earlier record. */}
-        <Field label="Group found on the patient's sample"><Select value={group} onChange={(e) => setGroup(e.target.value)}>
+        <Field label="Group found on the patient's sample"><Select required value={group} onChange={(e) => setGroup(e.target.value)}>
           <option value="">Choose…</option>
-          {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map((g) => <option key={g}>{g}</option>)}
+          {['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'].map((g) => <option key={g} value={g}>{words(g)}</option>)}
         </Select></Field>
-        <Field label="Result"><Select value={result} onChange={(e) => setResult(e.target.value)}>
+        <Field label="Result"><Select required value={result} onChange={(e) => setResult(e.target.value)}>
           <option value="">Choose…</option><option value="YES">Compatible</option><option value="NO">Incompatible</option>
         </Select></Field>
-        <Button type="submit" variant="secondary" disabled={!unitId || !group || !result || save.isPending}>Save cross-match</Button>
+        <Button type="submit" variant="secondary" disabled={save.isPending}>Save cross-match</Button>
       </form>
       {units.length === 0 && <p className="mt-2 text-slate-500">No unit of this component is available.</p>}
       <ErrorNote error={save.error} />

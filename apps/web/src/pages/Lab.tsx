@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -111,18 +112,18 @@ function Catalog() {
         ))}
       </Table>
       <form className="mt-4 grid gap-3 sm:grid-cols-4" onSubmit={(e) => { e.preventDefault(); create.mutate() }}>
-        <Field label="Test code"><Input {...f('code')} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></Field>
-        <Field label="Test name"><Input {...f('name')} /></Field>
-        <Field label="Specimen"><Select {...f('specimen')}>{['BLOOD', 'URINE', 'STOOL', 'SWAB', 'SPUTUM', 'OTHER'].map((s) => <option key={s}>{s}</option>)}</Select></Field>
+        <Field label="Test code"><Input required {...f('code')} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></Field>
+        <Field label="Test name"><Input required {...f('name')} /></Field>
+        <Field label="Specimen"><Select {...f('specimen')}>{['BLOOD', 'URINE', 'STOOL', 'SWAB', 'SPUTUM', 'OTHER'].map((s) => <option key={s} value={s}>{words(s)}</option>)}</Select></Field>
         <Field label="Unit (numbers only)"><Input {...f('unit')} /></Field>
         <Field label="Normal from"><Input inputMode="decimal" {...f('refLow')} /></Field>
         <Field label="Normal to"><Input inputMode="decimal" {...f('refHigh')} /></Field>
         <Field label="Critical below"><Input inputMode="decimal" {...f('criticalLow')} /></Field>
         <Field label="Critical above"><Input inputMode="decimal" {...f('criticalHigh')} /></Field>
-        <Field label="Price ₹"><Input inputMode="decimal" {...f('price')} /></Field>
-        <Field label="GST %"><Select {...f('gstRate')}>{['0', '5', '12', '18', '28'].map((x) => <option key={x}>{x}</option>)}</Select></Field>
+        <Field label="Price ₹"><Input required inputMode="decimal" {...f('price')} /></Field>
+        <Field label="GST %"><Select {...f('gstRate')}>{['0', '5', '12', '18', '28'].map((x) => <option key={x} value={x}>{words(x)}</option>)}</Select></Field>
         <div className="sm:col-span-4"><ErrorNote error={create.error} /></div>
-        <Button type="submit" variant="secondary" disabled={!form.code || !form.name || !form.price || create.isPending}>Add test</Button>
+        <Button type="submit" variant="secondary" disabled={create.isPending}>Add test</Button>
       </form>
     </Card>
   )

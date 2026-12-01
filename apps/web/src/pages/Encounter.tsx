@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
@@ -87,10 +88,10 @@ function Vitals({ e, canWrite, act }: { e: E; canWrite: boolean; act: Act }) {
       {canWrite && (
         <form className="mb-4 grid gap-3 sm:grid-cols-[10rem_1fr_auto]" onSubmit={(ev) => { ev.preventDefault(); act({ path: '/triage', body: { priority, chiefComplaint: complaint } }) }}>
           <Select value={priority} onChange={(ev) => setPriority(ev.target.value as typeof priority)} aria-label="Triage priority">
-            {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
+            {PRIORITIES.map((p) => <option key={p} value={p}>{words(p)}</option>)}
           </Select>
-          <Input placeholder="Chief complaint" value={complaint} onChange={(ev) => setComplaint(ev.target.value)} />
-          <Button type="submit" variant="secondary" disabled={!complaint.trim()}>Save triage</Button>
+          <Input required pattern=".*\S.*" placeholder="Chief complaint" value={complaint} onChange={(ev) => setComplaint(ev.target.value)} />
+          <Button type="submit" variant="secondary">Save triage</Button>
         </form>
       )}
       {latest && (
@@ -134,11 +135,11 @@ function BookFollowUp({ visit }: { visit: E }) {
       {free.length === 0 && !slots.isLoading && <p className="text-sm text-slate-600">No free slot for this doctor on that date.</p>}
       {free.length > 0 && (
         <form className="flex flex-wrap items-center gap-2" onSubmit={(ev) => { ev.preventDefault(); book.mutate() }}>
-          <Select className="max-w-52" aria-label="Follow-up time" value={startAt} onChange={(ev) => setStartAt(ev.target.value)}>
+          <Select required className="max-w-52" aria-label="Follow-up time" value={startAt} onChange={(ev) => setStartAt(ev.target.value)}>
             <option value="">Choose a time…</option>
             {free.map((s) => <option key={s.startAt} value={s.startAt}>{new Date(s.startAt!).toLocaleTimeString('en-IN', { timeZone: HOSPITAL_TZ, hour: '2-digit', minute: '2-digit' })}</option>)}
           </Select>
-          <Button type="submit" variant="secondary" disabled={!startAt || book.isPending}>Book follow-up</Button>
+          <Button type="submit" variant="secondary" disabled={book.isPending}>Book follow-up</Button>
         </form>
       )}
       <ErrorNote error={book.error} />

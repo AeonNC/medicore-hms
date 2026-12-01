@@ -33,7 +33,7 @@ export default function ImagingCard({ encounterId, canOrder }: { encounterId: st
       </ul>
       {canOrder && (
         <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); order.mutate() }}>
-          <Select value={procedureId} onChange={(e) => setProcedureId(e.target.value)} aria-label="Imaging procedure">
+          <Select required value={procedureId} onChange={(e) => setProcedureId(e.target.value)} aria-label="Imaging procedure">
             <option value="">Choose a procedure…</option>
             {procedures.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </Select>
@@ -43,7 +43,7 @@ export default function ImagingCard({ encounterId, canOrder }: { encounterId: st
               <option value="ROUTINE">Routine</option>
               <option value="URGENT">Urgent</option>
             </Select>
-            <Button type="submit" variant="secondary" disabled={!procedureId || order.isPending}>Send to radiology</Button>
+            <Button type="submit" variant="secondary" disabled={order.isPending}>Send to radiology</Button>
           </div>
         </form>
       )}

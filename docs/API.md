@@ -307,3 +307,6 @@ Refusals: 403 `OWN_SALARY`, `OWN_PAYSLIP`; 409 `RUN_EXISTS`, `RUN_FINALISED`, `M
 | `POST /records/{id}/register` (403 `OWN_ENTRY`; 409 `DEATH_ALREADY_REGISTERED`) | `records.verify` |
 
 Booking, walk-in and check-in refuse a deceased patient with 409 `PATIENT_DECEASED`.
+
+**Queue push**: `GET /doctors/{id}/queue/stream` (`queue.read`, same facility rule) is a server-sent event stream that
+says `changed` and nothing else. It closes after five minutes; the screen reopens it.

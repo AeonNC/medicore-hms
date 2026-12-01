@@ -87,7 +87,7 @@ A separate public site, so that search engines and social previews work and no s
 | WEB-8 | Analytics on public pages only, never in the staff app; no names, phone numbers or free text in events |
 | WEB-9 | The appointment request form validates input, resists spam and records consent to be contacted |
 
-### Planned: staff app quality
+### Staff app quality (built)
 
 | ID | Requirement |
 |---|---|
@@ -112,8 +112,8 @@ A separate public site, so that search engines and social previews work and no s
 
 Text sizes and colours are defined in `apps/web/src/index.css`, which clears Tailwind's defaults, so an off-list class does
 nothing. Tables stack into rows when narrow and the menu collapses below 1024 px. `e2e/test_layout.py` checks sizes and
-sideways scrolling on the main screens. Not yet checked: contrast on every screen, wording (for example codes such as
-`SUPER_ADMIN` are shown as stored) and touch size of text links.
+sideways scrolling, and `e2e/test_screens.py` touch size, contrast and raw codes, on the main list screens. Not checked:
+detail screens, keyboard-only use and screen readers.
 
 ### Optional, last: RAG assistant
 

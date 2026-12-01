@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -125,7 +126,7 @@ function ScreeningForm({ donation }: { donation: Schemas['DonationView'] }) {
             </Select>
           </Field>
         ))}
-        <Field label={`Group of ${donation.donationNumber}`}><Select value={abo} onChange={(e) => setAbo(e.target.value)}><option value="">Choose…</option>{ABO.map((a) => <option key={a}>{a}</option>)}</Select></Field>
+        <Field label={`Group of ${donation.donationNumber}`}><Select value={abo} onChange={(e) => setAbo(e.target.value)}><option value="">Choose…</option>{ABO.map((a) => <option key={a} value={a}>{words(a)}</option>)}</Select></Field>
         <Field label={`Rh of ${donation.donationNumber}`}><Select value={rh} onChange={(e) => setRh(e.target.value)}><option value="">Choose…</option><option value="POSITIVE">Positive</option><option value="NEGATIVE">Negative</option></Select></Field>
         <div className="sm:col-span-4"><ErrorNote error={save.error} /></div>
         <Button type="submit" variant="secondary" disabled={!complete || save.isPending}>Save screening</Button>
@@ -163,12 +164,12 @@ function Donors({ facilityId }: { facilityId?: string }) {
   return (
     <Card title="Donors">
       <form className="mb-4 grid gap-3 sm:grid-cols-4" onSubmit={(e) => { e.preventDefault(); register.mutate() }}>
-        <Field label="Donor name"><Input {...f('name')} /></Field>
+        <Field label="Donor name"><Input required pattern=".*\S.*" {...f('name')} /></Field>
         <Field label="Donor sex"><Select {...f('sex')}><option>MALE</option><option>FEMALE</option><option>OTHER</option></Select></Field>
-        <Field label="Donor date of birth"><Input type="date" {...f('dateOfBirth')} /></Field>
+        <Field label="Donor date of birth"><Input required type="date" {...f('dateOfBirth')} /></Field>
         <Field label="Donor mobile"><Input inputMode="numeric" maxLength={10} {...f('phone')} /></Field>
         <div className="sm:col-span-4"><ErrorNote error={register.error} /></div>
-        <Button type="submit" variant="secondary" disabled={!form.name.trim() || !form.dateOfBirth || register.isPending}>Register donor</Button>
+        <Button type="submit" variant="secondary" disabled={register.isPending}>Register donor</Button>
       </form>
       <Field label="Collect as">
         <Select className="max-w-60" value={component} onChange={(e) => setComponent(e.target.value)}>{COMPONENTS.map((c) => <option key={c} value={c}>{bloodWords[c]}</option>)}</Select>

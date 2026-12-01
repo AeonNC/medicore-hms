@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -20,7 +21,7 @@ export default function StartClaim({ patientId }: { patientId: string }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2">
       <Select className="max-w-60" aria-label="Insurer" value={chosen} onChange={(e) => setChosen(e.target.value)}>
-        {insurers.data.map((i) => <option key={i}>{i}</option>)}
+        {insurers.data.map((i) => <option key={i} value={i}>{words(i)}</option>)}
       </Select>
       <Button variant="secondary" disabled={create.isPending} onClick={() => create.mutate()}>Start insurance claim</Button>
       <ErrorNote error={create.error} />

@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, type Schemas } from '../api/client'
@@ -8,7 +9,7 @@ import { Badge, Button, Card, ErrorNote, Field, Input, PageTitle, Select, Skelet
 type A = Schemas['AssetView']
 
 const blank = { name: '', category: 'EQUIPMENT', location: '', serialNumber: '', purchasedOn: '', cost: '', warrantyUntil: '', nextServiceDue: '' }
-const words: Record<string, string> = { IN_USE: 'In use', UNDER_REPAIR: 'Under repair', RETIRED: 'Retired' }
+const statusWords: Record<string, string> = { IN_USE: 'In use', UNDER_REPAIR: 'Under repair', RETIRED: 'Retired' }
 const events: Record<string, string> = { SERVICE: 'Serviced', REPAIR: 'Sent for repair', MOVE: 'Moved', RETIRE: 'Retired' }
 
 export default function AssetRegister() {
@@ -44,8 +45,8 @@ export default function AssetRegister() {
         {can('asset.manage') && (
           <Card title="Add asset">
             <form className="grid gap-3 sm:grid-cols-4" onSubmit={(e) => { e.preventDefault(); create.mutate() }}>
-              <Field label="Asset name"><Input {...f('name')} /></Field>
-              <Field label="Category"><Select {...f('category')}>{['EQUIPMENT', 'FURNITURE', 'IT', 'VEHICLE', 'OTHER'].map((c) => <option key={c}>{c}</option>)}</Select></Field>
+              <Field label="Asset name"><Input required pattern=".*\S.*" {...f('name')} /></Field>
+              <Field label="Category"><Select {...f('category')}>{['EQUIPMENT', 'FURNITURE', 'IT', 'VEHICLE', 'OTHER'].map((c) => <option key={c} value={c}>{words(c)}</option>)}</Select></Field>
               <Field label="Location"><Input {...f('location')} /></Field>
               <Field label="Serial number"><Input {...f('serialNumber')} /></Field>
               <Field label="Bought on"><Input type="date" {...f('purchasedOn')} /></Field>
@@ -53,7 +54,7 @@ export default function AssetRegister() {
               <Field label="Warranty until"><Input type="date" {...f('warrantyUntil')} /></Field>
               <Field label="Next service due"><Input type="date" {...f('nextServiceDue')} /></Field>
               <div className="sm:col-span-4"><ErrorNote error={create.error} /></div>
-              <Button type="submit" disabled={!form.name.trim() || create.isPending}>Add asset</Button>
+              <Button type="submit" disabled={create.isPending}>Add asset</Button>
             </form>
           </Card>
         )}
@@ -67,7 +68,7 @@ export default function AssetRegister() {
                   <td>{a.name}<div className="text-sm text-slate-500">{a.serialNumber}{a.cost != null && ` · ${inr(a.cost)}`}{a.warrantyUntil && ` · warranty to ${a.warrantyUntil}`}</div></td>
                   <td>{a.location ?? '—'}</td>
                   <td>{a.nextServiceDue ?? '—'}{a.status !== 'RETIRED' && a.nextServiceDue && daysUntil(a.nextServiceDue) < 0 && <> <Badge tone="red">overdue</Badge></>}</td>
-                  <td><Badge tone={a.status === 'IN_USE' ? 'green' : a.status === 'RETIRED' ? 'slate' : 'amber'}>{words[a.status!]}</Badge></td>
+                  <td><Badge tone={a.status === 'IN_USE' ? 'green' : a.status === 'RETIRED' ? 'slate' : 'amber'}>{statusWords[a.status!]}</Badge></td>
                   <td className="text-sm">{a.history?.map((h, n) => <div key={n}>{events[h.type!]}: {h.note}</div>)}</td>
                   <td className="space-x-2 space-y-2 text-right">
                     {can('asset.manage') && a.status !== 'RETIRED' && (

@@ -47,9 +47,9 @@ export default function Nursing({ admissionId, canWrite }: { admissionId: string
             write.mutateAsync({ path: '/fluids', body: { ...fluid, volumeMl: Number(fluid.volumeMl) } }).then(() => setFluid({ ...fluid, kind: '', volumeMl: '' })).catch(() => undefined)
           }}>
             <Field label="In or out"><Select value={fluid.direction} onChange={(e) => setFluid({ ...fluid, direction: e.target.value })}><option value="IN">In</option><option value="OUT">Out</option></Select></Field>
-            <Field label="What (oral, IV, urine)"><Input value={fluid.kind} onChange={(e) => setFluid({ ...fluid, kind: e.target.value })} /></Field>
+            <Field label="What (oral, IV, urine)"><Input required pattern=".*\S.*" value={fluid.kind} onChange={(e) => setFluid({ ...fluid, kind: e.target.value })} /></Field>
             <Field label="Volume ml"><Input inputMode="numeric" value={fluid.volumeMl} onChange={(e) => setFluid({ ...fluid, volumeMl: e.target.value })} /></Field>
-            <Button type="submit" variant="secondary" disabled={!fluid.kind.trim() || !Number(fluid.volumeMl)}>Record fluid</Button>
+            <Button type="submit" variant="secondary" disabled={!Number(fluid.volumeMl)}>Record fluid</Button>
           </form>
         )}
         <ul className="space-y-1 text-sm">

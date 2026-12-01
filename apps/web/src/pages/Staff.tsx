@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, type Schemas } from '../api/client'
@@ -34,9 +35,9 @@ export default function Staff() {
         {can('staff.manage') && (
           <Card title="Add staff member">
             <form className="grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); create.mutate() }}>
-              <Input placeholder="Employee code, e.g. EMP-1042" value={form.employeeCode} onChange={(e) => setForm({ ...form, employeeCode: e.target.value.toUpperCase() })} />
-              <Input placeholder="Full name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
-              <Select value={form.staffType} onChange={(e) => setForm({ ...form, staffType: e.target.value })}>{TYPES.map((t) => <option key={t}>{t}</option>)}</Select>
+              <Input required placeholder="Employee code, e.g. EMP-1042" value={form.employeeCode} onChange={(e) => setForm({ ...form, employeeCode: e.target.value.toUpperCase() })} />
+              <Input required placeholder="Full name" value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
+              <Select value={form.staffType} onChange={(e) => setForm({ ...form, staffType: e.target.value })}>{TYPES.map((t) => <option key={t} value={t}>{words(t)}</option>)}</Select>
               <Select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })}>
                 <option value="">No department</option>
                 {departments.data?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -44,7 +45,7 @@ export default function Staff() {
               <Input placeholder="Specialization" value={form.specialization} onChange={(e) => setForm({ ...form, specialization: e.target.value })} />
               <Input placeholder="Council registration no." value={form.registrationNumber} onChange={(e) => setForm({ ...form, registrationNumber: e.target.value })} />
               <div className="sm:col-span-3"><ErrorNote error={create.error} /></div>
-              <Button type="submit" disabled={!form.employeeCode || !form.fullName || create.isPending}>Add</Button>
+              <Button type="submit" disabled={create.isPending}>Add</Button>
             </form>
           </Card>
         )}

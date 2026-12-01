@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -104,13 +105,13 @@ function Procedures() {
         ))}
       </Table>
       <form className="mt-4 grid gap-3 sm:grid-cols-5" onSubmit={(e) => { e.preventDefault(); create.mutate() }}>
-        <Field label="Procedure code"><Input {...f('code')} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></Field>
-        <Field label="Procedure name"><Input {...f('name')} /></Field>
-        <Field label="Type"><Select {...f('modality')}>{['XRAY', 'ULTRASOUND', 'CT', 'MRI', 'OTHER'].map((m) => <option key={m}>{m}</option>)}</Select></Field>
-        <Field label="Price ₹"><Input inputMode="decimal" {...f('price')} /></Field>
-        <Field label="GST %"><Select {...f('gstRate')}>{['0', '5', '12', '18', '28'].map((x) => <option key={x}>{x}</option>)}</Select></Field>
+        <Field label="Procedure code"><Input required {...f('code')} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></Field>
+        <Field label="Procedure name"><Input required {...f('name')} /></Field>
+        <Field label="Type"><Select {...f('modality')}>{['XRAY', 'ULTRASOUND', 'CT', 'MRI', 'OTHER'].map((m) => <option key={m} value={m}>{words(m)}</option>)}</Select></Field>
+        <Field label="Price ₹"><Input required inputMode="decimal" {...f('price')} /></Field>
+        <Field label="GST %"><Select {...f('gstRate')}>{['0', '5', '12', '18', '28'].map((x) => <option key={x} value={x}>{words(x)}</option>)}</Select></Field>
         <div className="sm:col-span-5"><ErrorNote error={create.error} /></div>
-        <Button type="submit" variant="secondary" disabled={!form.code || !form.name || !form.price || create.isPending}>Add procedure</Button>
+        <Button type="submit" variant="secondary" disabled={create.isPending}>Add procedure</Button>
       </form>
     </Card>
   )

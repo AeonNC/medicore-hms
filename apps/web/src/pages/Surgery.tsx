@@ -123,8 +123,8 @@ function Move({ surgery, move }: { surgery: S; move: (body: unknown) => void }) 
     <Card title="Move this booking">
       <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); move({ theatreId, start: new Date(start).toISOString(), minutes }) }}>
         <Field label="Theatre"><Select value={theatreId} onChange={(e) => setTheatreId(e.target.value)}>{theatres.data?.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Field>
-        <Field label="New date and time"><Input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-        <Button type="submit" variant="secondary" disabled={!start}>Move</Button>
+        <Field label="New date and time"><Input required type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+        <Button type="submit" variant="secondary">Move</Button>
       </form>
     </Card>
   )

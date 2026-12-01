@@ -21,7 +21,7 @@ def test_ward_rate_and_refund(sign_in):
     # A paid bill to refund: raise a small one for a demo patient through the billing screen.
     page.goto(f"{BASE_URL}/billing")
     page.get_by_role("row").filter(has_text="PAID").first.get_by_role("link").click()  # paid by an earlier test
-    expect(page.get_by_role("heading", name="Refund")).to_be_visible()
+    expect(page.get_by_role("heading", name="Refund", exact=True)).to_be_visible()
     page.get_by_label("Refund amount ₹").fill("1")
     page.get_by_label("Reason for the refund").fill("Rounding")
     page.get_by_role("button", name="Give refund").click()

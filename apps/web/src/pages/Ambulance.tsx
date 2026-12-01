@@ -40,18 +40,18 @@ export default function Ambulance() {
       <div className="space-y-6">
         <Card title="New request">
           <form className="grid gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); request.mutate() }}>
-            <Field label="Caller name"><Input value={form.callerName} onChange={(e) => setForm({ ...form, callerName: e.target.value })} /></Field>
-            <Field label="Caller phone"><Input type="tel" value={form.callerPhone} onChange={(e) => setForm({ ...form, callerPhone: e.target.value })} /></Field>
+            <Field label="Caller name"><Input required value={form.callerName} onChange={(e) => setForm({ ...form, callerName: e.target.value })} /></Field>
+            <Field label="Caller phone"><Input required type="tel" value={form.callerPhone} onChange={(e) => setForm({ ...form, callerPhone: e.target.value })} /></Field>
             <Field label="Priority">
               <Select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })}>
                 <option value="EMERGENCY">Emergency</option><option value="ROUTINE">Routine</option>
               </Select>
             </Field>
-            <Field label="Pick up from"><Input value={form.pickup} onChange={(e) => setForm({ ...form, pickup: e.target.value })} /></Field>
-            <Field label="Take to"><Input value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} /></Field>
+            <Field label="Pick up from"><Input required value={form.pickup} onChange={(e) => setForm({ ...form, pickup: e.target.value })} /></Field>
+            <Field label="Take to"><Input required value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} /></Field>
             <Field label="Note"><Input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></Field>
             <div className="sm:col-span-3"><ErrorNote error={request.error} /></div>
-            <Button type="submit" disabled={!form.callerName || !form.callerPhone || !form.pickup || !form.destination || request.isPending}>Record request</Button>
+            <Button type="submit" disabled={request.isPending}>Record request</Button>
           </form>
         </Card>
         <Card title="Trips">
@@ -99,12 +99,12 @@ function Assign({ trip, vehicles, act }: { trip: Trip; vehicles: Vehicle[]; act:
   const [driverName, setDriverName] = useState('')
   return (
     <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); act({ vehicleId, driverName }) }}>
-      <Select aria-label={`Vehicle for ${trip.number}`} value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
+      <Select required aria-label={`Vehicle for ${trip.number}`} value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
         <option value="">{vehicles.length ? 'Vehicle' : 'No free vehicle'}</option>
         {vehicles.map((v) => <option key={v.id} value={v.id}>{v.registration}</option>)}
       </Select>
-      <Input aria-label={`Driver for ${trip.number}`} placeholder="Driver" value={driverName} onChange={(e) => setDriverName(e.target.value)} />
-      <Button type="submit" disabled={!vehicleId || !driverName}>Assign</Button>
+      <Input required aria-label={`Driver for ${trip.number}`} placeholder="Driver" value={driverName} onChange={(e) => setDriverName(e.target.value)} />
+      <Button type="submit">Assign</Button>
     </form>
   )
 }
@@ -120,11 +120,11 @@ function Vehicles({ facilityId, vehicles, done }: { facilityId?: string; vehicle
   return (
     <Card title="Vehicles">
       <form className="mb-4 grid items-end gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
-        <Field label="Registration number"><Input value={registration} onChange={(e) => setRegistration(e.target.value.toUpperCase())} /></Field>
+        <Field label="Registration number"><Input required value={registration} onChange={(e) => setRegistration(e.target.value.toUpperCase())} /></Field>
         <Field label="Kind">
           <Select value={type} onChange={(e) => setType(e.target.value)}>{Object.entries(TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select>
         </Field>
-        <Button type="submit" disabled={!registration || add.isPending}>Add vehicle</Button>
+        <Button type="submit" disabled={add.isPending}>Add vehicle</Button>
       </form>
       <ErrorNote error={add.error ?? toggle.error} />
       <Table head={['Registration', 'Kind', 'Now', '']} empty={vehicles.length === 0}>

@@ -110,10 +110,10 @@ function Shifts({ facilityId, shifts }: { facilityId?: string; shifts: Schemas['
   return (
     <Card title="Shifts">
       <form className="mb-4 grid items-end gap-3 sm:grid-cols-4" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
-        <Field label="Shift name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label="Shift name"><Input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Starts"><Input type="time" value={startTime} onChange={(e) => setStart(e.target.value)} /></Field>
         <Field label="Ends (earlier means next day)"><Input type="time" value={endTime} onChange={(e) => setEnd(e.target.value)} /></Field>
-        <Button type="submit" disabled={!name || add.isPending}>Add shift</Button>
+        <Button type="submit" disabled={add.isPending}>Add shift</Button>
       </form>
       <ErrorNote error={add.error ?? state.error} />
       <Table head={['Name', 'Time', '']} empty={shifts.length === 0}>
@@ -144,8 +144,8 @@ function Holidays({ facilityId }: { facilityId?: string }) {
     <Card title="Holidays">
       <form className="mb-4 grid items-end gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
         <Field label="Date"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-        <Field label="Holiday name"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Button type="submit" disabled={!name || add.isPending}>Add holiday</Button>
+        <Field label="Holiday name"><Input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Button type="submit" disabled={add.isPending}>Add holiday</Button>
       </form>
       <ErrorNote error={add.error ?? remove.error} />
       <Table head={['Date', 'Name', '']} empty={holidays.data?.length === 0}>
@@ -179,7 +179,7 @@ function WorkDetails({ profiles }: { profiles: Schemas['ProfileView'][] }) {
     <Card title="Work details">
       <form className="grid items-end gap-3 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); save.mutate() }}>
         <Field label="Staff member">
-          <Select value={staffId} onChange={(e) => choose(e.target.value)}>
+          <Select required value={staffId} onChange={(e) => choose(e.target.value)}>
             <option value="">Choose</option>
             {profiles.map((p) => <option key={p.staffId} value={p.staffId}>{p.fullName} ({p.employeeCode})</option>)}
           </Select>
@@ -195,7 +195,7 @@ function WorkDetails({ profiles }: { profiles: Schemas['ProfileView'][] }) {
             </label>
           ))}
         </fieldset>
-        <Button type="submit" disabled={!staffId || save.isPending}>Save work details</Button>
+        <Button type="submit" disabled={save.isPending}>Save work details</Button>
         {save.isSuccess && <p role="status" className="self-center text-green-800">Saved.</p>}
         <div className="sm:col-span-3"><ErrorNote error={save.error} /></div>
       </form>

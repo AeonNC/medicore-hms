@@ -108,8 +108,8 @@ function ResultRow({ item, entering, save }: { item: Item; entering: boolean; sa
       <td>
         {entering && (
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); submit() }}>
-            <Input aria-label={`Result for ${item.name}`} value={value} onChange={(e) => setValue(e.target.value)} />
-            <Button type="submit" variant="secondary" className="shrink-0" disabled={!value.trim()}>{r ? 'Correct' : 'Save'}</Button>
+            <Input required pattern=".*\S.*" aria-label={`Result for ${item.name}`} value={value} onChange={(e) => setValue(e.target.value)} />
+            <Button type="submit" variant="secondary" className="shrink-0">{r ? 'Correct' : 'Save'}</Button>
           </form>
         )}
       </td>
