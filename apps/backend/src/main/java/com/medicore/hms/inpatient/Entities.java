@@ -16,7 +16,7 @@ import java.util.UUID;
 @SQLRestriction("deleted_at is null")
 class Admission extends BaseEntity {
 
-    enum Status { ADMITTED, DISCHARGED }
+    enum Status { ADMITTED, DISCHARGED, CANCELLED }
 
     String admissionNumber;
     UUID patientId;
@@ -28,6 +28,7 @@ class Admission extends BaseEntity {
     String reason;
     Instant admittedAt = Instant.now();
     Instant dischargedAt;
+    String cancelReason;
 }
 
 @Entity

@@ -11,6 +11,7 @@ import Home from './pages/Home'
 import ImagingOrder from './pages/ImagingOrder'
 import LabOrder from './pages/LabOrder'
 import Login from './pages/Login'
+import MyWork from './pages/MyWork'
 import PatientDetail from './pages/PatientDetail'
 import Surgery from './pages/Surgery'
 import { Button, Skeleton } from './ui'
@@ -23,6 +24,7 @@ export default function App() {
       <Route element={<Shell />}>
         <Route index element={<Home />} />
         <Route path="/account" element={<Account />} />
+        <Route path="/my-work" element={<MyWork />} />
         {NAV.map((n) => (
           <Route key={n.to} path={n.to} element={<Guard permission={n.permission}>{n.element}</Guard>} />
         ))}
@@ -86,6 +88,7 @@ function Shell() {
             <div className="font-medium">{me.name}</div>
             <div className="text-slate-500">{me.roles?.join(', ')}</div>
           </div>
+          <NavLink to="/my-work" className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline">My work</NavLink>
           <NavLink to="/account" className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline">My account</NavLink>
           <Button variant="secondary" onClick={logout}>Sign out</Button>
         </header>

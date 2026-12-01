@@ -22,12 +22,10 @@ Added scope (emergency, theatre, blood bank, payroll, public website and more) a
 - Refunds for pharmacy returns (Phase 6); (supplier returns and the asset register are built).
 - Web bundle is ~500 kB: split routes by console with lazy loading.
 - Idempotency keys on creates (needed by offline sync; Phase 7 at the latest).
-- Care-relationship access checks (doctors limited to their own and their department's patients); restricted records
-  and break-glass already work.
-- Booking a follow-up appointment straight from the visit's follow-up date.
-- Rosters, shifts and leave (HR); rooms are a label on the bed for now.
+- Doctor access limit is built; turn on with `RESTRICT_DOCTORS=true` once doctor logins are linked to staff profiles.
+- Rooms are a label on the bed for now.
+- Leave has no carry-forward or accrual; there is no overtime or shift swapping.
 - Data-principal requests (export, correction) and the breach workflow.
 - Queue display screen with server push (it polls every 10 seconds today).
 - Inpatient billing covers bed nights only; other ward charges are added to a bill by hand from the tariff.
-- Inpatient gaps: cancelling an admission made by mistake (today it takes a discharge); dose times and overdue-dose
-  worklist; witness and stock link when a controlled drug is given on the ward; nursing notes and intake/output charts.
+- Inpatient: ward stock is not decremented when a controlled drug is given.

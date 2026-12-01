@@ -1,5 +1,6 @@
 import Appointments from './pages/Appointments'
 import AssetRegister from './pages/AssetRegister'
+import AttendanceBoard from './pages/AttendanceBoard'
 import Audit from './pages/Audit'
 import Beds from './pages/Beds'
 import BloodBank from './pages/BloodBank'
@@ -12,6 +13,7 @@ import Inpatients from './pages/Inpatients'
 import Insurance from './pages/Insurance'
 import Items from './pages/Items'
 import Lab from './pages/Lab'
+import LeaveDesk from './pages/LeaveDesk'
 import Matching from './pages/Matching'
 import Patients from './pages/Patients'
 import Pharmacy from './pages/Pharmacy'
@@ -19,6 +21,7 @@ import Purchasing from './pages/Purchasing'
 import Queue from './pages/Queue'
 import Radiology from './pages/Radiology'
 import Roles from './pages/Roles'
+import Roster from './pages/Roster'
 import Staff from './pages/Staff'
 import Stock from './pages/Stock'
 import Theatre from './pages/Theatre'
@@ -49,6 +52,9 @@ export const NAV = [
   { to: '/assets', label: 'Assets', permission: 'asset.read', element: <AssetRegister /> },
   { to: '/beds', label: 'Bed board', permission: 'bed.read', element: <Beds /> },
   { to: '/staff', label: 'Staff', permission: 'staff.read', element: <Staff /> },
+  { to: '/roster', label: 'Roster', permission: 'roster.manage', element: <Roster /> },
+  { to: '/leave', label: 'Leave', permission: 'leave.approve', element: <LeaveDesk /> },
+  { to: '/attendance', label: 'Attendance', permission: 'attendance.manage', element: <AttendanceBoard /> },
   { to: '/admin/departments', label: 'Departments', permission: 'org.read', element: <Departments /> },
   { to: '/admin/users', label: 'Users', permission: 'user.read', element: <Users /> },
   { to: '/admin/roles', label: 'Roles', permission: 'role.read', element: <Roles /> },

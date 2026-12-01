@@ -34,6 +34,8 @@ medicore:
   pii-key: ${PII_ENCRYPTION_KEY:}          # base64 32-byte key for field encryption; required
   mrn-prefix: ${MRN_PREFIX:MC}
   timezone: ${HOSPITAL_TIMEZONE:Asia/Kolkata}   # OPD timetables and token days
+  access:
+    restrict-doctors: ${RESTRICT_DOCTORS:false}   # doctors open only their department's patients
   auth:
     issuer: medicore-hms
     access-ttl: 10m

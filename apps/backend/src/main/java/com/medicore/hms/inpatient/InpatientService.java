@@ -1,5 +1,7 @@
 package com.medicore.hms.inpatient;
 
+import com.medicore.hms.identity.WitnessVerifier;
+import com.medicore.hms.inventory.DrugNames;
 import com.medicore.hms.billing.BillingService;
 import com.medicore.hms.clinical.InpatientVisits;
 import com.medicore.hms.organization.BedDirectory;
@@ -47,11 +49,13 @@ class InpatientService {
     private final DocumentNumbers numbers;
     private final AuditSink audit;
     private final BillingService billing;
+    private final DrugNames drugNames;
+    private final WitnessVerifier witnesses;
     private final JdbcClient jdbc;
     private final ZoneId zone;
 
     InpatientService(AdmissionRepository admissions, DischargeSummaryRepository summaries, BedDirectory beds, InpatientVisits visits,
-                     PatientService patients, StaffDirectory staff, DocumentNumbers numbers, AuditSink audit, BillingService billing,
+                     PatientService patients, StaffDirectory staff, DocumentNumbers numbers, AuditSink audit, BillingService billing, DrugNames drugNames, WitnessVerifier witnesses,
                      JdbcClient jdbc,
                      @Value("${medicore.timezone}") String zone) {
         this.admissions = admissions;
@@ -63,6 +67,8 @@ class InpatientService {
         this.numbers = numbers;
         this.audit = audit;
         this.billing = billing;
+        this.drugNames = drugNames;
+        this.witnesses = witnesses;
         this.jdbc = jdbc;
         this.zone = ZoneId.of(zone);
     }
@@ -74,10 +80,16 @@ class InpatientService {
     List<AdmissionView> list(UUID facilityId, UUID patientId) {
         if (patientId == null) FacilityScope.require(facilityId, "admission.read");
         else patients.assertAccess(patientId, "ADMISSION_LIST");
-        return (patientId != null ? admissions.findByPatientIdOrderByAdmittedAtDesc(patientId)
+        List<Admission> found = (patientId != null ? admissions.findByPatientIdOrderByAdmittedAtDesc(patientId)
                 : admissions.findByFacilityIdAndStatusOrderByAdmittedAt(facilityId, Admission.Status.ADMITTED))
-                .stream().filter(a -> FacilityScope.allows(a.facilityId, "admission.read"))
-                .map(a -> view(a, false)).toList();
+                .stream().filter(a -> FacilityScope.allows(a.facilityId, "admission.read")).toList();
+        var hidden = patients.hiddenFromCurrentUser(found.stream().map(a -> a.patientId).toList());
+        return found.stream().map(a -> {
+            AdmissionView v = view(a, false);
+            if (!hidden.contains(a.patientId)) return v;
+            return new AdmissionView(v.id(), v.admissionNumber(), v.patient(), v.encounterId(), v.facilityId(), v.doctorName(), v.bedId(),
+                    v.bedCode(), v.wardName(), v.status(), "Restricted", v.admittedAt(), v.dischargedAt(), v.stays(), v.summary());
+        }).toList();
     }
 
     @Transactional
@@ -162,13 +174,24 @@ class InpatientService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "NOTE_REQUIRED",
                     req.status() == DoseStatus.GIVEN ? "Say why this as-needed dose was given" : "Say why the dose was not given");
         }
-        if (req.status() == DoseStatus.GIVEN) checkGivable(a, order);
+        WitnessVerifier.Verified witness = null;
+        if (req.status() == DoseStatus.GIVEN) {
+            checkGivable(a, order);
+            if (drugNames.isControlled(order.drugName())) {
+                if (req.witness() == null) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "WITNESS_REQUIRED", "Controlled drug: a second person must witness this");
+                }
+                witness = witnesses.verify(req.witness().username(), req.witness().password(), a.facilityId);
+            }
+        }
         jdbc.sql("""
                 insert into inpatient.medication_administration
-                    (id, admission_id, prescription_id, line_no, drug_name, dose, route, status, note, nurse_id, nurse_name)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                    (id, admission_id, prescription_id, line_no, drug_name, dose, route, status, note, nurse_id, nurse_name,
+                     witness_id, witness_name)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(Uuid7.next(), id, order.prescriptionId(), order.lineNo(), order.drugName(), order.dose(), order.route(),
-                        req.status().name(), note, CurrentUser.id().orElseThrow(), CurrentUser.name())
+                        req.status().name(), note, CurrentUser.id().orElseThrow(), CurrentUser.name(),
+                        witness == null ? null : witness.userId(), witness == null ? null : witness.name())
                 .update();
         audit.recordPatient("MEDICATION_" + req.status().name(), a.patientId, "SUCCESS",
                 Map.of("prescriptionId", order.prescriptionId().toString(), "line", order.lineNo()));
@@ -177,9 +200,7 @@ class InpatientService {
 
     private void checkGivable(Admission a, InpatientVisits.InpatientOrder order) {
         if (courseComplete(order)) throw new ApiException(HttpStatus.CONFLICT, "COURSE_COMPLETE", "The prescribed course has ended");
-        String drug = order.drugName().toLowerCase(Locale.ROOT).trim();
-        boolean allergic = patients.activeDrugAllergies(a.patientId).stream().map(s -> s.toLowerCase(Locale.ROOT).trim())
-                .anyMatch(s -> !s.isEmpty() && (drug.contains(s) || s.contains(drug)));
+        boolean allergic = patients.activeDrugAllergies(a.patientId).stream().anyMatch(s -> drugNames.mayBeSame(order.drugName(), s));
         if (allergic && !order.allergyOverridden()) {
             throw new ApiException(HttpStatus.CONFLICT, "ALLERGY_CONFLICT",
                     "The patient has a recorded allergy to " + order.drugName() + ": ask the doctor to review the order");
@@ -221,13 +242,14 @@ class InpatientService {
     /** Newest first. */
     private List<Entry> records(UUID admissionId) {
         return jdbc.sql("""
-                select m.id, m.prescription_id, m.line_no, m.status, m.note, m.administered_at, m.nurse_name, e.reason as error_reason
+                select m.id, m.prescription_id, m.line_no, m.status, m.note, m.administered_at, m.nurse_name, m.witness_name, e.reason as error_reason
                 from inpatient.medication_administration m
                 left join inpatient.medication_error e on e.administration_id = m.id
                 where m.admission_id = ? order by m.administered_at desc""").param(admissionId)
                 .query((rs, i) -> new Entry(rs.getObject("prescription_id", UUID.class), rs.getInt("line_no"),
                         new DoseRecord(rs.getObject("id", UUID.class), DoseStatus.valueOf(rs.getString("status")), rs.getString("note"),
-                                rs.getTimestamp("administered_at").toInstant(), rs.getString("nurse_name"), rs.getString("error_reason"))))
+                                rs.getTimestamp("administered_at").toInstant(), rs.getString("nurse_name"), rs.getString("error_reason"),
+                                rs.getString("witness_name"))))
                 .list();
     }
 

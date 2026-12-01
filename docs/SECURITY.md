@@ -110,8 +110,25 @@ by a blood bank medical officer; there is no emergency release of uncross-matche
 restricted patient's request (they cannot break glass); one person may collect, screen and issue; a deferred donor can be
 registered again, as donors are not matched for duplicates.
 
+**Doctor access limit** (`RESTRICT_DOCTORS=true`, off by default): a user with the doctor role opens only patients their
+department has seen, booked, admitted or operated on, or that were referred to it; otherwise break-glass. Link every
+doctor login to a staff profile before turning it on. A doctor can create such a tie by registering an emergency arrival,
+admission or surgery under their own name; this is audited, not prevented. Day lists still show names; the visit and
+admission lists withhold the complaint or reason from users who may not open the record.
+
+**Allergy matching** compares the drug and the allergy through the item master's generic names. Drug classes and
+interactions are not checked.
+
 **Inpatient care**: admissions are checked against their facility and the patient record (restricted records,
 break-glass, access audit). The discharge summary is shown only to holders of `encounter.read`. A dose cannot be charted
 as given beyond the ordered frequency, after the course ends, for a cancelled order, or against a drug allergy recorded
-after prescribing; the record is append-only. Not covered: matching is by drug name, and ward administration of
-controlled drugs has no second-person witness.
+after prescribing; the record is append-only. Giving a controlled drug on the ward needs a second person with `controlled.witness`; ward stock is not
+decremented. Overdue-dose times are assumed and need nursing confirmation. A mistaken admission can be cancelled only
+while nothing is recorded on it.
+
+**Roster, leave and attendance**: every change is checked against the staff member's facility. Nobody decides their own
+leave, cancels their own approved leave, marks their own attendance from the HR screen or changes their own work details.
+Self-service takes the staff member from the session only and refuses while sign-in set-up is pending. Limits: marking
+yourself present from a browser does not prove you were at work; someone with `staff.manage` can change which login a
+staff record is linked to, which the own-record checks depend on; a staff member who moves facility is counted wholly at
+the new one.

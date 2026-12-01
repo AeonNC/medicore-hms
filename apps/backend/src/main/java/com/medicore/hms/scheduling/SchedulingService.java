@@ -105,8 +105,17 @@ public class SchedulingService {
      * receptionists booking the same slot, and the loser gets SLOT_UNAVAILABLE with the next free slots.
      */
     AppointmentView book(BookRequest req) {
+        FacilityScope.require(doctor(req.doctorId()).facilityId(), "appointment.manage");
+        return place(req);
+    }
+
+    /** For the clinical module, which authorises the doctor against the visit that asks for the follow-up. */
+    public void bookFollowUp(UUID patientId, UUID doctorId, Instant startAt) {
+        place(new BookRequest(patientId, doctorId, startAt, Appointment.Type.FOLLOW_UP, "Follow-up"));
+    }
+
+    private AppointmentView place(BookRequest req) {
         var doctor = doctor(req.doctorId());
-        FacilityScope.require(doctor.facilityId(), "appointment.manage");
         requirePatient(req.patientId());
         LocalDate day = req.startAt().atZone(zone).toLocalDate();
         Slot slot = slots(req.doctorId(), day).stream().filter(s -> s.startAt().equals(req.startAt())).findFirst()

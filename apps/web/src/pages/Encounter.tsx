@@ -115,6 +115,37 @@ function Vitals({ e, canWrite, act }: { e: E; canWrite: boolean; act: Act }) {
   )
 }
 
+/** The doctor's own free slots on the follow-up date. */
+function BookFollowUp({ visit }: { visit: E }) {
+  const slots = useQuery({
+    queryKey: ['slots', visit.doctorId, visit.followUpOn],
+    retry: false,
+    queryFn: () => api<Schemas['Slot'][]>(`/doctors/${visit.doctorId}/slots?date=${visit.followUpOn}`),
+  })
+  const [startAt, setStartAt] = useState('')
+  const book = useMutation({
+    mutationFn: () => api(`/encounters/${visit.id}/follow-up`, { method: 'POST', body: { startAt } }),
+    onSettled: () => slots.refetch(),
+  })
+  const free = slots.data?.filter((s) => s.available) ?? []
+  if (book.isSuccess) return <p role="status" className="mt-2 text-green-800">Follow-up appointment booked.</p>
+  return (
+    <div className="mt-3">
+      {free.length === 0 && !slots.isLoading && <p className="text-sm text-slate-600">No free slot for this doctor on that date.</p>}
+      {free.length > 0 && (
+        <form className="flex flex-wrap items-center gap-2" onSubmit={(ev) => { ev.preventDefault(); book.mutate() }}>
+          <Select className="max-w-52" aria-label="Follow-up time" value={startAt} onChange={(ev) => setStartAt(ev.target.value)}>
+            <option value="">Choose a time…</option>
+            {free.map((s) => <option key={s.startAt} value={s.startAt}>{new Date(s.startAt!).toLocaleTimeString('en-IN', { timeZone: HOSPITAL_TZ, hour: '2-digit', minute: '2-digit' })}</option>)}
+          </Select>
+          <Button type="submit" variant="secondary" disabled={!startAt || book.isPending}>Book follow-up</Button>
+        </form>
+      )}
+      <ErrorNote error={book.error} />
+    </div>
+  )
+}
+
 function Finish({ e, act }: { e: E; act: (v: { path: string; body?: unknown }) => Promise<E> }) {
   const navigate = useNavigate()
   const [followUpOn, setFollowUpOn] = useState('')
@@ -123,6 +154,7 @@ function Finish({ e, act }: { e: E; act: (v: { path: string; body?: unknown }) =
     return (
       <Card title="Visit closed">
         <p className="text-slate-700">{e.followUpOn ? `Follow-up on ${e.followUpOn}. ${e.followUpAdvice ?? ''}` : 'No follow-up planned.'}</p>
+        {e.status === 'FINISHED' && e.type === 'OPD' && e.followUpOn && <BookFollowUp visit={e} />}
       </Card>
     )
   }

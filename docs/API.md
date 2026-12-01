@@ -227,3 +227,47 @@ Surgery: `BOOKED → IN_PROGRESS → RECOVERY → COMPLETED`; `BOOKED → CANCEL
 
 Issue refuses with 409 `UNIT_NOT_AVAILABLE`, `UNIT_EXPIRED`, `WRONG_COMPONENT`, `CROSSMATCH_REQUIRED` or `INCOMPATIBLE_GROUP`.
 Unit: `QUARANTINE → AVAILABLE → RESERVED → ISSUED → TRANSFUSED`; a return goes to `AVAILABLE` or `DISCARDED`.
+
+**Follow-up and donors**
+
+| Method & path | Permission |
+|---|---|
+| `POST /encounters/{id}/follow-up` `{startAt}` (204; 409 `INVALID_STATE`, `SLOT_UNAVAILABLE`) | `note.write` |
+| `POST /blood-bank/donors` also takes `confirmNotDuplicate` (409 `POSSIBLE_DUPLICATE_DONOR`, `DONOR_DEFERRED`) | `bb.donor` |
+
+**Ward care** (under `/inpatient/admissions`)
+
+| Method & path | Permission |
+|---|---|
+| `POST /{id}/cancel` `{reason}` (409 `CARE_RECORDED`, `NOT_ADMITTED`) | `admission.manage` |
+| `GET /overdue-doses?facilityId=` | `mar.write` |
+| `POST /{id}/mar` also takes `witness{username, password}` (400 `WITNESS_REQUIRED`) | `mar.write` |
+| `GET /{id}/nursing` | `encounter.read` |
+| `POST /{id}/nursing/notes` · `/nursing/fluids` · `/nursing/fluids/{entryId}/error` | `mar.write` |
+
+**Roster, leave and attendance** (under `/hr`)
+
+| Method & path | Permission |
+|---|---|
+| `GET /profiles?facilityId=` | any of the three below |
+| `PUT /profiles/{staffId}` `{weeklyOff[], joinedOn, leftOn}` (403 `OWN_RECORD`) | `staff.manage` |
+| `GET /shifts?facilityId=` · `POST /shifts` · `PUT /shifts/{id}/active` | `roster.manage` |
+| `GET /roster?facilityId=&from=&to=` · `POST /roster` · `DELETE /roster/{id}` · `POST /roster/publish` | `roster.manage` |
+| `GET /holidays?facilityId=` | any of the three |
+| `POST /holidays` · `DELETE /holidays/{id}` | `roster.manage` |
+| `GET /leave-types` · `GET /leave?facilityId=` · `GET /leave/balances?staffId=` | `leave.approve` |
+| `POST /leave-types` · `PUT /leave-types/{id}` (hospital-wide grant) | `leave.approve` |
+| `POST /leave` · `/leave/{id}/decision` `{approve, note}` · `/leave/{id}/cancel` (403 `OWN_LEAVE`) | `leave.approve` |
+| `GET /attendance?facilityId=&date=` · `PUT /attendance` `{staffId, date, status}` | `attendance.manage` |
+| `GET /attendance/month?facilityId=&month=yyyy-MM` · `GET`/`PUT /attendance/method` | `attendance.manage` |
+
+Refusals: 409 `SHIFT_CLASH`, `NOT_EMPLOYED`, `MONTH_LOCKED`, `LEAVE_OVERLAP`, `ALLOWANCE_EXCEEDED`, `NO_WORKING_DAYS`,
+`NOT_PENDING`; 400 `HALF_DAY_ONE_DATE`, `LEAVE_YEAR`, `FUTURE_DATE`.
+
+**My work** (signed in, with a login linked to an active staff record; 404 `NO_STAFF_RECORD`)
+
+| Method & path | What |
+|---|---|
+| `GET /my-work` | Own published shifts, leave, balances and this month's unpaid days |
+| `POST /my-work/leave` · `/my-work/leave/{id}/cancel` | Request leave; cancel it while waiting |
+| `POST /my-work/present` | Mark today (daily marking only; 409 `SELF_MARK_NOT_USED`, `ALREADY_MARKED`) |

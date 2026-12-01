@@ -1,5 +1,8 @@
 package com.medicore.hms.patient;
 
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import com.medicore.hms.platform.FacilityScope;
 import com.medicore.hms.platform.ApiException;
 import com.medicore.hms.platform.AuditSink;
@@ -38,8 +41,14 @@ public class PatientService {
     private final AuditSink audit;
     private final String mrnPrefix;
 
+    private final JdbcClient jdbc;
+    private final boolean restrictDoctors;
+
     PatientService(PatientRepository patients, AllergyRepository allergies, ConsentRepository consents, BreakGlassRepository breakGlass,
-                   FieldCrypto crypto, AuditSink audit, @Value("${medicore.mrn-prefix}") String mrnPrefix) {
+                   FieldCrypto crypto, AuditSink audit, @Value("${medicore.mrn-prefix}") String mrnPrefix, JdbcClient jdbc,
+                   @Value("${medicore.access.restrict-doctors:false}") boolean restrictDoctors) {
+        this.jdbc = jdbc;
+        this.restrictDoctors = restrictDoctors;
         this.patients = patients;
         this.allergies = allergies;
         this.consents = consents;
@@ -202,12 +211,14 @@ public class PatientService {
     @Transactional
     Patient open(UUID id, String action) {
         Patient p = patients.findById(id).orElseThrow(() -> ApiException.notFound("Patient"));
-        if (p.restricted && !CurrentUser.permissions().contains("patient.read.restricted")) {
+        boolean restricted = p.restricted && !CurrentUser.permissions().contains("patient.read.restricted");
+        boolean outsideCare = outsideCare(id);
+        if (restricted || outsideCare) {
             UUID user = CurrentUser.id().orElseThrow();
             if (!breakGlass.existsByPatientIdAndUserIdAndExpiresAtAfter(id, user, Instant.now())) {
-                audit.recordPatient(action, id, "DENIED", Map.of("reason", "RESTRICTED"));
-                throw new ApiException(HttpStatus.FORBIDDEN, "BREAK_GLASS_REQUIRED",
-                        "Restricted record. Use emergency access (break-glass) with a reason if you are treating this patient.");
+                audit.recordPatient(action, id, "DENIED", Map.of("reason", restricted ? "RESTRICTED" : "NOT_YOUR_PATIENT"));
+                throw new ApiException(HttpStatus.FORBIDDEN, "BREAK_GLASS_REQUIRED", (restricted ? "Restricted record." : "Not a patient of your department.")
+                        + " Use emergency access (break-glass) with a reason if you are treating this patient.");
             }
             audit.recordPatient(action, id, "SUCCESS", Map.of("breakGlass", true));
         } else {
@@ -252,7 +263,7 @@ public class PatientService {
         if (CurrentUser.permissions().contains("patient.read.restricted")) return Set.of();
         UUID user = CurrentUser.id().orElseThrow();
         return patients.findAllById(ids).stream()
-                .filter(x -> x.restricted && !breakGlass.existsByPatientIdAndUserIdAndExpiresAtAfter(x.getId(), user, Instant.now()))
+                .filter(x -> (x.restricted || outsideCare(x.getId())) && !breakGlass.existsByPatientIdAndUserIdAndExpiresAtAfter(x.getId(), user, Instant.now()))
                 .map(Patient::getId).collect(Collectors.toSet());
     }
 
@@ -261,6 +272,27 @@ public class PatientService {
     public List<String> insurersOf(UUID patientId) {
         return patients.findById(patientId).orElseThrow(() -> ApiException.notFound("Patient"))
                 .insurance.stream().map(Patient.InsurancePolicy::payerName).distinct().toList();
+    }
+
+    /**
+     * With {@code restrict-doctors} on, a doctor may open only patients their department has to do with: seen, booked,
+     * admitted or operated on by one of its doctors, or referred to it. A plain query across schemas, since every clinical
+     * module can create that tie. A doctor login with no staff profile has no department, so only break-glass remains.
+     */
+    private boolean outsideCare(UUID patientId) {
+        if (!restrictDoctors || CurrentUser.permissions().contains("patient.read.restricted")) return false;
+        if (!(SecurityContextHolder.getContext().getAuthentication() instanceof JwtAuthenticationToken token)) return false;
+        List<String> roles = token.getToken().getClaimAsStringList("roles");
+        if (roles == null || !roles.contains("DOCTOR")) return false;
+        return !jdbc.sql("""
+                with me as (select id, department_id from hr.staff where user_id = :user and staff_type = 'DOCTOR' and deleted_at is null),
+                team as (select s.id from hr.staff s join me on s.id = me.id or s.department_id = me.department_id)
+                select exists (select 1 from clinical.encounter e where e.patient_id = :patient and e.doctor_id in (select id from team))
+                    or exists (select 1 from sched.appointment a where a.patient_id = :patient and a.doctor_id in (select id from team))
+                    or exists (select 1 from inpatient.admission i where i.patient_id = :patient and i.doctor_id in (select id from team))
+                    or exists (select 1 from theatre.surgery t where t.patient_id = :patient and t.surgeon_id in (select id from team))
+                    or exists (select 1 from clinical.referral r join me on r.to_department_id = me.department_id where r.patient_id = :patient)""")
+                .param("user", UUID.fromString(token.getName())).param("patient", patientId).query(Boolean.class).single();
     }
 
     /** Batch lookup for other modules. Restricted patients are returned with their name hidden. */

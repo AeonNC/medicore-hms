@@ -34,6 +34,9 @@ reflects the code as it is then.
 - [x] Step 6: emergency department
 - [x] Step 7: operation theatre
 - [x] Step 8: blood bank
+- [x] Step 9a: doctor access limit, allergy generics, follow-up booking, duplicate donors.
+- [x] Step 9b: inpatient gaps (step 9 complete)
+- [x] Step 10a: shifts, roster, leave, attendance, staff self-service ([plan](plans/stage-10a-rosters-leave-attendance.md))
 - [x] Design basics from step 13: text sizes, colours, tables and menu on phones and tablets
 
 ## To do, in order
@@ -48,7 +51,7 @@ reflects the code as it is then.
 | [x] 6 | Emergency department (`emergency`) | 3–5 | Arrival to outcome journey |
 | [x] 7 | Operation theatre (`theatre`) | 3–5 | Clash-free booking through operation note |
 | [x] 8 | Blood bank (`bloodbank`) | 3–4 | Donation to issue, safety rules enforced |
-| [ ] 9 | Clinical carried-forward items (below) | 6–9.5 | Each has a test |
+| [x] 9 | Clinical carried-forward items (below) | 6–9.5 | Each has a test |
 | [ ] 10 | Rosters, shifts and leave, then payroll (`workforce`, `payroll`) | 6–9 | Locked pay run with payslips |
 | [ ] 11 | Ambulance, diet, housekeeping | 3–5 | Discharge to free bed through housekeeping |
 | [ ] 12 | Birth and death records (`records`) | 1–2 | Numbered, printable record |

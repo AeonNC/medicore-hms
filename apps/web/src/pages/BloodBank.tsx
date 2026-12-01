@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { api, type Schemas } from '../api/client'
+import { api, ApiError, type Schemas } from '../api/client'
 import { useAuth } from '../auth'
 import { bloodWords, dateTime, useFacilityId } from '../shared'
 import { Badge, Button, Card, ErrorNote, Field, Input, PageTitle, Select, Skeleton, Table } from '../ui'
@@ -142,7 +142,16 @@ function Donors({ facilityId }: { facilityId?: string }) {
   const [form, setForm] = useState(blank)
   const [component, setComponent] = useState('PRBC')
   const register = useMutation({
-    mutationFn: () => api('/blood-bank/donors', { method: 'POST', body: { ...form, phone: form.phone || null, facilityId } }),
+    mutationFn: async () => {
+      const body = { ...form, phone: form.phone || null, facilityId }
+      try {
+        return await api('/blood-bank/donors', { method: 'POST', body })
+      } catch (e) {
+        if (!(e instanceof ApiError && e.code === 'POSSIBLE_DUPLICATE_DONOR')) throw e
+        if (!confirm('A donor with this name and birth date is already registered. Is this a different person?')) throw e
+        return api('/blood-bank/donors', { method: 'POST', body: { ...body, confirmNotDuplicate: true } })
+      }
+    },
     onSuccess: () => { setForm(blank); qc.invalidateQueries({ queryKey: ['blood-donors'] }) },
   })
   const donate = useMutation({

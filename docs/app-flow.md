@@ -99,6 +99,10 @@ flowchart LR
 Discharge raises a draft bill for the nights not yet billed, at the rate of the ward occupied each midnight; an interim
 bill can be raised during the stay.
 
+**Staff time (built)**: HR sets shifts and holidays at `/roster`, publishes the week, decides leave at `/leave` and
+records attendance at `/attendance`. Staff see their shifts, request leave and, under daily marking, mark themselves at
+`/my-work`.
+
 ## 6. Planned journeys
 
 | Module | Journey | Screens *(proposed)* |
@@ -109,7 +113,7 @@ bill can be raised during the stay.
 | Emergency (built) | Quick registration (unknown patient allowed) → triage category → tracking board → treat → admit, discharge, transfer or death | `/emergency` |
 | Operation theatre (built) | Request surgery → book theatre and team (clashes refused) → pre-op checklist → safety checklist → operation and anaesthesia notes → recovery → ward | `/theatre` |
 | Blood bank (built) | Donor → donation → screening → components into stock → request → cross-match → issue → return or discard | `/blood-bank` |
-| HR payroll | Salary structure → attendance and leave → draft run → review → finalise and lock → payslips | `/payroll` |
+| HR payroll | Salary structure → draft run → review → finalise and lock → payslips | `/payroll` |
 | Ambulance | Request → assign vehicle → en route → arrived → completed or cancelled | `/ambulance` |
 | Diet | Doctor or dietitian orders diet → ward meal list → delivery marked | `/diet` |
 | Housekeeping | Discharge or transfer raises task → assign → done → bed available | `/housekeeping` |

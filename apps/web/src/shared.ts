@@ -110,3 +110,9 @@ export const surgeryStatus: Record<string, string> = {
 export const bloodWords: Record<string, string> = {
   PRBC: 'Red cells', WHOLE_BLOOD: 'Whole blood', FFP: 'Plasma (FFP)', PLATELETS: 'Platelets', CRYO: 'Cryoprecipitate',
 }
+
+/** A calendar date (no time of day) in words. */
+export const day = (iso?: string) =>
+  iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '—'
+
+export const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)

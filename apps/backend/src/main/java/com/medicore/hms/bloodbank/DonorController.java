@@ -21,7 +21,8 @@ import java.util.*;
 class DonorController {
 
     record DonorRequest(@NotNull UUID facilityId, @NotBlank @Size(max = 120) String name, @NotNull @Pattern(regexp = "MALE|FEMALE|OTHER") String sex,
-                        @NotNull @Past LocalDate dateOfBirth, @Pattern(regexp = "[6-9]\\d{9}") String phone) {}
+                        @NotNull @Past LocalDate dateOfBirth, @Pattern(regexp = "[6-9]\\d{9}") String phone,
+                        Boolean confirmNotDuplicate) {}
 
     record DonationRequest(@Min(100) @Max(600) int volumeMl, @NotEmpty @Size(max = 4) Set<Blood.Component> components) {}
 
@@ -62,6 +63,15 @@ class DonorController {
         FacilityScope.require(req.facilityId(), "bb.donor");
         int age = Period.between(req.dateOfBirth(), LocalDate.now()).getYears();
         if (age < 18 || age > 65) throw new ApiException(HttpStatus.BAD_REQUEST, "DONOR_AGE", "Donors must be 18 to 65 years old");
+        // Same name and birth date, in any facility. A permanently deferred donor must not come back under a new number.
+        List<Boolean> alike = jdbc.sql("select deferred from bloodbank.donor where lower(name) = lower(?) and date_of_birth = ?")
+                .params(req.name().trim(), req.dateOfBirth()).query(Boolean.class).list();
+        if (alike.contains(true)) {
+            throw new ApiException(HttpStatus.CONFLICT, "DONOR_DEFERRED", "A donor with this name and birth date is permanently deferred");
+        }
+        if (!alike.isEmpty() && !Boolean.TRUE.equals(req.confirmNotDuplicate())) {
+            throw new ApiException(HttpStatus.CONFLICT, "POSSIBLE_DUPLICATE_DONOR", "A donor with this name and birth date is already registered");
+        }
         UUID id = Uuid7.next();
         jdbc.sql("insert into bloodbank.donor (id, donor_number, facility_id, name, sex, date_of_birth, phone_enc) values (?, ?, ?, ?, ?, ?, ?)")
                 .params(id, numbers.next("BD"), req.facilityId(), req.name().trim(), req.sex(), req.dateOfBirth(), crypto.encrypt(req.phone()))

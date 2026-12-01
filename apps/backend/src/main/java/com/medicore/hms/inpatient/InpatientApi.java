@@ -26,7 +26,10 @@ final class InpatientApi {
 
     enum DoseStatus { GIVEN, HELD, REFUSED, NOT_AVAILABLE }
 
-    record DoseRequest(@NotNull UUID prescriptionId, @Min(0) int line, @NotNull DoseStatus status, @Size(max = 300) String note) {}
+    record DoseWitness(@NotBlank @Size(max = 100) String username, @NotBlank @Size(max = 200) String password) {}
+
+    record DoseRequest(@NotNull UUID prescriptionId, @Min(0) int line, @NotNull DoseStatus status, @Size(max = 300) String note,
+                       @Valid DoseWitness witness) {}
 
     record DoseErrorRequest(@NotBlank @Size(max = 300) String reason) {}
 
@@ -51,7 +54,7 @@ final class InpatientApi {
                          UUID bedId, String bedCode, String wardName, Admission.Status status, String reason, Instant admittedAt,
                          Instant dischargedAt, List<StayView> stays, SummaryView summary) {}
 
-    record DoseRecord(UUID id, DoseStatus status, String note, Instant administeredAt, String nurseName, String errorReason) {}
+    record DoseRecord(UUID id, DoseStatus status, String note, Instant administeredAt, String nurseName, String errorReason, String witnessName) {}
 
     record MarLine(UUID prescriptionId, int line, String drugName, String strength, String route, String dose, String frequency,
                    String instructions, boolean cancelled, boolean courseComplete, int givenToday, List<DoseRecord> records) {}

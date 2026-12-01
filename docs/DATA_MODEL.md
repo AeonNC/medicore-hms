@@ -123,3 +123,10 @@ double booked), `theatre.checklist` (each stage once), append-only `theatre.note
 
 **Blood bank** (V27): `bloodbank.donor`, `donation` (with its screening results), `unit`, `request`, append-only
 `crossmatch`, and `issue` (a unit is out at most once, by unique index).
+
+**Ward care** (V29): admission status `CANCELLED`; witness columns on `inpatient.medication_administration`; append-only
+`inpatient.nursing_note` and `inpatient.fluid_entry` (a wrong entry is struck out).
+
+**Roster, leave and attendance** (V30, schema `hr`): `work_profile` (weekly off, joining and leaving dates), `shift`,
+`roster_entry` (an exclusion constraint stops overlapping shifts), `holiday`, `leave_type`, `leave_request`,
+`attendance_mark` (one per person per day), `attendance_method` (per facility, from a month) and `locked_month`.
