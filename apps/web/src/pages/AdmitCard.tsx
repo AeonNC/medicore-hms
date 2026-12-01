@@ -34,21 +34,21 @@ export default function AdmitCard({ patientId }: { patientId: string }) {
       ) : (
         <form className="grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); admit.mutate() }}>
           <Field label="Admitting consultant">
-            <Select value={form.doctorId} onChange={(e) => setForm({ ...form, doctorId: e.target.value })}>
+            <Select required value={form.doctorId} onChange={(e) => setForm({ ...form, doctorId: e.target.value })}>
               <option value="">Choose…</option>
               {doctors.data?.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
             </Select>
           </Field>
           <Field label="Bed">
-            <Select value={form.bedId} onChange={(e) => setForm({ ...form, bedId: e.target.value })}>
+            <Select required value={form.bedId} onChange={(e) => setForm({ ...form, bedId: e.target.value })}>
               <option value="">Choose…</option>
               {beds.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
             </Select>
           </Field>
           <div className="sm:col-span-2">
-            <Field label="Reason for admission"><Input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></Field>
+            <Field label="Reason for admission"><Input required pattern=".*\S.*" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></Field>
           </div>
-          <Button type="submit" disabled={!form.doctorId || !form.bedId || !form.reason.trim() || admit.isPending}>Admit</Button>
+          <Button type="submit" disabled={admit.isPending}>Admit</Button>
         </form>
       )}
     </Card>

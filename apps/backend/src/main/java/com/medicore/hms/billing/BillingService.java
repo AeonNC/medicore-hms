@@ -30,17 +30,22 @@ public class BillingService {
     private final TariffRepository tariffs;
     private final BillRepository bills;
     private final PaymentRepository payments;
+    private final RefundRepository refunds;
+    private final ServicePackageRepository packages;
     private final PatientService patients;
     private final StaffDirectory staff;
     private final com.medicore.hms.platform.DocumentNumbers numbers;
     private final AuditSink audit;
     private final ZoneId zone;
 
-    BillingService(TariffRepository tariffs, BillRepository bills, PaymentRepository payments, PatientService patients,
+    BillingService(TariffRepository tariffs, BillRepository bills, PaymentRepository payments, RefundRepository refunds, ServicePackageRepository packages,
+                   PatientService patients,
                    StaffDirectory staff, com.medicore.hms.platform.DocumentNumbers numbers, AuditSink audit, @Value("${medicore.timezone}") String zone) {
         this.tariffs = tariffs;
         this.bills = bills;
         this.payments = payments;
+        this.refunds = refunds;
+        this.packages = packages;
         this.patients = patients;
         this.staff = staff;
         this.numbers = numbers;
@@ -87,6 +92,47 @@ public class BillingService {
         return bills.saveAndFlush(b).getId(); // flushed now: callers reference the bill from plain-SQL rows
     }
 
+    /** So that modules which raised a bill know whether their charge still stands. */
+    @Transactional(readOnly = true)
+    public boolean isCancelled(UUID billId) {
+        return bills.findById(billId).map(b -> b.status == Bill.Status.CANCELLED).orElse(true);
+    }
+
+    /** The current price of a tariff as a line another module can bill. */
+    @Transactional(readOnly = true)
+    public ExternalLine tariffLine(UUID tariffId) {
+        Tariff t = tariffs.findById(tariffId).filter(x -> x.active).orElseThrow(() -> ApiException.notFound("Tariff"));
+        return new ExternalLine(t.name, 1, t.price, t.gstRate);
+    }
+
+    /** What insurance may know about a bill. {@code open}: finalised and still owing. */
+    public record Claimable(UUID patientId, UUID facilityId, boolean open, BigDecimal balance) {}
+
+    @Transactional(readOnly = true)
+    public Claimable claimable(UUID billId) {
+        Bill b = bills.findById(billId).orElseThrow(() -> ApiException.notFound("Bill"));
+        return new Claimable(b.patientId, b.facilityId, b.status == Bill.Status.FINAL && b.balance().signum() > 0, b.balance());
+    }
+
+    /** A settlement from an insurer. The caller has already authorised it against its claim. */
+    @Transactional
+    public void recordInsurancePayment(UUID billId, BigDecimal amount, String reference) {
+        Bill b = bills.findById(billId).orElseThrow(() -> ApiException.notFound("Bill"));
+        receive(b, amount, Payment.Mode.INSURANCE, reference);
+    }
+
+    /**
+     * Money the payment gateway confirms it took. False when the bill cannot receive it (settled meanwhile, cancelled or
+     * a smaller balance), so the caller keeps it for a person to sort out.
+     */
+    @Transactional
+    public boolean receiveOnline(UUID billId, BigDecimal amount, String reference) {
+        Bill b = bills.findById(billId).orElseThrow(() -> ApiException.notFound("Bill"));
+        if (b.status != Bill.Status.FINAL || amount.compareTo(b.balance()) > 0) return false;
+        receive(b, amount, Payment.Mode.ONLINE, reference);
+        return true;
+    }
+
     // ---- tariffs -----------------------------------------------------------------------------------
 
     @Transactional(readOnly = true)
@@ -96,6 +142,7 @@ public class BillingService {
 
     @Transactional
     TariffView createTariff(TariffRequest req) {
+        FacilityScope.require(null, "tariff.manage"); // one price list for every facility
         if (!Set.of(0, 5, 12, 18, 28).contains(req.gstRate().intValue()) || req.gstRate().stripTrailingZeros().scale() > 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_GST_RATE", "GST rate must be 0, 5, 12, 18 or 28 per cent");
         }
@@ -122,7 +169,7 @@ public class BillingService {
                         (date != null ? date : LocalDate.now(zone)).plusDays(1).atStartOfDay(zone).toInstant()))
                 .stream().filter(b -> FacilityScope.allows(b.facilityId, "billing.read")).toList();
         var people = patients.summaries(found.stream().map(b -> b.patientId).toList());
-        return found.stream().map(b -> BillView.of(b, people.get(b.patientId), List.of())).toList();
+        return found.stream().map(b -> BillView.of(b, people.get(b.patientId), List.of(), List.of())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -146,6 +193,37 @@ public class BillingService {
         b.requireStatus(Bill.Status.DRAFT, "change");
         Tariff t = tariffs.findById(req.tariffId()).filter(x -> x.active).orElseThrow(() -> ApiException.notFound("Tariff"));
         b.items.add(Bill.BillLine.of(t.getId(), t.name, req.quantity(), t.price, t.gstRate, BigDecimal.ZERO, null));
+        b.recalculate();
+        return view(b);
+    }
+
+    /** Swaps the quantities a package covers for one line at the package price; anything beyond stays as it was. */
+    @Transactional
+    BillView applyPackage(UUID id, UUID packageId) {
+        Bill b = bill(id, "billing.create");
+        b.requireStatus(Bill.Status.DRAFT, "change");
+        ServicePackage pack = packages.findById(packageId).filter(p -> p.active).orElseThrow(() -> ApiException.notFound("Package"));
+        Map<UUID, Integer> left = new HashMap<>();
+        pack.items.forEach(i -> left.put(i.tariffId(), i.quantity()));
+        List<Bill.BillLine> kept = new ArrayList<>();
+        for (Bill.BillLine line : b.items) {
+            int covered = line.tariffId() == null ? 0 : Math.min(line.quantity(), left.getOrDefault(line.tariffId(), 0));
+            if (covered == 0) {
+                kept.add(line);
+                continue;
+            }
+            if (line.discount().signum() > 0) {
+                throw new ApiException(HttpStatus.CONFLICT, "DISCOUNTED_LINE", "Remove the discount on " + line.description() + " first");
+            }
+            left.merge(line.tariffId(), -covered, Integer::sum);
+            if (line.quantity() > covered) {
+                kept.add(Bill.BillLine.of(line.tariffId(), line.description(), line.quantity() - covered, line.unitPrice(),
+                        line.gstRate(), BigDecimal.ZERO, null));
+            }
+        }
+        kept.add(Bill.BillLine.of(null, "Package: " + pack.name, 1, pack.price, pack.gstRate, BigDecimal.ZERO, null));
+        b.items.clear();
+        b.items.addAll(kept);
         b.recalculate();
         return view(b);
     }
@@ -191,24 +269,45 @@ public class BillingService {
     BillView pay(UUID id, PaymentRequest req) {
         Bill b = bill(id, "payment.collect");
         b.requireStatus(Bill.Status.FINAL, "collect payment on");
+        refuseInsuranceByHand(req.mode());
         if (req.amount().compareTo(b.balance()) > 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "OVERPAYMENT", "Amount exceeds the balance of " + b.balance());
         }
         if (req.mode() != Payment.Mode.CASH && (req.reference() == null || req.reference().isBlank())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "REFERENCE_REQUIRED", "Enter the UPI/card/bank reference number");
         }
-        Payment p = new Payment();
-        p.billId = id;
-        p.receiptNumber = numbers.next("RCP");
-        p.amount = req.amount();
-        p.mode = req.mode();
-        p.reference = req.reference();
-        p.receivedBy = CurrentUser.id().orElse(null);
-        payments.save(p);
-        b.paid = b.paid.add(req.amount());
-        if (b.balance().signum() == 0) b.status = Bill.Status.PAID;
-        bills.saveAndFlush(b);
-        audit.record(null, "PAYMENT_COLLECT", "Bill", id, "SUCCESS", Map.of("receipt", p.receiptNumber, "mode", p.mode, "amount", p.amount.toPlainString()));
+        receive(b, req.amount(), req.mode(), req.reference());
+        return view(b);
+    }
+
+    /** Gives back money already received. The bill stays as it was; the refund is a record of its own. */
+    @Transactional
+    BillView refund(UUID id, RefundRequest req) {
+        Bill b = bill(id, "billing.refund");
+        refuseInsuranceByHand(req.mode());
+        // Only money the patient paid can go back to the patient: an insurer's share is reversed with the insurer.
+        BigDecimal fromInsurer = payments.findByBillIdOrderByReceivedAt(id).stream().filter(p -> p.mode == Payment.Mode.INSURANCE)
+                .map(p -> p.amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal available = b.paid.subtract(fromInsurer).subtract(b.refunded);
+        if (req.amount().compareTo(available) > 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "REFUND_TOO_HIGH", "At most " + available + " can be refunded");
+        }
+        if (req.mode() != Payment.Mode.CASH && (req.reference() == null || req.reference().isBlank())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "REFERENCE_REQUIRED", "Enter the UPI/card/bank reference number");
+        }
+        Refund r = new Refund();
+        r.billId = id;
+        r.refundNumber = numbers.next("REF");
+        r.amount = req.amount();
+        r.mode = req.mode();
+        r.reference = req.reference();
+        r.reason = req.reason().trim();
+        r.refundedBy = CurrentUser.id().orElse(null);
+        r.refundedByName = CurrentUser.name();
+        refunds.save(r);
+        b.refunded = b.refunded.add(req.amount());
+        bills.saveAndFlush(b); // the version column stops two refunds of the same money
+        audit.record(null, "PAYMENT_REFUND", "Bill", id, "SUCCESS", Map.of("refund", r.refundNumber, "mode", r.mode, "amount", r.amount.toPlainString()));
         return view(b);
     }
 
@@ -221,6 +320,35 @@ public class BillingService {
         b.status = Bill.Status.CANCELLED;
         b.cancelReason = reason.trim();
         return view(b);
+    }
+
+    private static void refuseInsuranceByHand(Payment.Mode mode) {
+        if (mode == Payment.Mode.INSURANCE) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MODE_NOT_ALLOWED", "Insurance money is recorded by settling the claim");
+        }
+        if (mode == Payment.Mode.ONLINE) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MODE_NOT_ALLOWED", "Online money is recorded by the payment gateway");
+        }
+    }
+
+    private void receive(Bill b, BigDecimal amount, Payment.Mode mode, String reference) {
+        b.requireStatus(Bill.Status.FINAL, "collect payment on");
+        if (amount.compareTo(b.balance()) > 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "OVERPAYMENT", "Amount exceeds the balance of " + b.balance());
+        }
+        UUID id = b.getId();
+        Payment p = new Payment();
+        p.billId = id;
+        p.receiptNumber = numbers.next("RCP");
+        p.amount = amount;
+        p.mode = mode;
+        p.reference = reference;
+        p.receivedBy = CurrentUser.id().orElse(null);
+        payments.save(p);
+        b.paid = b.paid.add(amount);
+        if (b.balance().signum() == 0) b.status = Bill.Status.PAID;
+        bills.saveAndFlush(b);
+        audit.record(null, "PAYMENT_COLLECT", "Bill", id, "SUCCESS", Map.of("receipt", p.receiptNumber, "mode", p.mode, "amount", p.amount.toPlainString()));
     }
 
     // ---- helpers -----------------------------------------------------------------------------------
@@ -238,6 +366,7 @@ public class BillingService {
 
     private BillView view(Bill b) {
         return BillView.of(b, patients.summaries(List.of(b.patientId)).get(b.patientId),
-                b.getId() == null ? List.of() : payments.findByBillIdOrderByReceivedAt(b.getId()).stream().map(PaymentView::of).toList());
+                b.getId() == null ? List.of() : payments.findByBillIdOrderByReceivedAt(b.getId()).stream().map(PaymentView::of).toList(),
+                b.getId() == null ? List.of() : refunds.findByBillIdOrderByRefundedAt(b.getId()).stream().map(RefundView::of).toList());
     }
 }

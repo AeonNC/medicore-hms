@@ -53,11 +53,26 @@ interface PatientRepository extends JpaRepository<Patient, UUID> {
     @Query("select p from Patient p join p.identifiers i where i.valueHash = :hash")
     List<Patient> findByIdentifierHash(String hash);
 
+    /** The name starts with what was typed. Uses the ordinary index, so it is quick however many patients there are. */
     @Query(value = """
             select * from patient.patient
-            where deleted_at is null and (search_name % lower(:name) or search_name like lower(:name) || '%')
+            where deleted_at is null and search_name like lower(:name) || '%' escape '\\'
+            order by search_name limit 20""", nativeQuery = true)
+    List<Patient> searchByNameStart(String name);
+
+    /** The typed text is somewhere in the name, such as a surname alone. Not ranked, so it can stop at the first twenty. */
+    @Query(value = """
+            select * from patient.patient
+            where deleted_at is null and search_name like '%' || lower(:name) || '%' escape '\\'
+            limit 20""", nativeQuery = true)
+    List<Patient> searchByNameContaining(String name);
+
+    /** Close spellings, best first. Slow on a big table, so it only runs when the quicker searches found too few. */
+    @Query(value = """
+            select * from patient.patient
+            where deleted_at is null and search_name % lower(:name)
             order by similarity(search_name, lower(:name)) desc limit 20""", nativeQuery = true)
-    List<Patient> searchByName(String name);
+    List<Patient> searchByNameFuzzy(String name);
 
     @Query(value = "select nextval('patient.mrn_seq')", nativeQuery = true)
     long nextMrnNumber();

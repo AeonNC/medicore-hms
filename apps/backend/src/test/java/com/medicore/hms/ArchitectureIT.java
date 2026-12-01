@@ -14,7 +14,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ArchitectureIT extends IntegrationTest {
 
     /** Endpoints reachable without a token; everything else under /api must declare its permission. */
-    private static final Set<String> PUBLIC = Set.of("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout");
+    private static final Set<String> PUBLIC = Set.of("/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout",
+            "/api/v1/public/appointment-requests", "/api/v1/public/events",
+            "/api/v1/public/payment-webhook",
+            "/api/v1/portal/activate", "/api/v1/portal/sign-in", "/api/v1/portal/sms-code", "/api/v1/portal/sms-sign-in");
 
     @Autowired @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mappings;
 

@@ -1,0 +1,68 @@
+package com.medicore.hms;
+
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executors;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.http.HttpMethod.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+class LeaveIT extends WorkforceTest {
+
+    private static final String LEAVE = "/api/v1/hr/leave";
+    private static final LocalDate MONDAY = LocalDate.of(2028, 6, 5);
+
+    @Test
+    void weeklyOffsAndHolidaysAreNotCountedAndOverlapsAreRefused() throws Exception {
+        String type = leaveType(true, "null");
+        call(POST, "/api/v1/hr/holidays", hr, "{\"facilityId\":\"%s\",\"day\":\"%s\",\"name\":\"H\"}"
+                .formatted(facility, MONDAY.plusDays(1))).andExpect(status().isCreated());
+        // Saturday to Tuesday: Sunday is off, Tuesday a holiday.
+        call(POST, LEAVE, hr, leave(staffId, type, MONDAY.minusDays(2), MONDAY.plusDays(1), false))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.days").value(2.0));
+        call(POST, LEAVE, hr, leave(staffId, type, MONDAY, MONDAY, true)).andExpect(jsonPath("$.code").value("LEAVE_OVERLAP"));
+        call(POST, LEAVE, hr, leave(staffId, type, MONDAY.plusDays(6), MONDAY.plusDays(6), false))
+                .andExpect(jsonPath("$.code").value("NO_WORKING_DAYS"));
+        call(POST, LEAVE, hr, leave(staffId, type, MONDAY.plusDays(2), MONDAY.plusDays(3), true))
+                .andExpect(jsonPath("$.code").value("HALF_DAY_ONE_DATE"));
+    }
+
+    @Test
+    void anAllowanceCannotBeExceeded() throws Exception {
+        String type = leaveType(true, "2");
+        call(POST, LEAVE, hr, leave(staffId, type, MONDAY, MONDAY.plusDays(2), false)).andExpect(jsonPath("$.code").value("ALLOWANCE_EXCEEDED"));
+        call(POST, LEAVE, hr, leave(staffId, type, MONDAY, MONDAY, false)).andExpect(status().isCreated());
+        call(POST, LEAVE, hr, leave(staffId, type, MONDAY.plusDays(2), MONDAY.plusDays(2), true)).andExpect(status().isCreated());
+        call(POST, LEAVE, hr, leave(staffId, type, MONDAY.plusDays(3), MONDAY.plusDays(3), false))
+                .andExpect(jsonPath("$.code").value("ALLOWANCE_EXCEEDED"));
+        call(GET, LEAVE + "/balances?staffId=" + staffId, hr).andExpect(status().isOk());
+    }
+
+    @Test
+    void decisionsAreMadeOnceAndNeverOnOnesOwnLeave() throws Exception {
+        String type = leaveType(false, "null");
+        String ownName = userAt(facility, "HR_MANAGER");
+        String own = staff(ownName), ownHr = bearer(ownName);
+        String mine = read(call(POST, LEAVE, ownHr, leave(own, type, MONDAY, MONDAY, false)), "$.id");
+        call(POST, LEAVE + "/%s/decision".formatted(mine), ownHr, "{\"approve\":true}").andExpect(jsonPath("$.code").value("OWN_LEAVE"));
+        call(POST, LEAVE + "/%s/decision".formatted(mine), hr, "{\"approve\":true}").andExpect(jsonPath("$.status").value("APPROVED"));
+        call(POST, LEAVE + "/%s/decision".formatted(mine), hr, "{\"approve\":false}").andExpect(jsonPath("$.code").value("NOT_PENDING"));
+        call(POST, LEAVE + "/%s/cancel".formatted(mine), ownHr).andExpect(jsonPath("$.code").value("OWN_LEAVE"));
+        call(POST, LEAVE + "/%s/cancel".formatted(mine), hr).andExpect(jsonPath("$.status").value("CANCELLED"));
+        call(GET, LEAVE + "?facilityId=" + facility, bearer(userAt(facility(), "HR_MANAGER"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void twoOverlappingRequestsAtOnceCannotBothBeSaved() throws Exception {
+        String body = leave(staffId, leaveType(true, "null"), MONDAY, MONDAY, false);
+        Callable<Integer> request = () -> call(POST, LEAVE, hr, body).andReturn().getResponse().getStatus();
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var results = pool.invokeAll(List.of(request, request));
+            assertThat(List.of(results.get(0).get(), results.get(1).get())).containsExactlyInAnyOrder(201, 409);
+        }
+    }
+}

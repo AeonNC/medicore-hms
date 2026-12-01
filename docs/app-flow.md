@@ -46,6 +46,14 @@ administrators reset either from **Users**.
 | `/staff` | Staff | `staff.read` |
 | `/admin/departments`, `/admin/users`, `/admin/roles` | Administration | `org.read`, `user.read`, `role.read` |
 | `/audit` | Audit log | `audit.read` |
+| `/insurance` | Insurance claims | `insurance.read` |
+| `/matching` | Payment matching | `billing.reconcile` |
+| `/assets` | Asset register | `asset.read` |
+| `/emergency` | Emergency arrivals and tracking board | `emergency.read` |
+| `/theatre`, `/theatre/:id` | Operating list and theatres; one operation | `ot.read` |
+| `/blood-bank` | Requests, stock, screening and donors | `bb.read` |
+| `/radiology`, `/radiology/:id` | Imaging worklist, alerts, procedures; one order | `rad.read` |
+| `/lab`, `/lab/:id` | Lab worklist, alerts, catalog; one order | `lab.read` |
 
 ## 3. Outpatient visit (Built)
 
@@ -88,27 +96,35 @@ flowchart LR
   RO --> DS[Discharge summary] --> DC[Discharge: bed to cleaning]
 ```
 
-Gap: bed days and ward charges are not billed yet.
+Discharge raises a draft bill for the nights not yet billed, at the rate of the ward occupied each midnight; an interim
+bill can be raised during the stay.
+
+**Staff time (built)**: HR sets shifts and holidays at `/roster`, publishes the week, decides leave at `/leave` and
+records attendance at `/attendance`. Staff see their shifts, request leave and, under daily marking, mark themselves at
+`/my-work`.
+
+**Payroll (built)**: at `/payroll`, set pay components and each salary, start a month's pay run, check warnings, adjust,
+recalculate, then finalise once the month has ended. Payslips appear on `/my-work` and print to PDF.
+
+**Support services (built)**: vacated beds appear at `/housekeeping`; diets and meals at `/diet`; trips at `/ambulance`.
+
+**Birth and death records (built)**: draft at `/records`, a second person verifies and registers, print from the list;
+a correction is a new record.
 
 ## 6. Planned journeys
 
 | Module | Journey | Screens *(proposed)* |
 |---|---|---|
-| Lab | Order from visit or stay → collect and label sample → receive → enter result → validate → critical alert → report | `/lab` |
-| Radiology | Order → schedule → perform → report → sign | `/radiology` |
+| Lab (built) | Order from visit or stay → collect and label sample → receive → enter result → validate → critical alert → report | `/lab` |
+| Radiology (built) | Order → schedule → perform → report → sign | `/radiology` |
 | Billing and insurance | Collect charges → apply package or discount → pre-authorisation → claim → settlement → reconcile; refunds | `/billing`, `/claims` |
-| Emergency | Quick registration (unknown patient allowed) → triage category → tracking board → treat → admit, discharge, transfer or death | `/emergency` |
-| Operation theatre | Request surgery → book theatre and team (clashes refused) → pre-op checklist → safety checklist → operation and anaesthesia notes → recovery → ward | `/theatre` |
-| Blood bank | Donor → donation → screening → components into stock → request → cross-match → issue → return or discard | `/blood-bank` |
-| HR payroll | Salary structure → attendance and leave → draft run → review → finalise and lock → payslips | `/payroll` |
-| Ambulance | Request → assign vehicle → en route → arrived → completed or cancelled | `/ambulance` |
-| Diet | Doctor or dietitian orders diet → ward meal list → delivery marked | `/diet` |
-| Housekeeping | Discharge or transfer raises task → assign → done → bed available | `/housekeeping` |
-| Birth and death | Record from stay or emergency → verify → number assigned → print; corrections add a new entry | `/records` |
+| Emergency (built) | Quick registration (unknown patient allowed) → triage category → tracking board → treat → admit, discharge, transfer or death | `/emergency` |
+| Operation theatre (built) | Request surgery → book theatre and team (clashes refused) → pre-op checklist → safety checklist → operation and anaesthesia notes → recovery → ward | `/theatre` |
+| Blood bank (built) | Donor → donation → screening → components into stock → request → cross-match → issue → return or discard | `/blood-bank` |
 | Offline | Work offline → outbox → sync → resolve conflicts ([OFFLINE_SYNC.md](OFFLINE_SYNC.md)) | `/sync` |
-| Patient portal | Patient signs in → appointments, reports, bills, consents | separate area |
+| Patient portal (built) | Reception gives a one-time code (or SMS code) → patient sets a password → appointments, reports, bills, consents | `/portal/` |
 
-## 7. Public website (Planned)
+## 7. Public website (Built)
 
 ```mermaid
 flowchart LR
@@ -125,7 +141,7 @@ flowchart LR
 On the first visit a cookie banner appears; optional scripts load only after consent. A request from the form is a lead
 that reception confirms by phone; it never creates or reads a patient record by itself.
 
-## 8. Behaviour on every screen (Planned standard)
+## 8. Behaviour on every screen (standard; partly built, see plans/stage-13-screen-quality.md)
 
 | State | Behaviour |
 |---|---|
@@ -134,4 +150,5 @@ that reception confirms by phone; it never creates or reads a patient record by 
 | Field error | Message beside the field, focus moves to the first error, typed values kept |
 | Server error | Plain message with the request ID; retry where safe |
 | No permission | Screen hidden; direct address returns home |
+| Unknown address | "Page not found" |
 | Edited by someone else | Says so and offers to reload (`VERSION_CONFLICT`) |

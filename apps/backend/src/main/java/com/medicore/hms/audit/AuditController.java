@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,14 +22,18 @@ class AuditController {
     record AuditEntry(long seq, OffsetDateTime occurredAt, UUID actorId, String action, String resourceType,
                       UUID resourceId, String outcome, String requestId, String detail) {}
 
-    record Verification(boolean ok, long checked, Long firstBad) {}
+    record Verification(boolean ok, long checked, Long firstBad, long anchorsChecked, long anchorsBad) {}
+
+    record AnchorView(java.time.Instant at, long position, String hash) {}
 
     private final JdbcClient jdbc;
     private final AuditService audit;
+    private final AuditAnchor anchors;
 
-    AuditController(JdbcClient jdbc, AuditService audit) {
+    AuditController(JdbcClient jdbc, AuditService audit, AuditAnchor anchors) {
         this.jdbc = jdbc;
         this.audit = audit;
+        this.anchors = anchors;
     }
 
     /** Newest first; page with `beforeSeq` = the last seq of the previous page. Viewing the trail is itself audited. */
@@ -59,6 +64,24 @@ class AuditController {
     Verification verify() {
         FacilityScope.require(null, "audit.read");
         audit.seal();
-        return jdbc.sql("select ok, checked, first_bad from audit.verify()").query(Verification.class).single();
+        var chain = jdbc.sql("select ok, checked, first_bad from audit.verify()")
+                .query((rs, i) -> new Object[]{rs.getBoolean(1), rs.getLong(2), rs.getObject(3, Long.class)}).single();
+        var written = anchors.check();
+        // Rows rewritten after they were anchored fail the whole check, even with the chain recomputed.
+        return new Verification((boolean) chain[0] && written.bad() == 0, (long) chain[1], (Long) chain[2], written.checked(), written.bad());
+    }
+
+    /** Writes the head of the chain to the anchor file now. The scheduled job does the same each night. */
+    @PostMapping("/anchor")
+    @PreAuthorize("hasAuthority('audit.anchor')")
+    AnchorView anchor() {
+        FacilityScope.require(null, "audit.anchor");
+        if (!anchors.configured()) {
+            throw new com.medicore.hms.platform.ApiException(org.springframework.http.HttpStatus.CONFLICT, "ANCHOR_NOT_CONFIGURED",
+                    "Set AUDIT_ANCHOR_FILE to a file on separate storage");
+        }
+        audit.record("AUDIT_ANCHOR", "AuditLog", null);
+        var a = anchors.write();
+        return new AnchorView(a.at(), a.position(), a.hash());
     }
 }

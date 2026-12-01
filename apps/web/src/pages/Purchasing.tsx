@@ -4,6 +4,7 @@ import { api, type Schemas } from '../api/client'
 import { useAuth } from '../auth'
 import { HOSPITAL_TZ, inr, todayISO, useStores } from '../shared'
 import { Badge, Button, Card, ErrorNote, Field, Input, PageTitle, Select, Table } from '../ui'
+import SupplierReturnCard from './SupplierReturnCard'
 
 type Line = { itemId: string; quantity: string; unitPrice: string; batchNo: string; expiryDate: string; mrp: string }
 const blank: Line = { itemId: '', quantity: '', unitPrice: '', batchNo: '', expiryDate: '', mrp: '' }
@@ -111,6 +112,8 @@ export default function Purchasing() {
             ))}
           </Table>
         </Card>
+
+        {can('purchase.manage') && storeId && <SupplierReturnCard key={storeId} storeId={storeId} />}
 
         <Card title="Goods received">
           <Table head={['GRN', 'Supplier', 'Invoice', 'Received', 'By']} empty={grns.data?.length === 0}>

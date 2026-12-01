@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, ApiError, type Schemas } from '../api/client'
@@ -150,10 +151,10 @@ export function Prescriptions({ e, canWrite, act, patientName }: { e: E; canWrit
               <div key={i} className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2 sm:grid-cols-4">
                 <Input placeholder="Drug (generic name)" value={l.drugName} onChange={(ev) => set(i, 'drugName', ev.target.value)} aria-label={`Drug ${i + 1}`} />
                 <Input placeholder="Strength, e.g. 500 mg" value={l.strength} onChange={(ev) => set(i, 'strength', ev.target.value)} />
-                <Select value={l.form} onChange={(ev) => set(i, 'form', ev.target.value)}>{FORMS.map((f) => <option key={f}>{f}</option>)}</Select>
-                <Select value={l.route} onChange={(ev) => set(i, 'route', ev.target.value)}>{ROUTES.map((f) => <option key={f}>{f}</option>)}</Select>
+                <Select value={l.form} onChange={(ev) => set(i, 'form', ev.target.value)}>{FORMS.map((f) => <option key={f} value={f}>{words(f)}</option>)}</Select>
+                <Select value={l.route} onChange={(ev) => set(i, 'route', ev.target.value)}>{ROUTES.map((f) => <option key={f} value={f}>{words(f)}</option>)}</Select>
                 <Input placeholder="Dose" value={l.dose} onChange={(ev) => set(i, 'dose', ev.target.value)} />
-                <Select value={l.frequency} onChange={(ev) => set(i, 'frequency', ev.target.value)}>{FREQ.map((f) => <option key={f}>{f}</option>)}</Select>
+                <Select value={l.frequency} onChange={(ev) => set(i, 'frequency', ev.target.value)}>{FREQ.map((f) => <option key={f} value={f}>{words(f)}</option>)}</Select>
                 <Input type="number" min={1} max={365} value={l.durationDays} onChange={(ev) => set(i, 'durationDays', Number(ev.target.value))} aria-label="Days" />
                 <Input placeholder="Instructions, e.g. after food" value={l.instructions} onChange={(ev) => set(i, 'instructions', ev.target.value)} />
               </div>
@@ -204,13 +205,13 @@ export function Referrals({ e, canWrite, act }: Props) {
       </ul>
       {canWrite && (
         <form className="grid gap-2 sm:grid-cols-2" onSubmit={(ev) => { ev.preventDefault(); act({ path: '/referrals', body: form }); setForm({ ...form, reason: '' }) }}>
-          <Select value={form.toDepartmentId} onChange={(ev) => setForm({ ...form, toDepartmentId: ev.target.value })} aria-label="Refer to department">
+          <Select required value={form.toDepartmentId} onChange={(ev) => setForm({ ...form, toDepartmentId: ev.target.value })} aria-label="Refer to department">
             <option value="">Refer to…</option>
             {departments.data?.filter((d) => d.type === 'CLINICAL' || d.type === 'DIAGNOSTIC').map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </Select>
           <Select value={form.urgency} onChange={(ev) => setForm({ ...form, urgency: ev.target.value })}><option>ROUTINE</option><option>URGENT</option></Select>
-          <Input className="sm:col-span-2" placeholder="Reason" value={form.reason} onChange={(ev) => setForm({ ...form, reason: ev.target.value })} />
-          <Button type="submit" disabled={!form.toDepartmentId || !form.reason.trim()}>Refer</Button>
+          <Input required pattern=".*\S.*" className="sm:col-span-2" placeholder="Reason" value={form.reason} onChange={(ev) => setForm({ ...form, reason: ev.target.value })} />
+          <Button type="submit">Refer</Button>
         </form>
       )}
     </Card>

@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { api, type Schemas } from '../api/client'
+import { api, ApiError, type Schemas } from '../api/client'
 import { useAuth } from '../auth'
 import PatientBanner from '../PatientBanner'
 import { dateTime, printSlip, todayISO, useFreeBeds } from '../shared'
 import { Badge, Button, Card, ErrorNote, Field, Input, Select, Skeleton, Table } from '../ui'
+import Nursing from './Nursing'
+import StartClaim from './StartClaim'
 
 type A = Schemas['AdmissionView']
 
@@ -30,7 +32,8 @@ export default function Admission() {
     <>
       {patient.data && <PatientBanner patient={patient.data} />}
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Badge tone={admitted ? 'amber' : 'green'}>{admitted ? 'Admitted' : 'Discharged'}</Badge>
+        <Badge tone={admitted ? 'amber' : a.status === 'CANCELLED' ? 'red' : 'green'}>{admitted ? 'Admitted' : a.status === 'CANCELLED' ? 'Cancelled' : 'Discharged'}</Badge>
+        {admitted && can('admission.manage') && <CancelAdmission admissionId={a.id!} />}
         <span className="font-mono">{a.admissionNumber}</span>
         <span>{a.wardName} · bed <b>{a.bedCode}</b></span>
         <span className="text-slate-600">under {a.doctorName} since {dateTime(a.admittedAt)} · {a.reason}</span>
@@ -38,13 +41,53 @@ export default function Admission() {
           <Link className="font-medium text-brand-700 hover:underline" to={`/encounters/${a.encounterId}`}>Vitals, rounds notes &amp; prescriptions</Link>
         )}
       </div>
+      {can('billing.create') && <NightCharges admissionId={a.id!} />}
+      {can('insurance.manage') && a.patient?.id && <StartClaim patientId={a.patient.id} />}
       <div className="space-y-6">
         {can('encounter.read') && <Mar admission={a} canWrite={admitted && can('mar.write')} />}
+        {can('encounter.read') && <Nursing admissionId={a.id!} canWrite={admitted && can('mar.write')} />}
         <div className="grid gap-6 lg:grid-cols-2">
           <Beds admission={a} canMove={admitted && can('admission.manage')} />
           {can('encounter.read') && <Discharge key={a.status} admission={a} canWrite={admitted && can('discharge.write')} />}
         </div>
       </div>
+    </>
+  )
+}
+
+/** Discharge bills the bed by itself; this raises an interim bill for the nights that have already ended. */
+function NightCharges({ admissionId }: { admissionId: string }) {
+  const bill = useMutation({
+    mutationFn: () => api<Schemas['BedChargeView']>(`/inpatient/admissions/${admissionId}/charges`, { method: 'POST' }),
+  })
+  const r = bill.data
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-3">
+      <Button variant="secondary" disabled={bill.isPending} onClick={() => bill.mutate()}>Bill bed nights so far</Button>
+      {r && (
+        <span role="status">
+          {r.billId ? <><Link className="text-brand-700 underline" to={`/bills/${r.billId}`}>Draft bill</Link> for {r.nights} night(s).</> : 'Nothing billed.'}
+          {!!r.unpricedNights && ` ${r.unpricedNights} night(s) are in a ward with no daily rate.`}
+        </span>
+      )}
+      <ErrorNote error={bill.error} />
+    </div>
+  )
+}
+
+function CancelAdmission({ admissionId }: { admissionId: string }) {
+  const qc = useQueryClient()
+  const cancel = useMutation({
+    mutationFn: (reason: string) => api(`/inpatient/admissions/${admissionId}/cancel`, { method: 'POST', body: { reason } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admission', admissionId] }),
+  })
+  return (
+    <>
+      <Button variant="danger" onClick={() => {
+        const reason = prompt('Why was this admission a mistake?')?.trim()
+        if (reason) cancel.mutate(reason)
+      }}>Cancel this admission</Button>
+      <ErrorNote error={cancel.error} />
     </>
   )
 }
@@ -64,8 +107,16 @@ function Mar({ admission, canWrite }: { admission: A; canWrite: boolean }) {
       note = prompt(status === 'GIVEN' ? `Why is ${l.drugName} being given now?` : `Why was ${l.drugName} not given?`)
       if (!note?.trim()) return
     } else if (!confirm(`Record ${l.drugName} ${l.dose} (${l.route}) as given now?`)) return
-    write.mutate({ path: '', body: { prescriptionId: l.prescriptionId, line: l.line, status, note } })
+    const body = { prescriptionId: l.prescriptionId, line: l.line, status, note }
+    // The server decides what is controlled; if it asks for a witness, the same dose is held until one signs.
+    write.mutate({ path: '', body }, { onError: (e) => e instanceof ApiError && e.code === 'WITNESS_REQUIRED' && setPending({ body, name: l.drugName! }) })
   }
+  const [pending, setPending] = useState<{ body: object; name: string }>()
+  const [witness, setWitness] = useState({ username: '', password: '' })
+  const sign = () => write.mutate({ path: '', body: { ...pending!.body, witness } }, {
+    onSuccess: () => { setPending(undefined); setWitness({ username: '', password: '' }) },
+    onError: () => setWitness((w) => ({ ...w, password: '' })),
+  })
   const strike = (recordId: string) => {
     const reason = prompt('What is wrong with this entry? It stays visible, struck through.')
     if (reason?.trim()) write.mutate({ path: `/${recordId}/error`, body: { reason } })
@@ -74,6 +125,15 @@ function Mar({ admission, canWrite }: { admission: A; canWrite: boolean }) {
   return (
     <Card title="Medication record">
       <ErrorNote error={mar.error ?? write.error} />
+      {pending && (
+        <form className="mb-4 flex flex-wrap items-end gap-2 rounded-lg bg-amber-50 p-3 ring-1 ring-amber-200" onSubmit={(e) => { e.preventDefault(); sign() }}>
+          <p className="w-full font-medium text-amber-900">{pending.name} is a controlled drug: a second person signs with their own password.</p>
+          <Field label="Witness username"><Input required autoComplete="off" value={witness.username} onChange={(e) => setWitness({ ...witness, username: e.target.value })} /></Field>
+          <Field label="Witness password"><Input required type="password" autoComplete="off" value={witness.password} onChange={(e) => setWitness({ ...witness, password: e.target.value })} /></Field>
+          <Button type="submit" disabled={write.isPending}>Record with witness</Button>
+          <Button type="button" variant="secondary" onClick={() => setPending(undefined)}>Cancel</Button>
+        </form>
+      )}
       <Table head={['Medicine', 'Order', 'Today', 'History', '']} empty={mar.data?.length === 0}>
         {mar.data?.map((l) => (
           <tr key={`${l.prescriptionId}-${l.line}`} className="align-top">
@@ -91,7 +151,7 @@ function Mar({ admission, canWrite }: { admission: A; canWrite: boolean }) {
                   <li key={r.id}>
                     <span className={r.errorReason ? 'text-slate-400 line-through' : ''}>
                       <Badge tone={r.status === 'GIVEN' ? 'green' : 'amber'}>{r.status?.replace('_', ' ')}</Badge>{' '}
-                      {dateTime(r.administeredAt)} · {r.nurseName}{r.note && ` · ${r.note}`}
+                      {dateTime(r.administeredAt)} · {r.nurseName}{r.witnessName && ` · witness ${r.witnessName}`}{r.note && ` · ${r.note}`}
                     </span>
                     {r.errorReason ? <span className="ml-1 text-slate-500">entered in error: {r.errorReason}</span>
                       : canWrite && <button type="button" className="ml-2 min-h-11 text-brand-700 hover:underline" onClick={() => strike(r.id!)}>Mark as error</button>}
@@ -143,14 +203,14 @@ function Beds({ admission, canMove }: { admission: A; canMove: boolean }) {
       {canMove && (
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); move.mutate() }}>
           <Field label="Move to bed">
-            <Select value={form.bedId} onChange={(e) => setForm({ ...form, bedId: e.target.value })}>
+            <Select required value={form.bedId} onChange={(e) => setForm({ ...form, bedId: e.target.value })}>
               <option value="">Choose…</option>
               {beds.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
             </Select>
           </Field>
-          <Field label="Reason for move"><Input value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></Field>
+          <Field label="Reason for move"><Input required pattern=".*\S.*" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} /></Field>
           <ErrorNote error={move.error} />
-          <Button type="submit" variant="secondary" disabled={!form.bedId || !form.reason.trim() || move.isPending}>Transfer</Button>
+          <Button type="submit" variant="secondary" disabled={move.isPending}>Transfer</Button>
         </form>
       )}
     </Card>

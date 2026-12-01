@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -25,7 +26,10 @@ final class InpatientApi {
 
     enum DoseStatus { GIVEN, HELD, REFUSED, NOT_AVAILABLE }
 
-    record DoseRequest(@NotNull UUID prescriptionId, @Min(0) int line, @NotNull DoseStatus status, @Size(max = 300) String note) {}
+    record DoseWitness(@NotBlank @Size(max = 100) String username, @NotBlank @Size(max = 200) String password) {}
+
+    record DoseRequest(@NotNull UUID prescriptionId, @Min(0) int line, @NotNull DoseStatus status, @Size(max = 300) String note,
+                       @Valid DoseWitness witness) {}
 
     record DoseErrorRequest(@NotBlank @Size(max = 300) String reason) {}
 
@@ -42,13 +46,15 @@ final class InpatientApi {
         }
     }
 
+    record BedChargeView(UUID billId, int nights, BigDecimal total, int unpricedNights) {}
+
     record StayView(String bedCode, String wardName, Instant fromAt, Instant toAt, String reason, String movedByName) {}
 
     record AdmissionView(UUID id, String admissionNumber, PatientSummary patient, UUID encounterId, UUID facilityId, String doctorName,
                          UUID bedId, String bedCode, String wardName, Admission.Status status, String reason, Instant admittedAt,
                          Instant dischargedAt, List<StayView> stays, SummaryView summary) {}
 
-    record DoseRecord(UUID id, DoseStatus status, String note, Instant administeredAt, String nurseName, String errorReason) {}
+    record DoseRecord(UUID id, DoseStatus status, String note, Instant administeredAt, String nurseName, String errorReason, String witnessName) {}
 
     record MarLine(UUID prescriptionId, int line, String drugName, String strength, String route, String dose, String frequency,
                    String instructions, boolean cancelled, boolean courseComplete, int givenToday, List<DoseRecord> records) {}
@@ -91,6 +97,13 @@ class InpatientController {
     @PreAuthorize("hasAuthority('admission.manage')")
     InpatientApi.AdmissionView transfer(@PathVariable UUID id, @Valid @RequestBody InpatientApi.BedMoveRequest req) {
         return inpatient.transfer(id, req);
+    }
+
+    /** Interim bill for the nights not yet billed. Discharge does this by itself. */
+    @PostMapping("/{id}/charges")
+    @PreAuthorize("hasAuthority('billing.create')")
+    InpatientApi.BedChargeView billNights(@PathVariable UUID id) {
+        return inpatient.billNights(id);
     }
 
     @GetMapping("/{id}/mar")

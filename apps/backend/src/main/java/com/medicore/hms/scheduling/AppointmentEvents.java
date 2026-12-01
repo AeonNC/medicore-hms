@@ -10,4 +10,6 @@ public final class AppointmentEvents {
     public record CheckedIn(UUID appointmentId, UUID patientId, UUID doctorId, UUID facilityId) {}
 
     public record Cancelled(UUID appointmentId) {}
+
+    public record Booked(UUID appointmentId, UUID patientId, java.time.Instant startAt) {}
 }

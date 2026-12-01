@@ -1,5 +1,6 @@
 package com.medicore.hms.clinical;
 
+import com.medicore.hms.inventory.DrugNames;
 import com.medicore.hms.platform.FacilityScope;
 import com.medicore.hms.patient.PatientService;
 import com.medicore.hms.platform.ApiException;
@@ -37,9 +38,11 @@ class ClinicalService {
     private final AuditSink audit;
     private final ZoneId zone;
 
+    private final DrugNames drugNames;
+
     ClinicalService(EncounterRepository encounters, VitalSignRepository vitals, NoteRepository notes, DiagnosisRepository diagnoses,
                     PrescriptionRepository prescriptions, ReferralRepository referrals, Icd10Repository icd10, PatientService patients,
-                    StaffDirectory staff, SchedulingService scheduling, AuditSink audit, @Value("${medicore.timezone}") String zone) {
+                    StaffDirectory staff, SchedulingService scheduling, AuditSink audit, DrugNames drugNames, @Value("${medicore.timezone}") String zone) {
         this.encounters = encounters;
         this.vitals = vitals;
         this.notes = notes;
@@ -51,6 +54,7 @@ class ClinicalService {
         this.staff = staff;
         this.scheduling = scheduling;
         this.audit = audit;
+        this.drugNames = drugNames;
         this.zone = ZoneId.of(zone);
     }
 
@@ -84,14 +88,15 @@ class ClinicalService {
                 ? encounters.findByPatientIdOrderByStartedAtDesc(patientId)
                 : encounters.findByFacilityIdAndStartedAtBetweenOrderByStartedAt(facilityId,
                         date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant()))
-                .stream().filter(x -> FacilityScope.allows(x.facilityId, "encounter.read") && (patientId != null || !x.type.equals("IPD"))).toList();
+                .stream().filter(x -> FacilityScope.allows(x.facilityId, "encounter.read") && (patientId != null || x.type.equals("OPD"))).toList();
         var people = patients.summaries(found.stream().map(x -> x.patientId).toList());
         var doctors = staff.summaries(found.stream().map(x -> x.doctorId).toList());
+        var hidden = patients.hiddenFromCurrentUser(people.keySet());
         Set<UUID> withVitals = new HashSet<>();
         vitals.findByEncounterIdIn(found.stream().map(Encounter::getId).toList()).forEach(v -> withVitals.add(v.encounterId));
         return found.stream().map(x -> new EncounterSummary(x.getId(), people.get(x.patientId), x.appointmentId,
                 Optional.ofNullable(doctors.get(x.doctorId)).map(StaffDirectory.StaffSummary::fullName).orElse(null),
-                x.status, x.triagePriority, x.chiefComplaint, x.startedAt, withVitals.contains(x.getId()))).toList();
+                x.status, x.triagePriority, hidden.contains(x.patientId) ? "Restricted" : x.chiefComplaint, x.startedAt, withVitals.contains(x.getId()))).toList();
     }
 
     @Transactional
@@ -251,7 +256,7 @@ class ClinicalService {
         e.requireOpen();
         List<String> allergies = patients.activeDrugAllergies(e.patientId);
         List<String> clashes = req.items().stream().map(PrescriptionItemInput::drugName)
-                .filter(drug -> allergies.stream().anyMatch(a -> matches(drug, a))).toList();
+                .filter(drug -> allergies.stream().anyMatch(a -> drugNames.mayBeSame(drug, a))).toList();
         boolean overridden = req.allergyOverride() != null && req.allergyOverride().trim().length() >= 10;
         if (!clashes.isEmpty() && !overridden) {
             throw new ApiException(HttpStatus.CONFLICT, "ALLERGY_CONFLICT",
@@ -305,6 +310,9 @@ class ClinicalService {
         Encounter e = encounter(id, "note.write", "ENCOUNTER_FINISH");
         e.requireOpen();
         if (e.type.equals("IPD")) throw new ApiException(HttpStatus.CONFLICT, "USE_DISCHARGE", "An inpatient visit closes at discharge");
+        if (e.type.equals("EMERGENCY")) {
+            throw new ApiException(HttpStatus.CONFLICT, "USE_OUTCOME", "An emergency visit closes with its outcome on the emergency board");
+        }
         List<ClinicalNote> list = notes.findByEncounterIdOrderByCreatedAt(id);
         if (list.stream().noneMatch(n -> n.status == ClinicalNote.Status.SIGNED)) {
             throw new ApiException(HttpStatus.CONFLICT, "NOTE_REQUIRED", "Sign a consultation note before finishing the visit");
@@ -333,11 +341,6 @@ class ClinicalService {
     }
 
     /** Case-insensitive match either way round ("Amoxicillin" vs allergy "amoxicillin", "Augmentin (amoxicillin)" ...). */
-    private static boolean matches(String drug, String allergy) {
-        String d = drug.toLowerCase(Locale.ROOT), a = allergy.toLowerCase(Locale.ROOT).trim();
-        return !a.isEmpty() && (d.contains(a) || a.contains(d.trim()));
-    }
-
     private static boolean isBlank(String s) {
         return s == null || s.isBlank();
     }

@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -41,16 +42,16 @@ export function Allergies({ patient }: P) {
       </Table>
       {can('allergy.write') && (
         <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
-          <Input placeholder="Substance, e.g. Penicillin" value={form.substance} onChange={(e) => setForm({ ...form, substance: e.target.value })} />
+          <Input required pattern=".*\S.*" placeholder="Substance, e.g. Penicillin" value={form.substance} onChange={(e) => setForm({ ...form, substance: e.target.value })} />
           <Input placeholder="Reaction" value={form.reaction} onChange={(e) => setForm({ ...form, reaction: e.target.value })} />
           <Select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-            {['DRUG', 'FOOD', 'ENVIRONMENT', 'OTHER'].map((c) => <option key={c}>{c}</option>)}
+            {['DRUG', 'FOOD', 'ENVIRONMENT', 'OTHER'].map((c) => <option key={c} value={c}>{words(c)}</option>)}
           </Select>
           <Select value={form.severity} onChange={(e) => setForm({ ...form, severity: e.target.value })}>
-            {['MILD', 'MODERATE', 'SEVERE'].map((c) => <option key={c}>{c}</option>)}
+            {['MILD', 'MODERATE', 'SEVERE'].map((c) => <option key={c} value={c}>{words(c)}</option>)}
           </Select>
           <div className="sm:col-span-2"><ErrorNote error={add.error ?? inactivate.error} /></div>
-          <Button type="submit" disabled={!form.substance.trim() || add.isPending}>Add allergy</Button>
+          <Button type="submit" disabled={add.isPending}>Add allergy</Button>
         </form>
       )}
     </Card>
@@ -138,12 +139,12 @@ export function Documents({ patientId }: { patientId: string }) {
       </Table>
       {can('document.write') && (
         <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); upload.mutate() }}>
-          <Input placeholder="Title, e.g. Referral letter" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <Input required pattern=".*\S.*" placeholder="Title, e.g. Referral letter" value={title} onChange={(e) => setTitle(e.target.value)} />
           <Select value={category} onChange={(e) => setCategory(e.target.value)}>
-            {['ID_PROOF', 'INSURANCE', 'REFERRAL', 'REPORT', 'CONSENT_FORM', 'OTHER'].map((c) => <option key={c}>{c}</option>)}
+            {['ID_PROOF', 'INSURANCE', 'REFERRAL', 'REPORT', 'CONSENT_FORM', 'OTHER'].map((c) => <option key={c} value={c}>{words(c)}</option>)}
           </Select>
           <input type="file" accept="application/pdf,image/jpeg,image/png" className="h-11" onChange={(e) => setFile(e.target.files?.[0])} />
-          <Button type="submit" disabled={!file || !title.trim() || upload.isPending}>Upload (PDF/JPEG/PNG, max 10 MB)</Button>
+          <Button type="submit" disabled={!file || upload.isPending}>Upload (PDF/JPEG/PNG, max 10 MB)</Button>
           <div className="sm:col-span-2"><ErrorNote error={upload.error} /></div>
         </form>
       )}

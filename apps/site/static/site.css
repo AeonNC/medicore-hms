@@ -1,0 +1,80 @@
+/* The staff app's design rules: flat surfaces, one blue, sizes 14, 16, 20, 24 and 36 only, 44px targets. */
+:root {
+  --blue: #0b6bcb;
+  --blue-dark: #0a58a8;
+  --ink: #0f172a;
+  --muted: #475569;
+  --line: #cbd5e1;
+  --page: #f8fafc;
+  --red: #b91c1c;
+  --amber-bg: #fffbeb;
+  --amber-ink: #78350f;
+}
+* { box-sizing: border-box; }
+html { font-size: 16px; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.5 system-ui, "Segoe UI", Roboto, sans-serif; overflow-wrap: break-word; }
+h1 { font-size: 1.5rem; line-height: 2rem; margin: 0 0 0.75rem; }
+h2 { font-size: 1.25rem; line-height: 1.75rem; margin: 2rem 0 0.75rem; }
+h3 { font-size: 1rem; margin: 0 0 0.25rem; }
+p { margin: 0 0 0.75rem; }
+img { max-width: 100%; }
+a { color: var(--blue-dark); }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.small { font-size: 0.875rem; color: var(--muted); }
+
+.skip { position: absolute; left: -999rem; }
+.skip:focus { left: 1rem; top: 1rem; background: #fff; padding: 0.75rem; z-index: 3; }
+
+header, footer { background: #fff; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 1rem; }
+header { border-bottom: 1px solid var(--line); }
+footer { border-top: 1px solid var(--line); justify-content: flex-start; gap: 1rem; margin-top: 2rem; }
+footer p { width: 100%; margin: 0; font-size: 0.875rem; color: var(--muted); }
+.brand { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; font-size: 1.25rem; font-weight: 700; text-decoration: none; }
+nav { display: flex; gap: 0.25rem; }
+nav a, footer a, footer button, .link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+nav a { padding: 0 0.5rem; font-weight: 600; }
+footer button { background: none; border: 0; padding: 0; font: inherit; color: var(--blue-dark); text-decoration: underline; cursor: pointer; }
+
+.demo { margin: 0; padding: 0.25rem 1rem; background: var(--amber-bg); color: var(--amber-ink); font-size: 0.875rem; }
+main { max-width: 60rem; margin: 0 auto; padding: 1.25rem 1rem; }
+.notice { background: var(--amber-bg); color: var(--amber-ink); border: 1px solid #fcd34d; border-radius: 0.5rem; padding: 0.75rem; }
+.notice a { color: inherit; font-weight: 700; }
+address { font-style: normal; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1.25rem; border: 1px solid var(--blue);
+  border-radius: 0.5rem; background: var(--blue); color: #fff; font-family: inherit; font-size: 1rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.button:hover { background: var(--blue-dark); }
+.button:disabled { opacity: 0.6; cursor: default; }
+.wide { width: 100%; }
+
+.cards { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); list-style: none; padding: 0; }
+.cards li { background: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem; padding: 1rem; }
+.cards p { margin: 0; color: var(--muted); }
+
+form { display: grid; gap: 0.75rem; max-width: 32rem; }
+form p { margin: 0; }
+label { display: grid; gap: 0.25rem; font-weight: 600; }
+input:not([type=checkbox]), select, textarea { width: 100%; min-height: 44px; padding: 0.5rem 0.75rem; border: 1px solid var(--line);
+  border-radius: 0.5rem; background: #fff; color: var(--ink); font-family: inherit; font-size: 1rem; font-weight: 400; }
+[aria-invalid=true] { border-color: var(--red) !important; }
+.check { display: flex; align-items: flex-start; gap: 0.75rem; min-height: 44px; font-weight: 400; }
+.check input { width: 1.25rem; height: 1.25rem; flex: none; margin-top: 0.125rem; }
+.error { display: block; margin-top: -0.5rem; color: var(--red); font-size: 0.875rem; }
+.alert { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 0.5rem; padding: 0.75rem; }
+.trap { position: absolute; left: -999rem; }
+[hidden] { display: none !important; }
+
+#consent { position: fixed; inset: auto 0 0 0; z-index: 2; background: #fff; border-top: 2px solid var(--line); padding: 0.75rem 1rem; }
+#consent p { margin: 0 0 0.5rem; font-size: 0.875rem; }
+#consent div { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; max-width: 24rem; }
+body.asking { padding-bottom: 11rem; }
+
+.sticky { display: none; }
+@media (max-width: 47.99rem) {
+  .sticky { display: block; position: fixed; inset: auto 0 0 0; background: #fff; border-top: 1px solid var(--line); padding: 0.5rem 1rem; }
+  body:has(.sticky):not(.asking) { padding-bottom: 4.5rem; }
+  body.asking .sticky { display: none; }
+}
+@media (min-width: 48rem) {
+  h1 { font-size: 2.25rem; line-height: 2.5rem; }
+}

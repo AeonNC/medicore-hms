@@ -9,7 +9,8 @@ break-glass), staff, wards and beds, OPD appointments and queues, and the OPD cl
 notes, ICD-10 diagnoses, prescriptions with allergy checks, referrals) with GST billing, receipts and an OPD dashboard;
 pharmacy and inventory (item master, batches with expiry, FEFO stock ledger, purchase orders, GRN, transfers, wastage,
 dispensing with substitutions and returns, witnessed controlled drugs); inpatient care (admission, bed transfers, medication record, rounds on the visit record,
-discharge summary), password change and two-factor sign-in. Repository: https://github.com/AeonNC/medicore-hms
+discharge summary), password change and two-factor sign-in; laboratory orders, samples, results and critical alerts; imaging orders and signed reports; bed charges, refunds, packages, insurance claims, payment matching, supplier
+returns and an asset register; emergency arrivals, triage and tracking board; theatre booking, surgical checklists and operation notes; blood donors, screening, stock, cross-match, issue and transfusion. Repository: https://github.com/AeonNC/medicore-hms
 See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Layout
@@ -74,3 +75,21 @@ cd e2e; uv run playwright install chromium; uv run pytest
 ```
 
 Local toolchain on this machine: JDK at `D:\dev-cache\tools\jdk-21*` (set `JAVA_HOME`), Gradle cache at `GRADLE_USER_HOME=D:\dev-cache\gradle`.
+
+## Public website
+
+The website is static files built from `apps/site/site.config.json` (placeholders marked DEMO until you change them):
+
+```powershell
+node apps/site/build.mjs; node apps/site/serve.mjs
+```
+
+To publish it, set `demo` to `false`, set the web address (`url`, or the `SITE_URL` variable), rebuild, and serve
+`apps/site/dist`. The web server must pass only `/api/v1/public/` to the API. Until then every page tells search engines
+not to index it.
+
+## Operations
+
+Backup and restore: `tools\backup.ps1` and `tools\restore-drill.ps1`. Restricted database account: `tools/db-roles.sql`. Load test:
+`tools/seed_load.py` (scratch database only) and `tools/load_test.py`. How to run it for real, and what is still untested:
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Results so far: [docs/operations](docs/operations/drills-2026-12-02.md).

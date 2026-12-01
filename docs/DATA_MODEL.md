@@ -88,3 +88,65 @@ ServiceRequest, DiagnosticReport, Consent, Coverage, AuditEvent.
 | `inpatient.medication_administration` | Append-only MAR: given, held, refused or not available, with an order snapshot and the nurse |
 | `inpatient.medication_error` | Append-only: strikes out a wrong MAR entry without changing it |
 | `inpatient.discharge_summary` | Draft until discharge, then signed |
+
+**Laboratory tables** (V19)
+
+| Table | Purpose |
+|---|---|
+| `lab.test` | Catalog: specimen, unit, normal and critical limits, price |
+| `lab.lab_order`, `lab.order_item` | One specimen per order with its sample number; tests copied as defined when ordered |
+| `lab.result` | Append-only values; a correction points at the result it replaces |
+| `lab.critical_alert` | Raised at entry for a critical value, open until acknowledged |
+
+**Radiology tables** (V20)
+
+| Table | Purpose |
+|---|---|
+| `radiology.procedure` | Procedure list with modality and price |
+| `radiology.imaging_order` | One procedure per order, with accession number and study identifier |
+| `radiology.report` | Draft until signed; addenda point at the report they replace; carries the critical alert |
+
+**Bed charges and refunds** (V21, V22): `org.ward.daily_rate` and `gst_rate`; `inpatient.bed_charge` (one row per billed
+night, so none is billed twice); append-only `billing.refund` and `billing.bill.refunded` (never above `paid`).
+
+**Packages, claims, matching** (V23): `billing.package` and `package_item`; `billing.reconciliation` (one row per matched
+receipt or refund); `insurance.claim` and `claim_bill` (a bill is on one live claim). Payments may have mode `INSURANCE`.
+
+**Supplier returns and assets** (V24): `inventory.supplier_return` and `supplier_return_line` (ledger movement
+`SUPPLIER_RETURN_OUT`); `asset.asset` and append-only `asset.asset_event`.
+
+**Emergency** (V25): `emergency.visit` over a `clinical.encounter` of type `EMERGENCY` (a closed visit has exactly one
+outcome, by CHECK); `patient.patient.same_as` links an unidentified record to the person's earlier one.
+
+**Operation theatre** (V26): `theatre.theatre`, `theatre.surgery` (exclusion constraints stop a theatre or surgeon being
+double booked), `theatre.checklist` (each stage once), append-only `theatre.note`. Needs the `btree_gist` extension.
+
+**Blood bank** (V27): `bloodbank.donor`, `donation` (with its screening results), `unit`, `request`, append-only
+`crossmatch`, and `issue` (a unit is out at most once, by unique index).
+
+**Ward care** (V29): admission status `CANCELLED`; witness columns on `inpatient.medication_administration`; append-only
+`inpatient.nursing_note` and `inpatient.fluid_entry` (a wrong entry is struck out).
+
+**Roster, leave and attendance** (V30, schema `hr`): `work_profile` (weekly off, joining and leaving dates), `shift`,
+`roster_entry` (an exclusion constraint stops overlapping shifts), `holiday`, `leave_type`, `leave_request`,
+`attendance_mark` (one per person per day), `attendance_method` (per facility, from a month) and `locked_month`.
+
+**Payroll** (V31, schema `pay`): `component`, `salary_structure` with `salary_line` (a change starts from a month), `run`
+(one per facility per month), `payslip` and `payslip_line` with names and amounts copied. Triggers refuse any change to
+a finalised run.
+
+**Support services** (V32): `housekeeping.task` (raised by a trigger on `org.bed`), `diet.diet_order` and `diet.delivery`,
+`ambulance.vehicle` and `ambulance.trip` (caller phone and pickup encrypted; one active trip per vehicle).
+
+**Birth and death records** (V33): `registry.event`, with details as JSON. Triggers refuse deletes, and changes to
+anything closed other than marking a registered record superseded.
+
+**Public website** (V34): `website.appointment_request` (phone and message encrypted; not linked to a patient) and
+`website.daily_count` (day, page, event, total).
+
+**Integrations** (V35): `integration.message` (what the stand-ins would have sent; contacts and text encrypted), `payment_intent`;
+payment mode `ONLINE`. **Portal** (V36): `portal.account` (password hash, lock) and `portal.code` (one-time codes, hashed).
+
+**Privacy** (V38): `privacy.request` (a patient's request with its due date) and `privacy.incident` (a breach and when notices went).
+V37 makes `audit.seal()` and `audit.verify()` run with the owner's rights so the application account needs no right to change
+audit rows. V39 adds a plain index on the start of patient names.

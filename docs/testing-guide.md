@@ -53,6 +53,12 @@ cd apps/web; npm install; npx oxlint src; npm run build
 Browser tests need the API, the web app and DEMO data. Follow the [README](../README.md) setup; `seed-demo` writes into
 your local database, so never point it at real data. Then:
 
+The website tests also need the built site served on port 4174, in its own terminal:
+
+```powershell
+node apps/site/build.mjs; node apps/site/serve.mjs
+```
+
 ```powershell
 cd e2e; uv run playwright install chromium; uv run pytest
 ```
@@ -83,10 +89,11 @@ cd e2e; uv run playwright install chromium; uv run pytest
 | Emergency | Unidentified patient can be registered and later matched; every visit ends with one outcome |
 | Theatre | Two bookings for the same theatre or surgeon at once: one fails; surgery cannot start with the checklist incomplete |
 | Blood bank | Unscreened, expired or incompatible unit cannot be issued; one unit cannot be issued twice |
-| Payroll | Finalised run cannot change; totals equal the sum of payslips; only payroll roles see salaries |
-| Ambulance, diet, housekeeping | One vehicle cannot hold two active trips; finishing cleaning frees the bed |
-| Birth and death | Numbers are consecutive; entries cannot be deleted; a deceased patient cannot be booked |
-| Offline | Same operation sent twice applies once; every conflict rule in [OFFLINE_SYNC.md](OFFLINE_SYNC.md) |
+| Payroll (built) | Finalised run cannot change; totals equal the sum of payslips; only payroll roles see salaries |
+| Ambulance, diet, housekeeping (built) | One vehicle cannot hold two active trips; finishing cleaning frees the bed |
+| Birth and death (built) | Numbers are consecutive; entries cannot be deleted; a deceased patient cannot be booked |
+| Restricted database account, audit anchor, retention (built) | The application works as `medicore_app`; audit rows cannot be changed by it; a rewritten anchored row is caught |
+| Offline (not built) | Same operation sent twice applies once; every conflict rule in [OFFLINE_SYNC.md](OFFLINE_SYNC.md) |
 
 ## 6. Website and screen checklist
 

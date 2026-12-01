@@ -5,6 +5,7 @@ import { api, type Schemas } from '../api/client'
 import { useAuth } from '../auth'
 import { inr, time, todayISO, useFacilityId } from '../shared'
 import { Badge, Button, Card, ErrorNote, Field, Input, PageTitle, Skeleton, Table } from '../ui'
+import PackagesCard from './PackagesCard'
 
 const billTone = { DRAFT: 'amber', FINAL: 'amber', PAID: 'green', CANCELLED: 'red' } as const
 
@@ -66,6 +67,7 @@ export default function Billing() {
             </Table>
           )}
         </Card>
+        {can('tariff.manage') && <PackagesCard />}
       </div>
     </>
   )

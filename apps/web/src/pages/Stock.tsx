@@ -94,16 +94,16 @@ export default function Stock() {
               transfer.mutate({ fromStoreId: storeId, toStoreId: move.toStoreId, lines: [{ itemId: move.itemId, quantity: Number(move.quantity) }] })
               setMove({ ...move, quantity: '' })
             }}>
-              <Select value={move.itemId} onChange={(e) => setMove({ ...move, itemId: e.target.value })} aria-label="Item to transfer">
+              <Select required value={move.itemId} onChange={(e) => setMove({ ...move, itemId: e.target.value })} aria-label="Item to transfer">
                 <option value="">Item…</option>
                 {stock.data?.filter((s) => (s.total ?? 0) > 0).map((s) => <option key={s.itemId} value={s.itemId}>{s.name} ({s.total})</option>)}
               </Select>
-              <Select value={move.toStoreId} onChange={(e) => setMove({ ...move, toStoreId: e.target.value })} aria-label="Destination store">
+              <Select required value={move.toStoreId} onChange={(e) => setMove({ ...move, toStoreId: e.target.value })} aria-label="Destination store">
                 <option value="">To store…</option>
                 {stores.data?.filter((s) => s.id !== storeId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </Select>
               <Input inputMode="numeric" placeholder="Qty" value={move.quantity} onChange={(e) => setMove({ ...move, quantity: e.target.value })} />
-              <Button type="submit" disabled={!move.itemId || !move.toStoreId || !(Number(move.quantity) > 0) || transfer.isPending}>Transfer (FEFO)</Button>
+              <Button type="submit" disabled={!(Number(move.quantity) > 0) || transfer.isPending}>Transfer (FEFO)</Button>
             </form>
           </Card>
         )}

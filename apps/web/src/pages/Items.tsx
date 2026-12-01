@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, type Schemas } from '../api/client'
@@ -35,22 +36,23 @@ export default function Items() {
     <>
       <PageTitle>Items &amp; suppliers</PageTitle>
       <div className="space-y-6">
+        {can('item.manage') && <p className="text-sm text-slate-600">These lists are shared by all facilities, so only hospital-wide staff can change them.</p>}
         {can('item.manage') && (
           <Card title="Add item">
             <form className="grid gap-3 sm:grid-cols-4" onSubmit={(e) => { e.preventDefault(); create.mutate() }}>
-              <Field label="Code"><Input {...f('code')} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></Field>
+              <Field label="Code"><Input required {...f('code')} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></Field>
               <Field label="Kind"><Select {...f('kind')}><option>DRUG</option><option>CONSUMABLE</option></Select></Field>
-              <Field label="Name on pack"><Input {...f('name')} /></Field>
+              <Field label="Name on pack"><Input required {...f('name')} /></Field>
               {form.kind === 'DRUG' && <Field label="Generic name"><Input {...f('genericName')} /></Field>}
-              {form.kind === 'DRUG' && <Field label="Form"><Select {...f('form')}>{FORMS.map((x) => <option key={x}>{x}</option>)}</Select></Field>}
+              {form.kind === 'DRUG' && <Field label="Form"><Select {...f('form')}>{FORMS.map((x) => <option key={x} value={x}>{words(x)}</option>)}</Select></Field>}
               <Field label="Strength / size"><Input {...f('strength')} /></Field>
-              <Field label="Unit"><Select {...f('unit')}>{UNITS.map((x) => <option key={x}>{x}</option>)}</Select></Field>
+              <Field label="Unit"><Select {...f('unit')}>{UNITS.map((x) => <option key={x} value={x}>{words(x)}</option>)}</Select></Field>
               <Field label="HSN code"><Input inputMode="numeric" {...f('hsnCode')} /></Field>
-              <Field label="GST %"><Select {...f('gstRate')}>{['0', '5', '12', '18', '28'].map((x) => <option key={x}>{x}</option>)}</Select></Field>
-              <Field label="Schedule"><Select {...f('schedule')}>{SCHEDULES.map((x) => <option key={x}>{x}</option>)}</Select></Field>
+              <Field label="GST %"><Select {...f('gstRate')}>{['0', '5', '12', '18', '28'].map((x) => <option key={x} value={x}>{words(x)}</option>)}</Select></Field>
+              <Field label="Schedule"><Select {...f('schedule')}>{SCHEDULES.map((x) => <option key={x} value={x}>{words(x)}</option>)}</Select></Field>
               <Field label="Reorder level"><Input inputMode="numeric" {...f('reorderLevel')} /></Field>
               <div className="sm:col-span-4"><ErrorNote error={create.error} /></div>
-              <Button type="submit" disabled={!form.code || !form.name || create.isPending}>Add item</Button>
+              <Button type="submit" disabled={create.isPending}>Add item</Button>
             </form>
           </Card>
         )}
@@ -73,10 +75,10 @@ export default function Items() {
           <ul className="mb-4 space-y-1">{suppliers.data?.map((s) => <li key={s.id}>{s.name} <span className="text-sm text-slate-500">{s.gstin} {s.phone}</span></li>)}</ul>
           {can('item.manage') && (
             <form className="grid gap-3 sm:grid-cols-[1fr_12rem_10rem_auto]" onSubmit={(e) => { e.preventDefault(); addSupplier.mutate() }}>
-              <Input placeholder="Supplier name" value={supplier.name} onChange={(e) => setSupplier({ ...supplier, name: e.target.value })} />
+              <Input required pattern=".*\S.*" placeholder="Supplier name" value={supplier.name} onChange={(e) => setSupplier({ ...supplier, name: e.target.value })} />
               <Input placeholder="GSTIN" value={supplier.gstin} onChange={(e) => setSupplier({ ...supplier, gstin: e.target.value.toUpperCase() })} />
               <Input placeholder="Phone" value={supplier.phone} onChange={(e) => setSupplier({ ...supplier, phone: e.target.value })} />
-              <Button type="submit" variant="secondary" disabled={!supplier.name.trim()}>Add supplier</Button>
+              <Button type="submit" variant="secondary">Add supplier</Button>
               <div className="sm:col-span-4"><ErrorNote error={addSupplier.error} /></div>
             </form>
           )}

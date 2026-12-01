@@ -54,6 +54,13 @@ public class InpatientVisits {
         e.finishedAt = Instant.now();
     }
 
+    /** For an admission made by mistake. The caller has checked that nothing was recorded on it. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void cancel(UUID encounterId) {
+        Encounter e = encounters.findById(encounterId).orElseThrow(() -> ApiException.notFound("Visit"));
+        e.status = Encounter.Status.CANCELLED;
+    }
+
     @Transactional(readOnly = true)
     public List<InpatientOrder> orders(UUID encounterId) {
         List<InpatientOrder> out = new ArrayList<>();

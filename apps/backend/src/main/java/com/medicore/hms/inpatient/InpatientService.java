@@ -1,5 +1,8 @@
 package com.medicore.hms.inpatient;
 
+import com.medicore.hms.identity.WitnessVerifier;
+import com.medicore.hms.inventory.DrugNames;
+import com.medicore.hms.billing.BillingService;
 import com.medicore.hms.clinical.InpatientVisits;
 import com.medicore.hms.organization.BedDirectory;
 import com.medicore.hms.patient.PatientService;
@@ -11,6 +14,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.RoundingMode;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -43,11 +48,15 @@ class InpatientService {
     private final StaffDirectory staff;
     private final DocumentNumbers numbers;
     private final AuditSink audit;
+    private final BillingService billing;
+    private final DrugNames drugNames;
+    private final WitnessVerifier witnesses;
     private final JdbcClient jdbc;
     private final ZoneId zone;
 
     InpatientService(AdmissionRepository admissions, DischargeSummaryRepository summaries, BedDirectory beds, InpatientVisits visits,
-                     PatientService patients, StaffDirectory staff, DocumentNumbers numbers, AuditSink audit, JdbcClient jdbc,
+                     PatientService patients, StaffDirectory staff, DocumentNumbers numbers, AuditSink audit, BillingService billing, DrugNames drugNames, WitnessVerifier witnesses,
+                     JdbcClient jdbc,
                      @Value("${medicore.timezone}") String zone) {
         this.admissions = admissions;
         this.summaries = summaries;
@@ -57,6 +66,9 @@ class InpatientService {
         this.staff = staff;
         this.numbers = numbers;
         this.audit = audit;
+        this.billing = billing;
+        this.drugNames = drugNames;
+        this.witnesses = witnesses;
         this.jdbc = jdbc;
         this.zone = ZoneId.of(zone);
     }
@@ -68,10 +80,16 @@ class InpatientService {
     List<AdmissionView> list(UUID facilityId, UUID patientId) {
         if (patientId == null) FacilityScope.require(facilityId, "admission.read");
         else patients.assertAccess(patientId, "ADMISSION_LIST");
-        return (patientId != null ? admissions.findByPatientIdOrderByAdmittedAtDesc(patientId)
+        List<Admission> found = (patientId != null ? admissions.findByPatientIdOrderByAdmittedAtDesc(patientId)
                 : admissions.findByFacilityIdAndStatusOrderByAdmittedAt(facilityId, Admission.Status.ADMITTED))
-                .stream().filter(a -> FacilityScope.allows(a.facilityId, "admission.read"))
-                .map(a -> view(a, false)).toList();
+                .stream().filter(a -> FacilityScope.allows(a.facilityId, "admission.read")).toList();
+        var hidden = patients.hiddenFromCurrentUser(found.stream().map(a -> a.patientId).toList());
+        return found.stream().map(a -> {
+            AdmissionView v = view(a, false);
+            if (!hidden.contains(a.patientId)) return v;
+            return new AdmissionView(v.id(), v.admissionNumber(), v.patient(), v.encounterId(), v.facilityId(), v.doctorName(), v.bedId(),
+                    v.bedCode(), v.wardName(), v.status(), "Restricted", v.admittedAt(), v.dischargedAt(), v.stays(), v.summary());
+        }).toList();
     }
 
     @Transactional
@@ -156,13 +174,24 @@ class InpatientService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "NOTE_REQUIRED",
                     req.status() == DoseStatus.GIVEN ? "Say why this as-needed dose was given" : "Say why the dose was not given");
         }
-        if (req.status() == DoseStatus.GIVEN) checkGivable(a, order);
+        WitnessVerifier.Verified witness = null;
+        if (req.status() == DoseStatus.GIVEN) {
+            checkGivable(a, order);
+            if (drugNames.isControlled(order.drugName())) {
+                if (req.witness() == null) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "WITNESS_REQUIRED", "Controlled drug: a second person must witness this");
+                }
+                witness = witnesses.verify(req.witness().username(), req.witness().password(), a.facilityId);
+            }
+        }
         jdbc.sql("""
                 insert into inpatient.medication_administration
-                    (id, admission_id, prescription_id, line_no, drug_name, dose, route, status, note, nurse_id, nurse_name)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                    (id, admission_id, prescription_id, line_no, drug_name, dose, route, status, note, nurse_id, nurse_name,
+                     witness_id, witness_name)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(Uuid7.next(), id, order.prescriptionId(), order.lineNo(), order.drugName(), order.dose(), order.route(),
-                        req.status().name(), note, CurrentUser.id().orElseThrow(), CurrentUser.name())
+                        req.status().name(), note, CurrentUser.id().orElseThrow(), CurrentUser.name(),
+                        witness == null ? null : witness.userId(), witness == null ? null : witness.name())
                 .update();
         audit.recordPatient("MEDICATION_" + req.status().name(), a.patientId, "SUCCESS",
                 Map.of("prescriptionId", order.prescriptionId().toString(), "line", order.lineNo()));
@@ -171,9 +200,7 @@ class InpatientService {
 
     private void checkGivable(Admission a, InpatientVisits.InpatientOrder order) {
         if (courseComplete(order)) throw new ApiException(HttpStatus.CONFLICT, "COURSE_COMPLETE", "The prescribed course has ended");
-        String drug = order.drugName().toLowerCase(Locale.ROOT).trim();
-        boolean allergic = patients.activeDrugAllergies(a.patientId).stream().map(s -> s.toLowerCase(Locale.ROOT).trim())
-                .anyMatch(s -> !s.isEmpty() && (drug.contains(s) || s.contains(drug)));
+        boolean allergic = patients.activeDrugAllergies(a.patientId).stream().anyMatch(s -> drugNames.mayBeSame(order.drugName(), s));
         if (allergic && !order.allergyOverridden()) {
             throw new ApiException(HttpStatus.CONFLICT, "ALLERGY_CONFLICT",
                     "The patient has a recorded allergy to " + order.drugName() + ": ask the doctor to review the order");
@@ -215,13 +242,14 @@ class InpatientService {
     /** Newest first. */
     private List<Entry> records(UUID admissionId) {
         return jdbc.sql("""
-                select m.id, m.prescription_id, m.line_no, m.status, m.note, m.administered_at, m.nurse_name, e.reason as error_reason
+                select m.id, m.prescription_id, m.line_no, m.status, m.note, m.administered_at, m.nurse_name, m.witness_name, e.reason as error_reason
                 from inpatient.medication_administration m
                 left join inpatient.medication_error e on e.administration_id = m.id
                 where m.admission_id = ? order by m.administered_at desc""").param(admissionId)
                 .query((rs, i) -> new Entry(rs.getObject("prescription_id", UUID.class), rs.getInt("line_no"),
                         new DoseRecord(rs.getObject("id", UUID.class), DoseStatus.valueOf(rs.getString("status")), rs.getString("note"),
-                                rs.getTimestamp("administered_at").toInstant(), rs.getString("nurse_name"), rs.getString("error_reason"))))
+                                rs.getTimestamp("administered_at").toInstant(), rs.getString("nurse_name"), rs.getString("error_reason"),
+                                rs.getString("witness_name"))))
                 .list();
     }
 
@@ -279,7 +307,72 @@ class InpatientService {
         a.dischargedAt = s.signedAt;
         summaries.saveAndFlush(s);
         admissions.saveAndFlush(a);
+        raiseNightCharges(a);
         return view(a, true);
+    }
+
+    // ---- bed charges -------------------------------------------------------------------------------
+
+    @Transactional
+    BedChargeView billNights(UUID id) {
+        Admission a = open(id, "billing.create", "BED_CHARGE");
+        BedChargeView raised = raiseNightCharges(a);
+        if (raised.billId() == null && raised.unpricedNights() == 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "NOTHING_TO_BILL", "Every night that has ended is already billed");
+        }
+        return raised;
+    }
+
+    /**
+     * Puts the unbilled nights on one draft bill, each at the ward the patient was in when that day ended. The discharge
+     * day is not a night, except when the stay began and ended on the same day.
+     */
+    private BedChargeView raiseNightCharges(Admission a) {
+        // Serialises billing of one stay, so a night cannot land on two bills.
+        jdbc.sql("select id from inpatient.admission where id = ? for update").param(a.getId()).query(UUID.class).single();
+        jdbc.sql("select distinct bill_id from inpatient.bed_charge where admission_id = ?").param(a.getId()).query(UUID.class).list()
+                .stream().filter(billing::isCancelled)
+                .forEach(bill -> jdbc.sql("delete from inpatient.bed_charge where bill_id = ?").param(bill).update());
+        Set<LocalDate> billed = new HashSet<>(jdbc.sql("select night from inpatient.bed_charge where admission_id = ?")
+                .param(a.getId()).query((rs, i) -> rs.getObject("night", LocalDate.class)).list());
+
+        LocalDate first = a.admittedAt.atZone(zone).toLocalDate();
+        LocalDate end = (a.dischargedAt != null ? a.dischargedAt : Instant.now()).atZone(zone).toLocalDate();
+        if (a.dischargedAt != null && first.equals(end)) end = end.plusDays(1);
+
+        Map<BedDirectory.NightRate, List<LocalDate>> byWard = new LinkedHashMap<>();
+        int unpriced = 0;
+        for (LocalDate night = first; night.isBefore(end); night = night.plusDays(1)) {
+            if (billed.contains(night)) continue;
+            var rate = beds.nightRate(bedAtEndOf(a.getId(), night));
+            if (rate.dailyRate() == null) unpriced++;
+            else byWard.computeIfAbsent(rate, r -> new ArrayList<>()).add(night);
+        }
+        if (byWard.isEmpty()) return new BedChargeView(null, 0, BigDecimal.ZERO, unpriced);
+
+        List<BillingService.ExternalLine> lines = new ArrayList<>();
+        BigDecimal total = BigDecimal.ZERO;
+        int nights = 0;
+        for (var entry : byWard.entrySet()) {
+            var rate = entry.getKey();
+            int count = entry.getValue().size();
+            lines.add(new BillingService.ExternalLine("Bed charge: %s, from %s (%s)".formatted(rate.wardName(),
+                    entry.getValue().getFirst(), a.admissionNumber), count, rate.dailyRate(), rate.gstRate()));
+            BigDecimal amount = rate.dailyRate().multiply(BigDecimal.valueOf(count));
+            total = total.add(amount.add(amount.multiply(rate.gstRate()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)));
+            nights += count;
+        }
+        UUID bill = billing.createItemisedBill(a.patientId, a.facilityId, lines);
+        byWard.values().forEach(days -> days.forEach(night ->
+                jdbc.sql("insert into inpatient.bed_charge (admission_id, night, bill_id) values (?, ?, ?)")
+                        .params(a.getId(), night, bill).update()));
+        return new BedChargeView(bill, nights, total, unpriced);
+    }
+
+    private UUID bedAtEndOf(UUID admissionId, LocalDate day) {
+        return jdbc.sql("select bed_id from inpatient.bed_stay where admission_id = ? and from_at < ? order by from_at desc limit 1")
+                .params(admissionId, java.sql.Timestamp.from(day.plusDays(1).atStartOfDay(zone).toInstant()))
+                .query(UUID.class).single();
     }
 
     // ---- helpers -----------------------------------------------------------------------------------

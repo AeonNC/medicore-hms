@@ -47,12 +47,13 @@ every endpoint declares a permission, and business rules that must never break a
 
 | ID | Requirement |
 |---|---|
-| LAB | Test catalog, orders, barcoded samples, result entry and validation, critical alerts, PDF reports |
-| RAD | Imaging orders, reports, mock PACS |
-| BIL | Packages, refunds, TPA claims, reconciliation, inpatient bed-day and ward billing |
+| LAB (built) | Test catalog, orders, barcoded samples, result entry and validation, critical alerts, PDF reports |
+| RAD (built) | Imaging orders, reports, mock PACS |
+| BIL (built) | Packages, refunds, TPA claims, reconciliation, inpatient bed-day and ward billing |
 | OFF | Installable web app, encrypted local store, outbox, conflict screens ([OFFLINE_SYNC.md](OFFLINE_SYNC.md)) |
-| INT | ABDM and FHIR, HL7, SMS, WhatsApp, e-mail, payment gateway, patient portal; each a port with a mock adapter by default |
-| OPS | Analytics, insert-only database role for audit, audit hash anchoring, backups with restore drill, load test, deployment guide |
+| INT (built as stand-ins) | SMS, WhatsApp, e-mail notices, payment gateway, FHIR export for ABDM, HL7 result message; each records what it would send, real connections come later |
+| PORTAL (built) | Patients sign in with a desk code or an SMS code and see their own appointments, signed reports, bills and consents; their own tokens and addresses |
+| OPS (built; not yet run on a server) | Insert-only database account for audit, audit hash anchor, backups with restore drill, load test, deployment guide, nightly retention |
 
 ### Planned: added modules
 
@@ -61,19 +62,19 @@ every endpoint declares a permission, and business rules that must never break a
 | SEC-PW (built) | A user changes their own password (current password required); other sessions end |
 | SEC-RESET (built) | An administrator issues a one-time temporary password that must be changed at next sign-in *(proposed: no e-mail link, since no mail server exists yet)* |
 | SEC-2FA (built) | Time-based one-time codes from an authenticator app, single-use recovery codes, admin reset of a lost device; mandatory for privileged roles when `REQUIRE_2FA=true` (off by default) |
-| ER | Emergency registration including unidentified patients, triage categories, tracking board, treatment record, admit / discharge / transfer / death outcomes |
-| OT | Theatres, surgery booking with clash prevention for theatre and surgeon, pre-operative checklist, surgical safety checklist, anaesthesia and operation notes |
-| BB | Donor register, donation, screening results, component inventory with expiry, request, cross-match, issue and return; unscreened or expired units can never be issued |
-| PAY | Salary structures, attendance and leave input, monthly pay run, payslips, locking of a finalised run. Statutory deductions (PF, ESI, professional tax, TDS) need confirmed rules from an accountant |
-| AMB | Vehicles, requests, dispatch and trip status |
-| DIET | Diet orders for inpatients, meal list per ward |
-| HK | Cleaning tasks raised on discharge or transfer; completing one frees the bed |
-| VR | Birth and death records with the fields needed for registration, sequential numbering, printable certificate draft; entries are corrected, never deleted |
+| ER (built) | Emergency registration including unidentified patients, triage categories, tracking board, treatment record, admit / discharge / transfer / death outcomes |
+| OT (built) | Theatres, surgery booking with clash prevention for theatre and surgeon, pre-operative checklist, surgical safety checklist, anaesthesia and operation notes |
+| BB (built) | Donor register, donation, screening results, component inventory with expiry, request, cross-match, issue and return; unscreened or expired units can never be issued |
+| PAY (built) | Salary structures, attendance and leave input, monthly pay run, payslips, locking of a finalised run. Statutory deductions (PF, ESI, professional tax, TDS) need confirmed rules from an accountant |
+| AMB (built) | Vehicles, requests, dispatch and trip status |
+| DIET (built) | Diet orders for inpatients, meal list per ward |
+| HK (built) | Cleaning tasks raised on discharge or transfer; completing one frees the bed |
+| VR (built) | Birth and death records with the fields needed for registration, sequential numbering, printable certificate draft; entries are corrected, never deleted |
 
-### Planned: public website
+### Public website (built, with DEMO placeholders)
 
 A separate public site, so that search engines and social previews work and no staff code or patient data is exposed.
-*(Proposed: pre-rendered static pages in `apps/site`.)*
+Static pages in `apps/site`.
 
 | ID | Requirement |
 |---|---|
@@ -87,7 +88,7 @@ A separate public site, so that search engines and social previews work and no s
 | WEB-8 | Analytics on public pages only, never in the staff app; no names, phone numbers or free text in events |
 | WEB-9 | The appointment request form validates input, resists spam and records consent to be contacted |
 
-### Planned: staff app quality
+### Staff app quality (built)
 
 | ID | Requirement |
 |---|---|
@@ -112,8 +113,8 @@ A separate public site, so that search engines and social previews work and no s
 
 Text sizes and colours are defined in `apps/web/src/index.css`, which clears Tailwind's defaults, so an off-list class does
 nothing. Tables stack into rows when narrow and the menu collapses below 1024 px. `e2e/test_layout.py` checks sizes and
-sideways scrolling on the main screens. Not yet checked: contrast on every screen, wording (for example codes such as
-`SUPER_ADMIN` are shown as stored) and touch size of text links.
+sideways scrolling, and `e2e/test_screens.py` touch size, contrast and raw codes, on the main list screens. Not checked:
+detail screens, keyboard-only use and screen readers.
 
 ### Optional, last: RAG assistant
 
@@ -126,7 +127,7 @@ this is wanted at all is still to be decided.
 | Area | Requirement |
 |---|---|
 | Security | See [SECURITY.md](SECURITY.md). Default deny, audited access to patient records, encrypted identifiers, no personal data in URLs or logs |
-| Privacy | DPDP Act: notice version, purpose consent, data export and correction requests, breach workflow (the last two Planned). Needs review by the hospital's data protection officer |
+| Privacy | DPDP Act: notice version, purpose consent, data export, correction and erasure requests and a breach register (built). Needs review by the hospital's data protection officer |
 | Integrity | Clinical, stock, money and audit history is append-only or amended, never overwritten |
 | Performance *(proposed)* | 95% of API calls under 500 ms with 100 concurrent users; patient search under 1 s with 500,000 patients |
 | Availability *(proposed)* | Nightly backup, at most 24 h of data loss, restore within 4 h |

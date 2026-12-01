@@ -1,12 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { api, type Schemas } from '../api/client'
+import { useAuth } from '../auth'
 import { ageSex, dateTime, useFacilityId } from '../shared'
 import { Card, ErrorNote, PageTitle, Skeleton, Table } from '../ui'
+import OverdueDoses from './OverdueDoses'
 
 /** Everyone currently admitted at the facility. */
 export default function Inpatients() {
   const facilityId = useFacilityId()
+  const { can } = useAuth()
   const list = useQuery({
     queryKey: ['admissions', facilityId],
     enabled: !!facilityId,
@@ -17,6 +20,7 @@ export default function Inpatients() {
   return (
     <>
       <PageTitle>Inpatients</PageTitle>
+      {can('mar.write') && <OverdueDoses facilityId={facilityId} />}
       <Card>
         <ErrorNote error={list.error} />
         {list.isLoading ? <Skeleton /> : (

@@ -17,7 +17,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 /** Full application against a throwaway Postgres 18 container (same major version as the local server). */
 @SpringBootTest(properties = {"medicore.auth.cookie-secure=false",
-        "medicore.pii-key=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="}) // test-only key
+        "medicore.pii-key=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=", // test-only key
+        "medicore.integrations.demo-payments=true", "medicore.integrations.payment-secret=test-payment-secret",
+        "medicore.portal.sms-sign-in=true"})
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 abstract class IntegrationTest {

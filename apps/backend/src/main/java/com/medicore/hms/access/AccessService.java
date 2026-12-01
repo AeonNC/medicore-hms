@@ -23,8 +23,12 @@ public class AccessService {
         }
     }
 
-    /** Permissions that control access itself. Only holders may hand them out; clinical roles can be granted by HR/admins. */
-    static final Set<String> PRIVILEGED = Set.of("user.manage", "role.assign", "audit.read", "patient.read.restricted");
+    /**
+     * Permissions that control access itself, or salaries. Only holders may hand them out; clinical roles can be granted by
+     * HR/admins.
+     */
+    static final Set<String> PRIVILEGED = Set.of("user.manage", "role.assign", "audit.read", "patient.read.restricted",
+            "payroll.manage", "payroll.finalise");
 
     public static boolean isPrivileged(Grants grants) {
         return grants.permissions().stream().anyMatch(PRIVILEGED::contains);

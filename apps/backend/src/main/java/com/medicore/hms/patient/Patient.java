@@ -46,6 +46,8 @@ class Patient extends BaseEntity {
     @CollectionTable(schema = "patient", name = "insurance_policy", joinColumns = @JoinColumn(name = "patient_id"))
     List<InsurancePolicy> insurance = new ArrayList<>();
 
+    UUID sameAs; // set when an unidentified record is matched to this person's earlier one
+
     String fullName() {
         return familyName == null ? givenName : givenName + " " + familyName;
     }

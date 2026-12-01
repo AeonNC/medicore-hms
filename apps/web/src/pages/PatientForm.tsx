@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -28,10 +29,14 @@ const schema = z.object({
   contactName: z.string().max(120).optional(),
   contactRelationship: z.string().max(40).optional(),
   contactPhone: optional(mobile),
+  scheme: z.string().optional(),
+  payerName: z.string().max(120).optional(),
+  policyNumber: z.string().max(64).optional(),
   restricted: z.boolean(),
   noticeGiven: z.boolean(),
 }).refine((v) => !!v.dateOfBirth || !!v.ageYears, { path: ['ageYears'], message: 'Date of birth or age is required' })
   .refine((v) => !v.contactName || !!v.contactPhone, { path: ['contactPhone'], message: 'Phone for the emergency contact' })
+  .refine((v) => !v.payerName?.trim() === !v.policyNumber?.trim(), { path: ['policyNumber'], message: 'Give both the insurer and the policy number' })
 
 type Values = z.infer<typeof schema>
 
@@ -67,7 +72,7 @@ export default function PatientForm({ patient, onCancel, onSaved }: { patient?: 
             ...(v.aadhaarLast4 ? [{ type: 'AADHAAR_LAST4', value: v.aadhaarLast4 }] : []),
           ],
           emergencyContacts: v.contactName ? [{ name: v.contactName, relationship: v.contactRelationship || 'Relative', phone: v.contactPhone }] : [],
-          insurance: [],
+          insurance: v.payerName?.trim() ? [{ scheme: v.scheme || 'PRIVATE', payerName: v.payerName.trim(), policyNumber: v.policyNumber!.trim() }] : [],
         }),
       }
       return patient
@@ -97,7 +102,7 @@ export default function PatientForm({ patient, onCancel, onSaved }: { patient?: 
         <div className="grid gap-4 sm:grid-cols-4">
           <Field label="First name *" error={e.givenName?.message}><Input {...r('givenName')} /></Field>
           <Field label="Last name" error={e.familyName?.message}><Input {...r('familyName')} /></Field>
-          <Field label="Sex *"><Select {...r('sex')}>{['FEMALE', 'MALE', 'OTHER', 'UNKNOWN'].map((s) => <option key={s}>{s}</option>)}</Select></Field>
+          <Field label="Sex *"><Select {...r('sex')}>{['FEMALE', 'MALE', 'OTHER', 'UNKNOWN'].map((s) => <option key={s} value={s}>{words(s)}</option>)}</Select></Field>
           <Field label="Mobile" error={e.phone?.message}><Input inputMode="numeric" maxLength={10} {...r('phone')} /></Field>
           <Field label="Date of birth" error={e.dateOfBirth?.message}><Input type="date" max={todayISO()} {...r('dateOfBirth')} /></Field>
           <Field label="…or age (years)" error={e.ageYears?.message}><Input inputMode="numeric" maxLength={3} {...r('ageYears')} /></Field>
@@ -115,6 +120,9 @@ export default function PatientForm({ patient, onCancel, onSaved }: { patient?: 
             <Field label="Emergency contact"><Input {...r('contactName')} /></Field>
             <Field label="Relationship"><Input {...r('contactRelationship')} /></Field>
             <Field label="Contact mobile" error={e.contactPhone?.message}><Input inputMode="numeric" maxLength={10} {...r('contactPhone')} /></Field>
+            <Field label="Insurance type"><Select {...r('scheme')}>{['PRIVATE', 'CORPORATE', 'PMJAY', 'CGHS', 'ECHS', 'ESIC', 'STATE_SCHEME'].map((x) => <option key={x} value={x}>{words(x)}</option>)}</Select></Field>
+            <Field label="Insurer name"><Input {...r('payerName')} /></Field>
+            <Field label="Policy number" error={e.policyNumber?.message}><Input autoComplete="off" {...r('policyNumber')} /></Field>
           </div>
         )}
 

@@ -49,3 +49,12 @@ def test_stay_from_admission_to_discharge(sign_in):
     expect(page.get_by_text("Discharged", exact=True)).to_be_visible()
     expect(page.get_by_text(re.compile("Signed by Demo Doctor"))).to_be_visible()
     expect(page.get_by_role("button", name="Give Paracetamol")).to_have_count(0)
+
+    # Housekeeping: leave the beds free again, or repeated runs use them all up.
+    page = sign_in("nurse")
+    page.get_by_role("link", name="Bed board").first.click()
+    expect(page.get_by_role("heading", name="Bed board")).to_be_visible()
+    page.locator("select[aria-label^='Status of']").first.wait_for()
+    for label in [s.get_attribute("aria-label") for s in page.locator("select[aria-label^='Status of']").all() if s.input_value() == "CLEANING"]:
+        page.get_by_label(label).select_option("AVAILABLE")
+        expect(page.get_by_label(label)).to_have_value("AVAILABLE")

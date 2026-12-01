@@ -1,3 +1,4 @@
+import { words } from '../words'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -58,7 +59,7 @@ export default function Departments() {
               <Field label="Code" error={form.formState.errors.code?.message}><Input placeholder="CARD" {...form.register('code')} /></Field>
               <Field label="Name" error={form.formState.errors.name?.message}><Input placeholder="Cardiology" {...form.register('name')} /></Field>
               <Field label="Type">
-                <Select {...form.register('type')}>{TYPES.map((t) => <option key={t}>{t}</option>)}</Select>
+                <Select {...form.register('type')}>{TYPES.map((t) => <option key={t} value={t}>{words(t)}</option>)}</Select>
               </Field>
               <Button type="submit" disabled={create.isPending}>Add</Button>
             </form>

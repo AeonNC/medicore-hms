@@ -85,3 +85,34 @@ export function useStores(type?: 'CENTRAL' | 'PHARMACY' | 'WARD') {
 /** Days until a date (negative when past), in the hospital's calendar. */
 export const daysUntil = (iso?: string) =>
   iso ? Math.round((new Date(iso).getTime() - new Date(todayISO()).getTime()) / 86_400_000) : 0
+
+export const labTone = (status?: string): 'green' | 'red' | 'slate' | 'amber' =>
+  status === 'VALIDATED' ? 'green' : status === 'CANCELLED' ? 'red' : status === 'ORDERED' ? 'slate' : 'amber'
+
+export const labStatus: Record<string, string> = {
+  ORDERED: 'To collect', COLLECTED: 'Collected', RECEIVED: 'In the lab', RESULTED: 'To validate', VALIDATED: 'Validated', CANCELLED: 'Cancelled',
+}
+
+export const imagingTone = (status?: string): 'green' | 'red' | 'slate' | 'amber' =>
+  status === 'SIGNED' ? 'green' : status === 'CANCELLED' ? 'red' : status === 'ORDERED' ? 'slate' : 'amber'
+
+export const imagingStatus: Record<string, string> = {
+  ORDERED: 'To book', SCHEDULED: 'Booked', PERFORMED: 'To report', REPORTED: 'To sign', SIGNED: 'Signed', CANCELLED: 'Cancelled',
+}
+
+export const surgeryTone = (status?: string): 'green' | 'red' | 'slate' | 'amber' =>
+  status === 'COMPLETED' ? 'green' : status === 'CANCELLED' ? 'red' : status === 'BOOKED' ? 'slate' : 'amber'
+
+export const surgeryStatus: Record<string, string> = {
+  BOOKED: 'Booked', IN_PROGRESS: 'Operating', RECOVERY: 'In recovery', COMPLETED: 'Completed', CANCELLED: 'Cancelled',
+}
+
+export const bloodWords: Record<string, string> = {
+  PRBC: 'Red cells', WHOLE_BLOOD: 'Whole blood', FFP: 'Plasma (FFP)', PLATELETS: 'Platelets', CRYO: 'Cryoprecipitate',
+}
+
+/** A calendar date (no time of day) in words. */
+export const day = (iso?: string) =>
+  iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '—'
+
+export const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)

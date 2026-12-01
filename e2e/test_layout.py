@@ -4,9 +4,10 @@ from playwright.sync_api import expect
 
 from conftest import BASE_URL
 
-PAGES = ["/", "/dashboard", "/consult", "/triage", "/patients", "/appointments", "/queue", "/inpatient", "/billing",
-         "/pharmacy", "/stock", "/purchasing", "/items", "/beds", "/staff", "/admin/departments", "/admin/users",
-         "/admin/roles", "/audit", "/account"]
+PAGES = ["/", "/dashboard", "/consult", "/triage", "/emergency", "/patients", "/appointments", "/queue", "/inpatient", "/billing", "/insurance", "/matching", "/theatre", "/blood-bank", "/lab", "/radiology",
+         "/pharmacy", "/stock", "/purchasing", "/items", "/assets", "/beds", "/staff", "/admin/departments", "/admin/users",
+         "/admin/roles", "/audit", "/account",
+         "/my-work", "/roster", "/leave", "/attendance", "/payroll", "/diet", "/housekeeping", "/ambulance", "/records", "/enquiries", "/messages", "/privacy"]
 ALLOWED_PX = [14, 16, 20, 24, 36]
 
 # Anything wider than the screen, or any element that scrolls sideways inside it.
