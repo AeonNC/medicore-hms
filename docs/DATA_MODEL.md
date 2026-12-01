@@ -143,3 +143,6 @@ anything closed other than marking a registered record superseded.
 
 **Public website** (V34): `website.appointment_request` (phone and message encrypted; not linked to a patient) and
 `website.daily_count` (day, page, event, total).
+
+**Integrations** (V35): `integration.message` (what the stand-ins would have sent; contacts and text encrypted), `payment_intent`;
+payment mode `ONLINE`. **Portal** (V36): `portal.account` (password hash, lock) and `portal.code` (one-time codes, hashed).

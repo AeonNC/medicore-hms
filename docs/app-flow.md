@@ -122,7 +122,7 @@ a correction is a new record.
 | Operation theatre (built) | Request surgery → book theatre and team (clashes refused) → pre-op checklist → safety checklist → operation and anaesthesia notes → recovery → ward | `/theatre` |
 | Blood bank (built) | Donor → donation → screening → components into stock → request → cross-match → issue → return or discard | `/blood-bank` |
 | Offline | Work offline → outbox → sync → resolve conflicts ([OFFLINE_SYNC.md](OFFLINE_SYNC.md)) | `/sync` |
-| Patient portal | Patient signs in → appointments, reports, bills, consents | separate area |
+| Patient portal (built) | Reception gives a one-time code (or SMS code) → patient sets a password → appointments, reports, bills, consents | `/portal/` |
 
 ## 7. Public website (Built)
 

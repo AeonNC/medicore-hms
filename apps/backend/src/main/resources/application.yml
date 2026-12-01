@@ -36,6 +36,13 @@ medicore:
   timezone: ${HOSPITAL_TIMEZONE:Asia/Kolkata}   # OPD timetables and token days
   access:
     restrict-doctors: ${RESTRICT_DOCTORS:false}   # doctors open only their department's patients
+  integrations:                           # outside services are stand-ins that only record what they would send
+    channels: ${NOTICE_CHANNELS:SMS}      # SMS, WHATSAPP, EMAIL: where notices to consenting patients go
+    demo-payments: ${DEMO_PAYMENTS:false} # the demonstration payment page; never on where real bills are paid
+    payment-secret: ${PAYMENT_WEBHOOK_SECRET:}   # signs gateway confirmations; blank = random each start
+    print-codes: ${PRINT_SIGN_IN_CODES:false}    # DEMO ONLY: write portal sign-in codes to the server log
+  portal:
+    sms-sign-in: ${PORTAL_SMS_SIGN_IN:false}     # patients may sign in with a code sent to their phone
   auth:
     issuer: medicore-hms
     access-ttl: 10m

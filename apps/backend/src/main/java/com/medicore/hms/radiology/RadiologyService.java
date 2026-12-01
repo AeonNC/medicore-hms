@@ -27,6 +27,9 @@ class RadiologyService {
     private final BillingService billing;
     private final DocumentNumbers numbers;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.context.ApplicationEventPublisher events;
+
     RadiologyService(ImagingProcedureRepository procedures, ImagingOrderRepository orders, ImagingReportRepository reports,
                      ImagingArchive archive, EncounterDirectory encounters, PatientService patients, BillingService billing,
                      DocumentNumbers numbers) {
@@ -182,6 +185,7 @@ class RadiologyService {
         r.signedAt = Instant.now();
         r.signedByName = CurrentUser.name();
         o.status = ImagingOrder.Status.SIGNED;
+        events.publishEvent(new RadiologyEvents.ReportSigned(o.getId(), o.patientId));
         return view(o);
     }
 

@@ -136,6 +136,7 @@ public class SchedulingService {
             List<Slot> free = slots(req.doctorId(), day).stream().filter(Slot::available).limit(3).toList();
             throw new ApiException(HttpStatus.CONFLICT, "SLOT_UNAVAILABLE", "That slot was just booked", Map.of("alternatives", free));
         }
+        events.publishEvent(new AppointmentEvents.Booked(a.getId(), a.patientId, a.startAt));
         return views(List.of(a)).getFirst();
     }
 

@@ -7,6 +7,7 @@ import PatientBanner from '../PatientBanner'
 import { Button, Card, ErrorNote, Field, Input, Select, Skeleton } from '../ui'
 import AdmitCard from './AdmitCard'
 import PatientForm from './PatientForm'
+import PortalAccessCard from './PortalAccessCard'
 import { Allergies, Booking, Consents, Documents, Visits } from './PatientSections'
 
 export default function PatientDetail() {
@@ -50,6 +51,7 @@ export default function PatientDetail() {
         {can('admission.manage') && <AdmitCard patientId={p.id!} />}
         <Allergies patient={p} />
         <Consents patient={p} />
+        {(can('portal.invite') || can('integration.export')) && <PortalAccessCard patientId={p.id!} />}
         {can('document.read') && <Documents patientId={p.id!} />}
         {can('encounter.read') && <Visits patientId={p.id!} />}
       </div>

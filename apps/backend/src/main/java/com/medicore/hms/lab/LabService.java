@@ -29,6 +29,9 @@ class LabService {
     private final BillingService billing;
     private final DocumentNumbers numbers;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.context.ApplicationEventPublisher events;
+
     LabService(LabTestRepository tests, LabOrderRepository orders, LabItemRepository items, LabResultRepository results,
                CriticalAlertRepository alerts, EncounterDirectory encounters, PatientService patients, BillingService billing,
                DocumentNumbers numbers) {
@@ -219,6 +222,8 @@ class LabService {
             }
         });
         o.status = LabOrder.Status.VALIDATED;
+        results.flush(); // the message below reads the validated results with SQL
+        events.publishEvent(new LabEvents.ResultsValidated(o.getId(), o.patientId));
         return view(o);
     }
 

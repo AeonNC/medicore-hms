@@ -12,6 +12,7 @@ const Billing = lazy(() => import('./pages/Billing'))
 const Consult = lazy(() => import('./pages/Consult'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Enquiries = lazy(() => import('./pages/Enquiries'))
+const Messages = lazy(() => import('./pages/Messages'))
 const Departments = lazy(() => import('./pages/Departments'))
 const Diet = lazy(() => import('./pages/Diet'))
 const Emergency = lazy(() => import('./pages/Emergency'))
@@ -44,6 +45,7 @@ export const NAV = [
   { to: '/triage', label: 'Triage & vitals', permission: 'vitals.write', element: <Triage /> },
   { to: '/emergency', label: 'Emergency', permission: 'emergency.read', element: <Emergency /> },
   { to: '/patients', label: 'Patients', permission: 'patient.read', element: <Patients /> },
+  { to: '/messages', label: 'Messages sent', permission: 'integration.view', element: <Messages /> },
   { to: '/enquiries', label: 'Website requests', permission: 'enquiry.manage', element: <Enquiries /> },
   { to: '/appointments', label: 'Appointments', permission: 'appointment.read', element: <Appointments /> },
   { to: '/queue', label: 'OPD queue', permission: 'queue.read', element: <Queue /> },

@@ -51,7 +51,8 @@ every endpoint declares a permission, and business rules that must never break a
 | RAD (built) | Imaging orders, reports, mock PACS |
 | BIL (built) | Packages, refunds, TPA claims, reconciliation, inpatient bed-day and ward billing |
 | OFF | Installable web app, encrypted local store, outbox, conflict screens ([OFFLINE_SYNC.md](OFFLINE_SYNC.md)) |
-| INT | ABDM and FHIR, HL7, SMS, WhatsApp, e-mail, payment gateway, patient portal; each a port with a mock adapter by default |
+| INT (built as stand-ins) | SMS, WhatsApp, e-mail notices, payment gateway, FHIR export for ABDM, HL7 result message; each records what it would send, real connections come later |
+| PORTAL (built) | Patients sign in with a desk code or an SMS code and see their own appointments, signed reports, bills and consents; their own tokens and addresses |
 | OPS | Analytics, insert-only database role for audit, audit hash anchoring, backups with restore drill, load test, deployment guide |
 
 ### Planned: added modules

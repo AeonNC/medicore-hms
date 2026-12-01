@@ -13,7 +13,7 @@ Added scope (emergency, theatre, blood bank, payroll, public website and more) a
 | 5 | Lab and radiology: catalog, samples (barcode), results and validation, critical alerts, PDF reports, mock PACS | **Done** |
 | 6 | Billing and insurance: packages, discounts, GST, refunds, TPA claims, reconciliation | **Done** |
 | 7 | Offline sync: PWA, encrypted store, outbox, conflicts UI | |
-| 8 | Integrations and patient portal: ABDM/FHIR, HL7, SMS/WhatsApp/email, payments | |
+| 8 | Integrations and patient portal: ABDM/FHIR, HL7, SMS/WhatsApp/email, payments (stand-ins and portal built) | |
 | 9 | Analytics, insert-only DB role, audit anchoring, backups and restore drill, load test, deployment guide | |
 
 **Carried forward:**

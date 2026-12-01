@@ -110,7 +110,7 @@ class Refund {
 @Table(schema = "billing", name = "payment")
 class Payment {
 
-    enum Mode { CASH, UPI, CARD, NET_BANKING, INSURANCE }
+    enum Mode { CASH, UPI, CARD, NET_BANKING, INSURANCE, ONLINE }
 
     @Id UUID id = Uuid7.next();
     UUID billId;

@@ -121,6 +121,18 @@ public class BillingService {
         receive(b, amount, Payment.Mode.INSURANCE, reference);
     }
 
+    /**
+     * Money the payment gateway confirms it took. False when the bill cannot receive it (settled meanwhile, cancelled or
+     * a smaller balance), so the caller keeps it for a person to sort out.
+     */
+    @Transactional
+    public boolean receiveOnline(UUID billId, BigDecimal amount, String reference) {
+        Bill b = bills.findById(billId).orElseThrow(() -> ApiException.notFound("Bill"));
+        if (b.status != Bill.Status.FINAL || amount.compareTo(b.balance()) > 0) return false;
+        receive(b, amount, Payment.Mode.ONLINE, reference);
+        return true;
+    }
+
     // ---- tariffs -----------------------------------------------------------------------------------
 
     @Transactional(readOnly = true)
@@ -313,6 +325,9 @@ public class BillingService {
     private static void refuseInsuranceByHand(Payment.Mode mode) {
         if (mode == Payment.Mode.INSURANCE) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "MODE_NOT_ALLOWED", "Insurance money is recorded by settling the claim");
+        }
+        if (mode == Payment.Mode.ONLINE) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MODE_NOT_ALLOWED", "Online money is recorded by the payment gateway");
         }
     }
 

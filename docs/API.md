@@ -320,3 +320,24 @@ says `changed` and nothing else. It closes after five minutes; the screen reopen
 
 **Website requests** (`enquiry.manage`, hospital-wide grant): `GET /website/requests`,
 `POST /website/requests/{id}/status` `{status}`, `GET /website/counts`.
+
+**Integrations** (stand-ins)
+
+| Method & path | Permission |
+|---|---|
+| `GET /integrations/messages` (hospital-wide; contacts masked, sign-in codes hidden) | `integration.view` |
+| `GET /integrations/fhir/patients/{id}` (FHIR R4 bundle; 409 `NO_CONSENT`) | `integration.export` |
+| `POST /public/payment-webhook` (`X-Signature`, HMAC-SHA256 of the body; 403 if wrong) | gateway |
+
+**Patient portal access** (staff): `GET /patients/{id}/portal`, `POST /patients/{id}/portal/invite` (409 `PORTAL_NOT_ALLOWED`),
+`POST /patients/{id}/portal/disable`, all `portal.invite`.
+
+**Patient portal** (`/portal`, its own tokens; staff tokens get 401)
+
+| Method & path | What |
+|---|---|
+| `POST /portal/activate` `{mrn, code, password}` · `/sign-in` `{mrn, password}` | Token; every failure is 401 `INVALID_SIGN_IN` |
+| `POST /portal/sms-code` `{mrn, phone}` (always 202) · `/sms-sign-in` `{mrn, code, password?}` | Off unless `PORTAL_SMS_SIGN_IN`; 409 `SMS_SIGN_IN_OFF` |
+| `GET /portal/me` · `/appointments` · `/reports` · `/bills` · `/consents` | The signed-in patient's own; 403 `PORTAL_ACCESS_ENDED` once no longer eligible |
+| `POST /portal/bills/{id}/pay` · `/payments/{id}/demo-confirm` | Stand-in payment; 409 `ONLINE_PAYMENT_OFF`, `NOTHING_TO_PAY` |
+| `POST /portal/consents` `{purpose, granted}` · `/consents/{id}/withdraw` | Own choices |

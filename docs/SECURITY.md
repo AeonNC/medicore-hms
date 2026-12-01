@@ -160,3 +160,17 @@ and, for requests, overall; the limits are in memory and per instance, and rely 
 address. A hidden field drops simple robots; there is no CAPTCHA, so a determined sender can still fill the daily quota.
 Phone and message are encrypted; the name is not. Nothing deletes old requests yet. In production publish only
 `/api/v1/public/**` on the website's domain, never the rest of the API.
+
+**Patient portal**: tokens use a different signature and key from staff tokens, on a separate security chain, so each kind is
+refused where the other belongs. The patient is always the one in the token; no portal address takes a patient id.
+Eligibility (not restricted, 18 or over, identified, not deceased, switched on) is checked at sign-in and on every request.
+Codes are stored as hashes, work once, and expire (48 hours desk, 5 minutes SMS); five failures lock the account for 15
+minutes; one message for every failure. SMS sign-in is off by default; with it on, anyone who holds both the hospital
+number and the phone number on file, or the phone itself, can sign in, so shared phones are a risk. Sign-in codes are
+encrypted in the message list and hidden from staff, but someone with direct database and key access could read them.
+Sessions last 30 minutes with no refresh. Results appear as soon as validated or signed; clinical review of that is open.
+Limits: rate limits are in memory per instance; there is no two-factor for patients; no guardian access for under-18s.
+
+**Outside services**: all are stand-ins that record messages. Notices go only to patients who agreed and never carry
+results, diagnoses or medicines. The demonstration payment page is off unless `DEMO_PAYMENTS=true`; never turn it on where
+real bills are paid. Gateway confirmations must be signed, and money that cannot be applied to its bill is kept as REVIEW.

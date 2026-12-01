@@ -36,9 +36,11 @@ class SecurityConfig {
 
     static final String[] PUBLIC = {"/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/auth/logout",
             "/api/v1/public/appointment-requests", "/api/v1/public/events", // the public website
+            "/api/v1/public/payment-webhook", // signed by the payment gateway
             "/actuator/health/**", "/actuator/prometheus", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"};
 
     @Bean
+    @org.springframework.core.annotation.Order(2)
     SecurityFilterChain api(HttpSecurity http) throws Exception {
         return http
                 .csrf(c -> c.disable()) // bearer tokens; the refresh cookie is SameSite=Strict and path-scoped

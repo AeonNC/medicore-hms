@@ -254,6 +254,23 @@ public class PatientService {
                 .filter(a -> a.active && a.category == Allergy.Category.DRUG).map(a -> a.substance).toList();
     }
 
+    /** Where a patient can be reached. For messages only; either may be null. */
+    public record Contact(String phone, String email) {}
+
+    @Transactional(readOnly = true)
+    public Contact contact(UUID patientId) {
+        Patient p = patients.findById(patientId).orElseThrow(() -> ApiException.notFound("Patient"));
+        return new Contact(p.phone, p.email);
+    }
+
+    /** The newest answer the patient gave for this purpose, if it was yes and has not been withdrawn. */
+    @Transactional(readOnly = true)
+    public boolean hasConsent(UUID patientId, String purpose) {
+        return consents.findByPatientIdOrderByCreatedAtDesc(patientId).stream()
+                .filter(c -> c.purpose.name().equals(purpose)).findFirst()
+                .map(c -> c.granted && c.withdrawnAt == null).orElse(false);
+    }
+
     /** Active food allergies (substance names), shown to whoever serves meals. Callers check access first. */
     @Transactional(readOnly = true)
     public List<String> activeFoodAllergies(UUID patientId) {
@@ -267,13 +284,17 @@ public class PatientService {
      */
     @Transactional(readOnly = true)
     public void requireAlive(UUID patientId) {
-        boolean deceased = jdbc.sql("""
+        if (isDeceased(patientId)) throw new ApiException(HttpStatus.CONFLICT, "PATIENT_DECEASED", "This patient is recorded as deceased");
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isDeceased(UUID patientId) {
+        return jdbc.sql("""
                 select exists (select 1 from registry.event where patient_id = :patient and kind = 'DEATH' and status = 'REGISTERED')
                     or exists (select 1 from inpatient.admission a join inpatient.discharge_summary s on s.admission_id = a.id
                                where a.patient_id = :patient and a.status = 'DISCHARGED' and s.outcome = 'DECEASED')
                     or exists (select 1 from emergency.visit where patient_id = :patient and outcome = 'DECEASED')""")
                 .param("patient", patientId).query(Boolean.class).single();
-        if (deceased) throw new ApiException(HttpStatus.CONFLICT, "PATIENT_DECEASED", "This patient is recorded as deceased");
     }
 
     /**

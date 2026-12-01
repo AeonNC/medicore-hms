@@ -2,6 +2,7 @@ package com.medicore.hms.website;
 
 import com.medicore.hms.platform.ApiException;
 import com.medicore.hms.platform.FieldCrypto;
+import com.medicore.hms.platform.RateLimit;
 import com.medicore.hms.platform.Uuid7;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -82,33 +83,5 @@ class PublicSiteController {
 
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    /**
-     * A sliding window held in memory: it resets on restart and counts per application instance. The address comes from
-     * the trusted proxy's forwarding header (server.forward-headers-strategy).
-     */
-    private static final class RateLimit {
-
-        private final int most;
-        private final Duration window;
-        private final Map<String, Deque<Instant>> seen = new HashMap<>();
-
-        RateLimit(int most, Duration window) {
-            this.most = most;
-            this.window = window;
-        }
-
-        synchronized void take(String key) {
-            Instant now = Instant.now(), from = now.minus(window);
-            // Bounds memory when many addresses call once.
-            if (seen.size() > 10_000) seen.values().removeIf(times -> times.getLast().isBefore(from));
-            Deque<Instant> times = seen.computeIfAbsent(key, k -> new ArrayDeque<>());
-            while (!times.isEmpty() && times.getFirst().isBefore(from)) times.removeFirst();
-            if (times.size() >= most) {
-                throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_REQUESTS", "Too many requests. Please call us instead");
-            }
-            times.add(now);
-        }
     }
 }

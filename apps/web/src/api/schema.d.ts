@@ -724,6 +724,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/sms-sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["smsSignIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/sms-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["smsCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["signIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/payments/{intentId}/demo-confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["demoConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/consents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consents"];
+        put?: never;
+        post: operations["consent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/consents/{consentId}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/bills/{billId}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pharmacy/dispenses": {
         parameters: {
             query?: never;
@@ -878,6 +1006,38 @@ export interface paths {
         get: operations["list_4"];
         put?: never;
         post: operations["upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{id}/portal/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["invite"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{id}/portal/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["disable"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2301,7 +2461,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["pay"];
+        post: operations["pay_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2868,6 +3028,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["me_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/bills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bills"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["appointments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pharmacy/stores/{storeId}/controlled-register": {
         parameters: {
             query?: never;
@@ -2956,6 +3180,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["download"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{id}/portal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3084,6 +3324,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["alerts_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["messages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/fhir/patients/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fhir"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3435,7 +3707,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["me_1"];
+        get: operations["me_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4462,6 +4734,51 @@ export interface components {
             noticeVersion: string;
             website?: string;
         };
+        SmsSignInRequest: {
+            mrn: string;
+            code: string;
+            password?: string;
+        };
+        SignedIn: {
+            accessToken?: string;
+            /** Format: int64 */
+            expiresIn?: number;
+            name?: string;
+        };
+        SmsCodeRequest: {
+            mrn: string;
+            phone: string;
+        };
+        SignInRequest: {
+            mrn: string;
+            password: string;
+        };
+        PaymentOutcome: {
+            status?: string;
+        };
+        ConsentChange: {
+            purpose: string;
+            granted?: boolean;
+        };
+        PortalConsent: {
+            /** Format: uuid */
+            id?: string;
+            purpose?: string;
+            granted?: boolean;
+            active?: boolean;
+            /** Format: date-time */
+            at?: string;
+        };
+        PaymentStarted: {
+            /** Format: uuid */
+            intentId?: string;
+            amount?: number;
+        };
+        ActivateRequest: {
+            mrn: string;
+            code: string;
+            password: string;
+        };
         DispenseLineInput: {
             /** Format: int32 */
             prescriptionLine?: number;
@@ -4570,6 +4887,19 @@ export interface components {
             sizeBytes?: number;
             /** Format: date-time */
             createdAt?: string;
+        };
+        Invite: {
+            code?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        PortalStatus: {
+            eligible?: boolean;
+            reason?: string;
+            enabled?: boolean;
+            hasPassword?: boolean;
+            /** Format: date-time */
+            lastSignIn?: string;
         };
         ConsentRequest: {
             /** @enum {string} */
@@ -5572,7 +5902,7 @@ export interface components {
             receiptNumber?: string;
             amount?: number;
             /** @enum {string} */
-            mode?: "CASH" | "UPI" | "CARD" | "NET_BANKING" | "INSURANCE";
+            mode?: "CASH" | "UPI" | "CARD" | "NET_BANKING" | "INSURANCE" | "ONLINE";
             reference?: string;
             /** Format: date-time */
             receivedAt?: string;
@@ -5583,7 +5913,7 @@ export interface components {
             refundNumber?: string;
             amount?: number;
             /** @enum {string} */
-            mode?: "CASH" | "UPI" | "CARD" | "NET_BANKING" | "INSURANCE";
+            mode?: "CASH" | "UPI" | "CARD" | "NET_BANKING" | "INSURANCE" | "ONLINE";
             reference?: string;
             reason?: string;
             refundedBy?: string;
@@ -5593,14 +5923,14 @@ export interface components {
         RefundRequest: {
             amount: number;
             /** @enum {string} */
-            mode: "CASH" | "UPI" | "CARD" | "NET_BANKING" | "INSURANCE";
+            mode: "CASH" | "UPI" | "CARD" | "NET_BANKING" | "INSURANCE" | "ONLINE";
             reference?: string;
             reason: string;
         };
         PaymentRequest: {
             amount: number;
             /** @enum {string} */
-            mode: "CASH" | "UPI" | "CARD" | "NET_BANKING" | "INSURANCE";
+            mode: "CASH" | "UPI" | "CARD" | "NET_BANKING" | "INSURANCE" | "ONLINE";
             reference?: string;
         };
         ApplyPackageRequest: {
@@ -5877,6 +6207,57 @@ export interface components {
             /** Format: date-time */
             raisedAt?: string;
         };
+        PortalReport: {
+            kind?: string;
+            title?: string;
+            reference?: string;
+            /** Format: date-time */
+            date?: string;
+            lines?: components["schemas"]["ReportLine"][];
+        };
+        ReportLine: {
+            label?: string;
+            value?: string;
+            note?: string;
+        };
+        PortalMe: {
+            name?: string;
+            mrn?: string;
+        };
+        PortalBill: {
+            /** Format: uuid */
+            id?: string;
+            number?: string;
+            /** Format: date-time */
+            date?: string;
+            total?: number;
+            paid?: number;
+            status?: string;
+            lines?: components["schemas"]["PortalBillLine"][];
+            receipts?: components["schemas"]["Receipt"][];
+        };
+        PortalBillLine: {
+            description?: string;
+            /** Format: int32 */
+            quantity?: number;
+            amount?: number;
+        };
+        Receipt: {
+            number?: string;
+            amount?: number;
+            mode?: string;
+            /** Format: date-time */
+            at?: string;
+        };
+        PortalAppointment: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            at?: string;
+            doctor?: string;
+            type?: string;
+            status?: string;
+        };
         RegisterEntry: {
             /** Format: date-time */
             occurredAt?: string;
@@ -6038,6 +6419,16 @@ export interface components {
             quantity?: number;
             /** Format: int32 */
             reorderLevel?: number;
+        };
+        SentMessageView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            at?: string;
+            channel?: string;
+            purpose?: string;
+            recipient?: string;
+            body?: string;
         };
         OverdueDose: {
             /** Format: uuid */
@@ -7531,6 +7922,210 @@ export interface operations {
             };
         };
     };
+    smsSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsSignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SignedIn"];
+                };
+            };
+        };
+    };
+    smsCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    signIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SignedIn"];
+                };
+            };
+        };
+    };
+    demoConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                intentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentOutcome"];
+                };
+            };
+        };
+    };
+    consents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortalConsent"][];
+                };
+            };
+        };
+    };
+    consent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentChange"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortalConsent"];
+                };
+            };
+        };
+    };
+    withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                consentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortalConsent"];
+                };
+            };
+        };
+    };
+    pay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                billId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentStarted"];
+                };
+            };
+        };
+    };
+    activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SignedIn"];
+                };
+            };
+        };
+    };
     dispense: {
         parameters: {
             query?: never;
@@ -7864,6 +8459,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DocumentView"];
+                };
+            };
+        };
+    };
+    invite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Invite"];
+                };
+            };
+        };
+    };
+    disable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortalStatus"];
                 };
             };
         };
@@ -10534,7 +11173,7 @@ export interface operations {
             };
         };
     };
-    pay: {
+    pay_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -11491,6 +12130,86 @@ export interface operations {
             };
         };
     };
+    reports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortalReport"][];
+                };
+            };
+        };
+    };
+    me_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortalMe"];
+                };
+            };
+        };
+    };
+    bills: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortalBill"][];
+                };
+            };
+        };
+    };
+    appointments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortalAppointment"][];
+                };
+            };
+        };
+    };
     controlledRegister: {
         parameters: {
             query?: never;
@@ -11640,6 +12359,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+    status_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortalStatus"];
                 };
             };
         };
@@ -11813,6 +12554,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Alert"][];
+                };
+            };
+        };
+    };
+    messages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SentMessageView"][];
+                };
+            };
+        };
+    };
+    fhir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -12287,7 +13072,7 @@ export interface operations {
             };
         };
     };
-    me_1: {
+    me_2: {
         parameters: {
             query?: never;
             header?: never;
