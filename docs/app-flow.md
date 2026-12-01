@@ -124,7 +124,7 @@ a correction is a new record.
 | Offline | Work offline → outbox → sync → resolve conflicts ([OFFLINE_SYNC.md](OFFLINE_SYNC.md)) | `/sync` |
 | Patient portal | Patient signs in → appointments, reports, bills, consents | separate area |
 
-## 7. Public website (Planned)
+## 7. Public website (Built)
 
 ```mermaid
 flowchart LR

@@ -308,6 +308,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/website/requests/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/theatre/theatres": {
         parameters: {
             query?: never;
@@ -676,6 +692,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["event"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/appointment-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pharmacy/dispenses": {
         parameters: {
             query?: never;
@@ -1037,7 +1085,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["request"];
+        post: operations["request_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2109,7 +2157,7 @@ export interface paths {
         };
         get: operations["requests"];
         put?: never;
-        post: operations["request_1"];
+        post: operations["request_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2589,7 +2637,7 @@ export interface paths {
         };
         get: operations["trips"];
         put?: never;
-        post: operations["request_2"];
+        post: operations["request_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2686,6 +2734,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["resetTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/website/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_14"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/website/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["counts"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3163,7 +3243,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3179,7 +3259,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4219,6 +4299,23 @@ export interface components {
             /** Format: uuid */
             facilityId?: string;
         };
+        EnquiryStatusRequest: {
+            status: string;
+        };
+        EnquiryView: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            phone?: string;
+            service?: string;
+            /** Format: date */
+            preferredDate?: string;
+            message?: string;
+            status?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            handledBy?: string;
+        };
         TheatreRequest: {
             /** Format: uuid */
             facilityId: string;
@@ -4349,6 +4446,21 @@ export interface components {
             /** Format: date-time */
             calledAt?: string;
             patient?: components["schemas"]["PatientSummary"];
+        };
+        SiteEventRequest: {
+            event: string;
+            page: string;
+        };
+        EnquiryRequest: {
+            name: string;
+            phone: string;
+            service?: string;
+            /** Format: date */
+            preferredDate?: string;
+            message?: string;
+            consent?: boolean;
+            noticeVersion: string;
+            website?: string;
         };
         DispenseLineInput: {
             /** Format: int32 */
@@ -5703,6 +5815,12 @@ export interface components {
         TemporaryPassword: {
             temporaryPassword?: string;
         };
+        SiteCount: {
+            page?: string;
+            event?: string;
+            /** Format: int64 */
+            total?: number;
+        };
         SurgerySummary: {
             /** Format: uuid */
             id?: string;
@@ -6635,6 +6753,32 @@ export interface operations {
             };
         };
     };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnquiryStatusRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EnquiryView"];
+                };
+            };
+        };
+    };
     theatres: {
         parameters: {
             query: {
@@ -7343,6 +7487,50 @@ export interface operations {
             };
         };
     };
+    event: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteEventRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnquiryRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     dispense: {
         parameters: {
             query?: never;
@@ -8034,7 +8222,7 @@ export interface operations {
             };
         };
     };
-    request: {
+    request_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -10072,7 +10260,7 @@ export interface operations {
             };
         };
     };
-    request_1: {
+    request_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -10943,7 +11131,7 @@ export interface operations {
             };
         };
     };
-    request_2: {
+    request_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -11130,6 +11318,46 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_14: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EnquiryView"][];
+                };
+            };
+        };
+    };
+    counts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SiteCount"][];
+                };
             };
         };
     };
@@ -11788,7 +12016,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query: {
                 facilityId: string;
@@ -11810,7 +12038,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: {
                 facilityId?: string;

@@ -154,3 +154,9 @@ discharge or emergency outcome blocks booking and cannot be undone in the app.
 **Screens**: browser titles come from the address, so patient names do not enter browser history; the staff app is marked
 `noindex`. The queue stream carries no patient data; permissions are checked when it opens, at most five minutes apart.
 It is held in memory, so with more than one application instance the one-minute poll is what keeps screens right.
+
+**Public website**: two endpoints accept data without sign-in. Both bound every value and are rate limited per address
+and, for requests, overall; the limits are in memory and per instance, and rely on a trusted proxy setting the client
+address. A hidden field drops simple robots; there is no CAPTCHA, so a determined sender can still fill the daily quota.
+Phone and message are encrypted; the name is not. Nothing deletes old requests yet. In production publish only
+`/api/v1/public/**` on the website's domain, never the rest of the API.

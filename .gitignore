@@ -7,4 +7,5 @@ tmp/
 **/.venv/
 apps/web/node_modules/
 apps/web/dist/
+apps/site/dist/
 .pytest_cache/

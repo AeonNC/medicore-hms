@@ -310,3 +310,13 @@ Booking, walk-in and check-in refuse a deceased patient with 409 `PATIENT_DECEAS
 
 **Queue push**: `GET /doctors/{id}/queue/stream` (`queue.read`, same facility rule) is a server-sent event stream that
 says `changed` and nothing else. It closes after five minutes; the screen reopens it.
+
+**Public website** (no sign-in; rate limited)
+
+| Method & path | What |
+|---|---|
+| `POST /public/appointment-requests` `{name, phone, service?, preferredDate?, message?, consent, noticeVersion}` | 202, no body (400 `INVALID_PHONE`, `PAST_DATE`; 429 `TOO_MANY_REQUESTS`) |
+| `POST /public/events` `{event, page}` | 204; known pages and events only |
+
+**Website requests** (`enquiry.manage`, hospital-wide grant): `GET /website/requests`,
+`POST /website/requests/{id}/status` `{status}`, `GET /website/counts`.

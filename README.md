@@ -75,3 +75,15 @@ cd e2e; uv run playwright install chromium; uv run pytest
 ```
 
 Local toolchain on this machine: JDK at `D:\dev-cache\tools\jdk-21*` (set `JAVA_HOME`), Gradle cache at `GRADLE_USER_HOME=D:\dev-cache\gradle`.
+
+## Public website
+
+The website is static files built from `apps/site/site.config.json` (placeholders marked DEMO until you change them):
+
+```powershell
+node apps/site/build.mjs; node apps/site/serve.mjs
+```
+
+To publish it, set `demo` to `false`, set the web address (`url`, or the `SITE_URL` variable), rebuild, and serve
+`apps/site/dist`. The web server must pass only `/api/v1/public/` to the API. Until then every page tells search engines
+not to index it.

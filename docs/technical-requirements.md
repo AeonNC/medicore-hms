@@ -70,10 +70,10 @@ every endpoint declares a permission, and business rules that must never break a
 | HK (built) | Cleaning tasks raised on discharge or transfer; completing one frees the bed |
 | VR (built) | Birth and death records with the fields needed for registration, sequential numbering, printable certificate draft; entries are corrected, never deleted |
 
-### Planned: public website
+### Public website (built, with DEMO placeholders)
 
 A separate public site, so that search engines and social previews work and no staff code or patient data is exposed.
-*(Proposed: pre-rendered static pages in `apps/site`.)*
+Static pages in `apps/site`.
 
 | ID | Requirement |
 |---|---|

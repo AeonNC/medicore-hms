@@ -65,6 +65,11 @@ jobs:
           npm ci && npm run build
           npx vite preview --strictPort > web.log 2>&1 &
           timeout 60 bash -c 'until curl -sf localhost:4173; do sleep 1; done'
+      - name: Serve website
+        run: |
+          node apps/site/build.mjs
+          node apps/site/serve.mjs > site.log 2>&1 &
+          timeout 60 bash -c 'until curl -sf localhost:4174; do sleep 1; done'
       - name: Browser tests
         working-directory: e2e
         env: { E2E_BASE_URL: "http://localhost:4173" }

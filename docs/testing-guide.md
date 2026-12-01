@@ -53,6 +53,12 @@ cd apps/web; npm install; npx oxlint src; npm run build
 Browser tests need the API, the web app and DEMO data. Follow the [README](../README.md) setup; `seed-demo` writes into
 your local database, so never point it at real data. Then:
 
+The website tests also need the built site served on port 4174, in its own terminal:
+
+```powershell
+node apps/site/build.mjs; node apps/site/serve.mjs
+```
+
 ```powershell
 cd e2e; uv run playwright install chromium; uv run pytest
 ```

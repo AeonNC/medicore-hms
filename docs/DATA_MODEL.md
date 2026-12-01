@@ -140,3 +140,6 @@ a finalised run.
 
 **Birth and death records** (V33): `registry.event`, with details as JSON. Triggers refuse deletes, and changes to
 anything closed other than marking a registered record superseded.
+
+**Public website** (V34): `website.appointment_request` (phone and message encrypted; not linked to a patient) and
+`website.daily_count` (day, page, event, total).

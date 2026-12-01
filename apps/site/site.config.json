@@ -1,0 +1,21 @@
+{
+  "demo": true,
+  "url": "",
+  "name": "MediCore Demo Hospital",
+  "address": "DEMO address, 1 Example Road, Example City 000000",
+  "phone": "DEMO: number not set",
+  "email": "demo@example.org",
+  "hours": "DEMO: Monday to Saturday, 9 am to 5 pm",
+  "noticeVersion": "web-1",
+  "services": [
+    ["Outpatient clinics", "See a doctor by appointment or walk in and take a token."],
+    ["Emergency", "Patients are assessed on arrival and treated in order of urgency."],
+    ["Inpatient care", "Wards for patients who need to stay, with nursing care and meals."],
+    ["Surgery", "Planned and urgent operations, with checks before, during and after."],
+    ["Laboratory", "Blood, urine and other sample tests, with a written report."],
+    ["Scans and X-rays", "X-ray, ultrasound and other imaging, reported by a radiologist."],
+    ["Pharmacy", "Medicines prescribed here can be collected here."],
+    ["Blood bank", "Screened blood and blood parts for patients who need them."],
+    ["Ambulance", "Transport to and from the hospital, on request."]
+  ]
+}
