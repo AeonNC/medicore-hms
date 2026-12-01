@@ -40,6 +40,7 @@ reflects the code as it is then.
 - [x] Step 10b: salaries, pay runs and payslips (step 10 complete; [plan](plans/stage-10b-payroll.md))
 - [x] Step 11: ambulance, diet, housekeeping; step 12: birth and death records ([plan](plans/stage-11-12-support-and-records.md))
 - [x] Step 13: screen quality and queue push ([plan](plans/stage-13-screen-quality.md))
+- [x] Step 17: hardening, privacy requests, breach register, backup and load test ([plan](plans/stage-17-hardening-and-privacy.md), [drills](operations/drills-2026-12-02.md))
 - [x] Step 16: stand-in connections and patient portal ([design](plans/stage-16-integrations-and-portal.md))
 - [x] Step 14: public website with DEMO placeholders ([plan](plans/stage-14-public-website.md))
 - [x] Design basics from step 13: text sizes, colours, tables and menu on phones and tablets
@@ -64,7 +65,7 @@ reflects the code as it is then.
 | [x] 14 | Public website with all web items (`apps/site`) | 7–10 | Website checklist passes |
 | [ ] 15 | Phase 7: offline sync (**deferred** on 2026-12-01 at the owner's request; not built) | 6–10 | Conflict rules pass with the network cut |
 | [x] 16 | Phase 8: integrations and patient portal | 6–12 | Mock adapters pass; portal journey works |
-| [ ] 17 | Phase 9: hardening and operations, data-principal requests, breach workflow | 6–9 | Restore drill and load test recorded; deployment guide written |
+| [x] 17 | Phase 9: hardening and operations, data-principal requests, breach workflow | 6–9 | Restore drill and load test recorded; deployment guide written |
 | [ ] 18 | Optional: RAG assistant over hospital policies | 6–10 | Answers cite sources; only if wanted |
 
 **Design first:** the shared parts of step 13 (text sizes, colours, phone layout for tables and the menu) are done, so new

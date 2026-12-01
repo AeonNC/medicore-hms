@@ -186,6 +186,25 @@ public class PatientService {
         };
     }
 
+    private static final int NAME_RESULTS = 20;
+
+    /**
+     * Quick searches first: names that start with the text, then names that contain it. Only if that gives too few does it
+     * look for close spellings, which has to compare against every similar name. Typed % and _ are ordinary characters.
+     */
+    private List<Patient> searchByName(String typed) {
+        String text = typed.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        Map<UUID, Patient> found = new LinkedHashMap<>();
+        patients.searchByNameStart(text).forEach(p -> found.put(p.getId(), p));
+        if (found.size() < NAME_RESULTS) patients.searchByNameContaining(text).forEach(p -> found.putIfAbsent(p.getId(), p));
+        if (found.size() < NAME_RESULTS) {
+            // A stricter match than the default, for this transaction only: fewer rows to rank.
+            jdbc.sql("select set_config('pg_trgm.similarity_threshold', '0.45', true)").query(String.class).single();
+            patients.searchByNameFuzzy(typed).forEach(p -> found.putIfAbsent(p.getId(), p));
+        }
+        return found.values().stream().limit(NAME_RESULTS).toList();
+    }
+
     // ---- reading -----------------------------------------------------------------------------------
 
     @Transactional // not read-only: every search writes an audit row
@@ -196,7 +215,7 @@ public class PatientService {
         if (MRN.matcher(q.toUpperCase()).matches()) found = patients.findByMrn(q.toUpperCase());
         else if (digits.length() == 10 && digits.length() == q.replaceAll("[\\s+-]", "").length()) found = patients.findByPhoneHash(crypto.blindIndex(digits));
         else if (digits.length() == 14) found = patients.findByIdentifierHash(crypto.blindIndex(digits));
-        else if (q.length() >= 2) found = patients.searchByName(q);
+        else if (q.length() >= 2) found = searchByName(q);
         else found = List.of();
         audit.record(null, "PATIENT_SEARCH", "Patient", null, "SUCCESS", Map.of("results", found.size()));
         return found.stream().map(this::summary).toList();

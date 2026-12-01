@@ -24,6 +24,5 @@ Added scope (emergency, theatre, blood bank, payroll, public website and more) a
 - Doctor access limit is built; turn on with `RESTRICT_DOCTORS=true` once doctor logins are linked to staff profiles.
 - Rooms are a label on the bed for now.
 - Leave has no carry-forward or accrual; there is no overtime or shift swapping.
-- Data-principal requests (export, correction) and the breach workflow.
 - Inpatient billing covers bed nights only; other ward charges are added to a bill by hand from the tariff.
 - Inpatient: ward stock is not decremented when a controlled drug is given.

@@ -1,3 +1,4 @@
+import contextlib
 import random
 import re
 from datetime import date, timedelta
@@ -41,8 +42,10 @@ def test_register_detect_duplicate_search_and_book(sign_in):
     # Earlier runs may have filled a day, and Sunday has no clinic: take the first day with a free slot.
     free = page.locator("button:enabled", has_text=re.compile(r"^\d{2}:\d{2}"))
     for offset in range(60):
-        page.get_by_label("Date").fill((day + timedelta(days=offset)).isoformat())
+        with page.expect_response(lambda r: "/slots" in r.url, timeout=5000) if offset else contextlib.nullcontext():
+            page.get_by_label("Date").fill((day + timedelta(days=offset)).isoformat())
         page.wait_for_load_state("networkidle")
+        page.wait_for_timeout(150)  # the slots are drawn just after they arrive
         if free.count():
             break
     free.first.click()

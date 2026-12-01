@@ -16,6 +16,9 @@ spring:
     max-file-size: 10MB
     max-request-size: 11MB
   flyway:
+    # Migrations may run as a different account from the application (see tools/db-roles.sql).
+    user: ${DB_MIGRATE_USER:${DB_USERNAME:postgres}}
+    password: ${DB_MIGRATE_PASSWORD:${DB_PASSWORD:}}
     schemas: flyway          # history table lives in its own schema; migrations create the module schemas
     create-schemas: true
 
@@ -41,6 +44,13 @@ medicore:
     demo-payments: ${DEMO_PAYMENTS:false} # the demonstration payment page; never on where real bills are paid
     payment-secret: ${PAYMENT_WEBHOOK_SECRET:}   # signs gateway confirmations; blank = random each start
     print-codes: ${PRINT_SIGN_IN_CODES:false}    # DEMO ONLY: write portal sign-in codes to the server log
+  audit:
+    anchor-file: ${AUDIT_ANCHOR_FILE:}   # a file on separate storage; the head of the audit chain is appended nightly
+  retention:                              # defaults for the data protection officer to confirm
+    website-handled-days: ${WEBSITE_REQUEST_RETENTION_DAYS:180}
+    website-waiting-days: 365
+    portal-code-days: 30
+    message-days: ${MESSAGE_RETENTION_DAYS:365}
   portal:
     sms-sign-in: ${PORTAL_SMS_SIGN_IN:false}     # patients may sign in with a code sent to their phone
   auth:

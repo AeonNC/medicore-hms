@@ -87,3 +87,9 @@ node apps/site/build.mjs; node apps/site/serve.mjs
 To publish it, set `demo` to `false`, set the web address (`url`, or the `SITE_URL` variable), rebuild, and serve
 `apps/site/dist`. The web server must pass only `/api/v1/public/` to the API. Until then every page tells search engines
 not to index it.
+
+## Operations
+
+Backup and restore: `tools\backup.ps1` and `tools\restore-drill.ps1`. Restricted database account: `tools/db-roles.sql`. Load test:
+`tools/seed_load.py` (scratch database only) and `tools/load_test.py`. How to run it for real, and what is still untested:
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Results so far: [docs/operations](docs/operations/drills-2026-12-02.md).

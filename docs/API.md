@@ -341,3 +341,16 @@ says `changed` and nothing else. It closes after five minutes; the screen reopen
 | `GET /portal/me` · `/appointments` · `/reports` · `/bills` · `/consents` | The signed-in patient's own; 403 `PORTAL_ACCESS_ENDED` once no longer eligible |
 | `POST /portal/bills/{id}/pay` · `/payments/{id}/demo-confirm` | Stand-in payment; 409 `ONLINE_PAYMENT_OFF`, `NOTHING_TO_PAY` |
 | `POST /portal/consents` `{purpose, granted}` · `/consents/{id}/withdraw` | Own choices |
+
+**Privacy** (`privacy.manage`, hospital-wide)
+
+| Method & path | What |
+|---|---|
+| `GET /privacy/requests` · `POST /privacy/requests` `{patientId?, kind, receivedOn?, details}` | Log and list; `overdue` once past the due date |
+| `POST /privacy/requests/{id}/status` `{status, note}` | 400 `NOTE_REQUIRED` to close; 409 `ALREADY_CLOSED` |
+| `GET /privacy/requests/{id}/export` | The patient's data as one file (access requests; 409 `NOT_AN_ACCESS_REQUEST`) |
+| `POST /privacy/requests/{id}/restrict` | Erasure as restriction (erasure requests; 409 `NOT_AN_ERASURE_REQUEST`) |
+| `GET /privacy/incidents` · `POST /privacy/incidents` | Breach register with `noticeDeadline` and `overdue` |
+| `POST /privacy/incidents/{id}/assess` · `/notify-board` · `/notify-people` · `/close` | 409 `NOT_ASSESSED`, `NOTICES_MISSING`, `ALREADY_CLOSED`; 400 `REASON_REQUIRED` |
+
+**Audit**: `GET /audit-logs/verify` now also returns `anchorsChecked` and `anchorsBad`; `POST /audit-logs/anchor` (`audit.anchor`).

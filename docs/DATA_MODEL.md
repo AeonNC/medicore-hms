@@ -146,3 +146,7 @@ anything closed other than marking a registered record superseded.
 
 **Integrations** (V35): `integration.message` (what the stand-ins would have sent; contacts and text encrypted), `payment_intent`;
 payment mode `ONLINE`. **Portal** (V36): `portal.account` (password hash, lock) and `portal.code` (one-time codes, hashed).
+
+**Privacy** (V38): `privacy.request` (a patient's request with its due date) and `privacy.incident` (a breach and when notices went).
+V37 makes `audit.seal()` and `audit.verify()` run with the owner's rights so the application account needs no right to change
+audit rows. V39 adds a plain index on the start of patient names.

@@ -44,9 +44,10 @@
 - A sealer links committed rows into a SHA-256 chain every 5 seconds; `GET /audit-logs/verify` re-computes it.
 - Limits:
   - Rows can only be detected as tampered once they are sealed.
-  - A database owner can drop the triggers. In production, the API should connect as a role that can only INSERT into audit,
-    and the latest chain hash should be anchored outside the database.
-  - Both are scheduled for Phase 9.
+  - A database owner can drop the triggers. **Built in stage 17:** in production the API connects as `medicore_app`
+    (`tools/db-roles.sql`), which can only add and read audit rows, and the newest chain hash is appended each night to a
+    file on separate storage (`AUDIT_ANCHOR_FILE`) and compared by the verify check. Both only help if they are set up:
+    see [DEPLOYMENT.md](DEPLOYMENT.md). Development still connects as the owner.
 
 **Data protection**
 - Self-hosted PostgreSQL: data stays on the hospital's own servers. Local development connects without TLS; production must use
@@ -174,3 +175,12 @@ Limits: rate limits are in memory per instance; there is no two-factor for patie
 **Outside services**: all are stand-ins that record messages. Notices go only to patients who agreed and never carry
 results, diagnoses or medicines. The demonstration payment page is off unless `DEMO_PAYMENTS=true`; never turn it on where
 real bills are paid. Gateway confirmations must be signed, and money that cannot be applied to its bill is kept as REVIEW.
+
+**Hardening and privacy (stage 17)**: the restricted database account was proved by running the whole browser suite through
+it. A data protection officer (hospital-wide) logs patients' requests with a 30-day due date, can download a patient's own
+data (restricted records need break-glass; staff names are left out of the access list) and apply "erasure as restriction"
+(record restricted, portal access and recorded messages removed; medical records are kept, which is for the officer and a
+lawyer to confirm). The breach register tracks assessment, notice to the Board and the people affected (72 hours from
+discovery by default) and flags overdue ones; telling people is done by hand. Nightly retention deletes old website requests,
+messages and portal codes. Limits: nothing sends reminders about overdue requests or breaches; the anchor file is only as
+safe as where it is kept; many sign-ins at once on one account can collide (409) and succeed on retry.

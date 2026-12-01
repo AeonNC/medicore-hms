@@ -53,7 +53,7 @@ every endpoint declares a permission, and business rules that must never break a
 | OFF | Installable web app, encrypted local store, outbox, conflict screens ([OFFLINE_SYNC.md](OFFLINE_SYNC.md)) |
 | INT (built as stand-ins) | SMS, WhatsApp, e-mail notices, payment gateway, FHIR export for ABDM, HL7 result message; each records what it would send, real connections come later |
 | PORTAL (built) | Patients sign in with a desk code or an SMS code and see their own appointments, signed reports, bills and consents; their own tokens and addresses |
-| OPS | Analytics, insert-only database role for audit, audit hash anchoring, backups with restore drill, load test, deployment guide |
+| OPS (built; not yet run on a server) | Insert-only database account for audit, audit hash anchor, backups with restore drill, load test, deployment guide, nightly retention |
 
 ### Planned: added modules
 
@@ -127,7 +127,7 @@ this is wanted at all is still to be decided.
 | Area | Requirement |
 |---|---|
 | Security | See [SECURITY.md](SECURITY.md). Default deny, audited access to patient records, encrypted identifiers, no personal data in URLs or logs |
-| Privacy | DPDP Act: notice version, purpose consent, data export and correction requests, breach workflow (the last two Planned). Needs review by the hospital's data protection officer |
+| Privacy | DPDP Act: notice version, purpose consent, data export, correction and erasure requests and a breach register (built). Needs review by the hospital's data protection officer |
 | Integrity | Clinical, stock, money and audit history is append-only or amended, never overwritten |
 | Performance *(proposed)* | 95% of API calls under 500 ms with 100 concurrent users; patient search under 1 s with 500,000 patients |
 | Availability *(proposed)* | Nightly backup, at most 24 h of data loss, restore within 4 h |
