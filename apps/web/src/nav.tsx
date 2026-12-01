@@ -1,3 +1,4 @@
+import Ambulance from './pages/Ambulance'
 import Appointments from './pages/Appointments'
 import AssetRegister from './pages/AssetRegister'
 import AttendanceBoard from './pages/AttendanceBoard'
@@ -8,7 +9,9 @@ import Billing from './pages/Billing'
 import Consult from './pages/Consult'
 import Dashboard from './pages/Dashboard'
 import Departments from './pages/Departments'
+import Diet from './pages/Diet'
 import Emergency from './pages/Emergency'
+import Housekeeping from './pages/Housekeeping'
 import Inpatients from './pages/Inpatients'
 import Insurance from './pages/Insurance'
 import Items from './pages/Items'
@@ -16,10 +19,12 @@ import Lab from './pages/Lab'
 import LeaveDesk from './pages/LeaveDesk'
 import Matching from './pages/Matching'
 import Patients from './pages/Patients'
+import Payroll from './pages/Payroll'
 import Pharmacy from './pages/Pharmacy'
 import Purchasing from './pages/Purchasing'
 import Queue from './pages/Queue'
 import Radiology from './pages/Radiology'
+import Records from './pages/Records'
 import Roles from './pages/Roles'
 import Roster from './pages/Roster'
 import Staff from './pages/Staff'
@@ -38,6 +43,10 @@ export const NAV = [
   { to: '/appointments', label: 'Appointments', permission: 'appointment.read', element: <Appointments /> },
   { to: '/queue', label: 'OPD queue', permission: 'queue.read', element: <Queue /> },
   { to: '/inpatient', label: 'Inpatients', permission: 'admission.read', element: <Inpatients /> },
+  { to: '/diet', label: 'Diet and meals', permission: 'diet.serve', element: <Diet /> },
+  { to: '/housekeeping', label: 'Housekeeping', permission: 'hk.manage', element: <Housekeeping /> },
+  { to: '/ambulance', label: 'Ambulance', permission: 'amb.manage', element: <Ambulance /> },
+  { to: '/records', label: 'Births and deaths', permission: 'records.write', element: <Records /> },
   { to: '/theatre', label: 'Operation theatre', permission: 'ot.read', element: <Theatre /> },
   { to: '/blood-bank', label: 'Blood bank', permission: 'bb.read', element: <BloodBank /> },
   { to: '/lab', label: 'Laboratory', permission: 'lab.read', element: <Lab /> },
@@ -55,6 +64,7 @@ export const NAV = [
   { to: '/roster', label: 'Roster', permission: 'roster.manage', element: <Roster /> },
   { to: '/leave', label: 'Leave', permission: 'leave.approve', element: <LeaveDesk /> },
   { to: '/attendance', label: 'Attendance', permission: 'attendance.manage', element: <AttendanceBoard /> },
+  { to: '/payroll', label: 'Payroll', permission: 'payroll.manage', element: <Payroll /> },
   { to: '/admin/departments', label: 'Departments', permission: 'org.read', element: <Departments /> },
   { to: '/admin/users', label: 'Users', permission: 'user.read', element: <Users /> },
   { to: '/admin/roles', label: 'Roles', permission: 'role.read', element: <Roles /> },

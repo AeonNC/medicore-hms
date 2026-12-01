@@ -56,6 +56,16 @@ public class BedDirectory {
         bed(bedId).status = Bed.Status.CLEANING;
     }
 
+    /** Housekeeping finished: a bed still waiting for cleaning can be used again. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void cleaned(UUID bedId) {
+        Bed bed = bed(bedId);
+        if (bed.status == Bed.Status.CLEANING) {
+            bed.status = Bed.Status.AVAILABLE;
+            beds.saveAndFlush(bed);
+        }
+    }
+
     private Bed bed(UUID id) {
         return beds.findById(id).orElseThrow(() -> ApiException.notFound("Bed"));
     }

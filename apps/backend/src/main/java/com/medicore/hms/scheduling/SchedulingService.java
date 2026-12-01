@@ -167,6 +167,7 @@ public class SchedulingService {
         if (!a.startAt.atZone(zone).toLocalDate().equals(LocalDate.now(zone))) {
             throw new ApiException(HttpStatus.CONFLICT, "NOT_TODAY", "Patients can only be checked in on the day of the appointment");
         }
+        patients.requireAlive(a.patientId);
         a.moveTo(Appointment.Status.CHECKED_IN);
         issueToken(a);
         events.publishEvent(new AppointmentEvents.CheckedIn(a.getId(), a.patientId, a.doctorId, a.facilityId));
@@ -271,6 +272,7 @@ public class SchedulingService {
 
     private void requirePatient(UUID id) {
         if (patients.summaries(List.of(id)).isEmpty()) throw ApiException.notFound("Patient");
+        patients.requireAlive(id);
     }
 
     private Appointment appointment(UUID id) {

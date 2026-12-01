@@ -88,9 +88,15 @@ class WorkRules {
 
     /** A finalised pay run closed these months: nothing that changes pay may change in them. */
     void requireOpen(UUID facilityId, LocalDate from, LocalDate to) {
+        // Shared among changes, exclusive for finalising (AttendanceService.hold): neither slips past the other.
+        jdbc.sql("select pg_advisory_xact_lock_shared(hashtext(?))").param(payLock(facilityId)).query((rs, i) -> 1).single();
         boolean locked = jdbc.sql("select exists (select 1 from hr.locked_month where facility_id = ? and month between ? and ?)")
                 .params(facilityId, from.withDayOfMonth(1), to).query(Boolean.class).single();
         if (locked) throw new ApiException(HttpStatus.CONFLICT, "MONTH_LOCKED", "Payroll for this month is finalised; it can no longer change");
+    }
+
+    static String payLock(UUID facilityId) {
+        return "pay:" + facilityId;
     }
 
     /** Serialises changes to one person's records, so two requests cannot both pass a check. */

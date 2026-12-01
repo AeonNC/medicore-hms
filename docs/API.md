@@ -271,3 +271,39 @@ Refusals: 409 `SHIFT_CLASH`, `NOT_EMPLOYED`, `MONTH_LOCKED`, `LEAVE_OVERLAP`, `A
 | `GET /my-work` | Own published shifts, leave, balances and this month's unpaid days |
 | `POST /my-work/leave` · `/my-work/leave/{id}/cancel` | Request leave; cancel it while waiting |
 | `POST /my-work/present` | Mark today (daily marking only; 409 `SELF_MARK_NOT_USED`, `ALREADY_MARKED`) |
+
+**Payroll** (under `/payroll`)
+
+| Method & path | Permission |
+|---|---|
+| `GET /components` · `POST /components` · `PUT /components/{id}/active` (changes need a hospital-wide grant) | `payroll.manage` |
+| `GET /salaries?facilityId=` · `GET /salaries/{staffId}` · `POST /salaries/{staffId}` `{from, basic, lines[]}` | `payroll.manage` |
+| `GET /runs?facilityId=` · `POST /runs` `{facilityId, month}` · `GET`/`DELETE /runs/{id}` · `POST /runs/{id}/recalculate` | `payroll.manage` |
+| `POST /payslips/{id}/adjustments` · `DELETE /adjustments/{id}` · `PUT /payslips/{id}/unpaid-days` | `payroll.manage` |
+| `POST /runs/{id}/finalise` | `payroll.finalise` |
+| `GET /my-work/payslips` (own finalised payslips, not under `/payroll`) | signed in |
+
+Refusals: 403 `OWN_SALARY`, `OWN_PAYSLIP`; 409 `RUN_EXISTS`, `RUN_FINALISED`, `MONTH_LOCKED`, `NOT_TOTALS`,
+`MONTH_NOT_OVER`, `STALE_DRAFT`, `NEGATIVE_NET`, `NOTHING_TO_PAY`; 400 `FUTURE_MONTH`, `TOO_MANY_DAYS`.
+
+**Housekeeping, diet, ambulance**
+
+| Method & path | Permission |
+|---|---|
+| `GET /housekeeping/tasks?facilityId=` · `POST /tasks/{id}/assign` `{staffId}` · `/done` (409 `TASK_CLOSED`) | `hk.manage` |
+| `GET /diet/ward-list?facilityId=` | `diet.order` or `diet.serve` |
+| `POST /diet/orders` `{admissionId, dietType, instructions}` (409 `NOT_ADMITTED`) | `diet.order` |
+| `POST /diet/orders/{id}/meals` `{meal}` (409 `ORDER_ENDED`, `NIL_BY_MOUTH`, `ALREADY_DELIVERED`) | `diet.serve` |
+| `GET`/`POST /ambulance/vehicles` · `PUT /vehicles/{id}/active` · `GET`/`POST /ambulance/trips` | `amb.manage` |
+| `POST /ambulance/trips/{id}/assign` · `/status` · `/cancel` (409 `VEHICLE_BUSY`, `INVALID_STATE`) | `amb.manage` |
+
+**Birth and death records**
+
+| Method & path | Permission |
+|---|---|
+| `GET /records?facilityId=` · `GET /records/{id}` | `records.write` or `records.verify` |
+| `POST /records` · `PUT /records/{id}` (drafts; 400 `FUTURE_DATE`, `DETAILS_REQUIRED`) | `records.write` |
+| `POST /records/{id}/cancel` · `/corrections` (409 `NOT_DRAFT`, `NOT_REGISTERED`, `CORRECTION_OPEN`) | `records.write` |
+| `POST /records/{id}/register` (403 `OWN_ENTRY`; 409 `DEATH_ALREADY_REGISTERED`) | `records.verify` |
+
+Booking, walk-in and check-in refuse a deceased patient with 409 `PATIENT_DECEASED`.

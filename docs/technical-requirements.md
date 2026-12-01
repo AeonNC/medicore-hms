@@ -64,11 +64,11 @@ every endpoint declares a permission, and business rules that must never break a
 | ER (built) | Emergency registration including unidentified patients, triage categories, tracking board, treatment record, admit / discharge / transfer / death outcomes |
 | OT (built) | Theatres, surgery booking with clash prevention for theatre and surgeon, pre-operative checklist, surgical safety checklist, anaesthesia and operation notes |
 | BB (built) | Donor register, donation, screening results, component inventory with expiry, request, cross-match, issue and return; unscreened or expired units can never be issued |
-| PAY | Salary structures, attendance and leave input, monthly pay run, payslips, locking of a finalised run. Statutory deductions (PF, ESI, professional tax, TDS) need confirmed rules from an accountant |
-| AMB | Vehicles, requests, dispatch and trip status |
-| DIET | Diet orders for inpatients, meal list per ward |
-| HK | Cleaning tasks raised on discharge or transfer; completing one frees the bed |
-| VR | Birth and death records with the fields needed for registration, sequential numbering, printable certificate draft; entries are corrected, never deleted |
+| PAY (built) | Salary structures, attendance and leave input, monthly pay run, payslips, locking of a finalised run. Statutory deductions (PF, ESI, professional tax, TDS) need confirmed rules from an accountant |
+| AMB (built) | Vehicles, requests, dispatch and trip status |
+| DIET (built) | Diet orders for inpatients, meal list per ward |
+| HK (built) | Cleaning tasks raised on discharge or transfer; completing one frees the bed |
+| VR (built) | Birth and death records with the fields needed for registration, sequential numbering, printable certificate draft; entries are corrected, never deleted |
 
 ### Planned: public website
 

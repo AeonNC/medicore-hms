@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, ApiError, type Schemas } from '../api/client'
-import { day, time } from '../shared'
+import { day, inr, time } from '../shared'
 import { Button, Card, ErrorNote, PageTitle, Skeleton, Table } from '../ui'
 import { LeaveForm, LeaveStatus, type LeaveBody } from './LeaveParts'
+import { monthName, PayLines, printPayslip } from './Payslip'
 
 const MARKS: Record<string, string> = { PRESENT: 'present', ABSENT: 'absent', HALF_DAY: 'half day' }
 
@@ -63,11 +64,32 @@ export default function MyWork() {
             ))}
           </Table>
         </Card>
+        <Payslips />
         <Card title="This month so far">
           <p>Unpaid days: <b>{w.month?.unpaidDays}</b> · Requests waiting: <b>{w.month?.pendingLeave}</b></p>
           {!!w.month?.unmarked?.length && <p className="mt-2 text-amber-900">Not marked: {w.month.unmarked.map(day).join(', ')}. Ask HR to correct these.</p>}
         </Card>
       </div>
     </>
+  )
+}
+
+function Payslips() {
+  const slips = useQuery({ queryKey: ['my-payslips'], queryFn: () => api<Schemas['PayslipView'][]>('/my-work/payslips') })
+  return (
+    <Card title="My payslips">
+      <ErrorNote error={slips.error} />
+      {slips.data?.length === 0 && <p className="text-slate-500">No payslips yet.</p>}
+      {slips.data?.map((slip) => (
+        <details key={slip.id} className="border-b border-slate-100">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-3 font-medium">
+            {monthName(slip.month)} · {inr(slip.net)}
+          </summary>
+          <p className="mb-2 text-sm text-slate-500">{slip.number} · Unpaid days {slip.unpaidDays}</p>
+          <PayLines slip={slip} />
+          <div className="my-3"><Button variant="secondary" onClick={() => printPayslip(slip)}>Print or save as PDF</Button></div>
+        </details>
+      ))}
+    </Card>
   )
 }

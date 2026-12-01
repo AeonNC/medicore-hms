@@ -254,6 +254,28 @@ public class PatientService {
                 .filter(a -> a.active && a.category == Allergy.Category.DRUG).map(a -> a.substance).toList();
     }
 
+    /** Active food allergies (substance names), shown to whoever serves meals. Callers check access first. */
+    @Transactional(readOnly = true)
+    public List<String> activeFoodAllergies(UUID patientId) {
+        return allergies.findByPatientIdOrderByActiveDescCreatedAtDesc(patientId).stream()
+                .filter(a -> a.active && a.category == Allergy.Category.FOOD).map(a -> a.substance).toList();
+    }
+
+    /**
+     * A person with a registered death, or who left a stay or the emergency department as deceased, cannot be booked.
+     * A death record still in draft does not count.
+     */
+    @Transactional(readOnly = true)
+    public void requireAlive(UUID patientId) {
+        boolean deceased = jdbc.sql("""
+                select exists (select 1 from registry.event where patient_id = :patient and kind = 'DEATH' and status = 'REGISTERED')
+                    or exists (select 1 from inpatient.admission a join inpatient.discharge_summary s on s.admission_id = a.id
+                               where a.patient_id = :patient and a.status = 'DISCHARGED' and s.outcome = 'DECEASED')
+                    or exists (select 1 from emergency.visit where patient_id = :patient and outcome = 'DECEASED')""")
+                .param("patient", patientId).query(Boolean.class).single();
+        if (deceased) throw new ApiException(HttpStatus.CONFLICT, "PATIENT_DECEASED", "This patient is recorded as deceased");
+    }
+
     /**
      * Of these patients, the restricted ones the current user may not open right now. Lists use it to withhold clinical
      * content without a denial per row; opening a record still goes through {@link #assertAccess}.

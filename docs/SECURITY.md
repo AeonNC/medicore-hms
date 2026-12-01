@@ -132,3 +132,21 @@ Self-service takes the staff member from the session only and refuses while sign
 yourself present from a browser does not prove you were at work; someone with `staff.manage` can change which login a
 staff record is linked to, which the own-record checks depend on; a staff member who moves facility is counted wholly at
 the new one.
+
+**Payroll**: `payroll.manage` and `payroll.finalise` are privileged, so only holders can grant them, administrators
+without them cannot reset those users' sign-in, and two-factor sign-in applies when `REQUIRE_2FA=true`. Nobody sets their
+own salary or changes their own payslip. Staff see only their own finalised payslips. Salary figures are not written to
+logs or the audit trail. A finalised run is closed by database triggers; the table owner could still drop them, as the
+application currently connects as owner. Limits: one HR manager can both prepare and finalise a run; `staff.manage` plus
+`payroll.manage` allows a staff record with no real person behind it, so reconcile the payroll against staff; no statutory
+deductions are calculated.
+
+**Support services**: each is checked against the facility. Housekeeping sees only ward and bed. The meal list withholds
+instructions and food allergies for restricted records (the diet type stays, so the patient is fed safely). Ambulance
+caller phone and pickup address are encrypted at rest; trips are not linked to patient records. Limit: ambulance trips
+have no retention rule yet.
+
+**Birth and death records**: a second person registers; registered entries cannot change or be deleted (triggers; the
+table owner could still drop them). Linking or opening a restricted patient's record needs break-glass, and lists withhold
+its details. Limits: an unlinked record is visible to anyone with records rights at the facility; a wrong "deceased"
+discharge or emergency outcome blocks booking and cannot be undone in the app.

@@ -103,6 +103,14 @@ bill can be raised during the stay.
 records attendance at `/attendance`. Staff see their shifts, request leave and, under daily marking, mark themselves at
 `/my-work`.
 
+**Payroll (built)**: at `/payroll`, set pay components and each salary, start a month's pay run, check warnings, adjust,
+recalculate, then finalise once the month has ended. Payslips appear on `/my-work` and print to PDF.
+
+**Support services (built)**: vacated beds appear at `/housekeeping`; diets and meals at `/diet`; trips at `/ambulance`.
+
+**Birth and death records (built)**: draft at `/records`, a second person verifies and registers, print from the list;
+a correction is a new record.
+
 ## 6. Planned journeys
 
 | Module | Journey | Screens *(proposed)* |
@@ -113,11 +121,6 @@ records attendance at `/attendance`. Staff see their shifts, request leave and, 
 | Emergency (built) | Quick registration (unknown patient allowed) → triage category → tracking board → treat → admit, discharge, transfer or death | `/emergency` |
 | Operation theatre (built) | Request surgery → book theatre and team (clashes refused) → pre-op checklist → safety checklist → operation and anaesthesia notes → recovery → ward | `/theatre` |
 | Blood bank (built) | Donor → donation → screening → components into stock → request → cross-match → issue → return or discard | `/blood-bank` |
-| HR payroll | Salary structure → draft run → review → finalise and lock → payslips | `/payroll` |
-| Ambulance | Request → assign vehicle → en route → arrived → completed or cancelled | `/ambulance` |
-| Diet | Doctor or dietitian orders diet → ward meal list → delivery marked | `/diet` |
-| Housekeeping | Discharge or transfer raises task → assign → done → bed available | `/housekeeping` |
-| Birth and death | Record from stay or emergency → verify → number assigned → print; corrections add a new entry | `/records` |
 | Offline | Work offline → outbox → sync → resolve conflicts ([OFFLINE_SYNC.md](OFFLINE_SYNC.md)) | `/sync` |
 | Patient portal | Patient signs in → appointments, reports, bills, consents | separate area |
 

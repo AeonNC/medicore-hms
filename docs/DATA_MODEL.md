@@ -130,3 +130,13 @@ double booked), `theatre.checklist` (each stage once), append-only `theatre.note
 **Roster, leave and attendance** (V30, schema `hr`): `work_profile` (weekly off, joining and leaving dates), `shift`,
 `roster_entry` (an exclusion constraint stops overlapping shifts), `holiday`, `leave_type`, `leave_request`,
 `attendance_mark` (one per person per day), `attendance_method` (per facility, from a month) and `locked_month`.
+
+**Payroll** (V31, schema `pay`): `component`, `salary_structure` with `salary_line` (a change starts from a month), `run`
+(one per facility per month), `payslip` and `payslip_line` with names and amounts copied. Triggers refuse any change to
+a finalised run.
+
+**Support services** (V32): `housekeeping.task` (raised by a trigger on `org.bed`), `diet.diet_order` and `diet.delivery`,
+`ambulance.vehicle` and `ambulance.trip` (caller phone and pickup encrypted; one active trip per vehicle).
+
+**Birth and death records** (V33): `registry.event`, with details as JSON. Triggers refuse deletes, and changes to
+anything closed other than marking a registered record superseded.

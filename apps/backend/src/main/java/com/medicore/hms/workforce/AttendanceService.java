@@ -46,6 +46,15 @@ public class AttendanceService {
         return new MonthAttendance(method, out);
     }
 
+    /**
+     * Held to the end of the caller's transaction: waits for changes to leave, attendance and roster that are in progress
+     * and holds back new ones, so a pay run is finalised on figures that cannot move under it.
+     */
+    @Transactional
+    public void hold(UUID facilityId) {
+        jdbc.sql("select pg_advisory_xact_lock(hashtext(?))").param(WorkRules.payLock(facilityId)).query((rs, i) -> 1).single();
+    }
+
     /** Closes the month: leave, attendance, roster and holidays in it stop changing. */
     @Transactional
     public void lock(UUID facilityId, YearMonth month) {

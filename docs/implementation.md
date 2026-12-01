@@ -37,6 +37,8 @@ reflects the code as it is then.
 - [x] Step 9a: doctor access limit, allergy generics, follow-up booking, duplicate donors.
 - [x] Step 9b: inpatient gaps (step 9 complete)
 - [x] Step 10a: shifts, roster, leave, attendance, staff self-service ([plan](plans/stage-10a-rosters-leave-attendance.md))
+- [x] Step 10b: salaries, pay runs and payslips (step 10 complete; [plan](plans/stage-10b-payroll.md))
+- [x] Step 11: ambulance, diet, housekeeping; step 12: birth and death records ([plan](plans/stage-11-12-support-and-records.md))
 - [x] Design basics from step 13: text sizes, colours, tables and menu on phones and tablets
 
 ## To do, in order
@@ -52,9 +54,9 @@ reflects the code as it is then.
 | [x] 7 | Operation theatre (`theatre`) | 3–5 | Clash-free booking through operation note |
 | [x] 8 | Blood bank (`bloodbank`) | 3–4 | Donation to issue, safety rules enforced |
 | [x] 9 | Clinical carried-forward items (below) | 6–9.5 | Each has a test |
-| [ ] 10 | Rosters, shifts and leave, then payroll (`workforce`, `payroll`) | 6–9 | Locked pay run with payslips |
-| [ ] 11 | Ambulance, diet, housekeeping | 3–5 | Discharge to free bed through housekeeping |
-| [ ] 12 | Birth and death records (`records`) | 1–2 | Numbered, printable record |
+| [x] 10 | Rosters, shifts and leave, then payroll (`workforce`, `payroll`) | 6–9 | Locked pay run with payslips |
+| [x] 11 | Ambulance, diet, housekeeping | 3–5 | Discharge to free bed through housekeeping |
+| [x] 12 | Birth and death records (`records`) | 1–2 | Numbered, printable record |
 | [ ] 13 | Staff app quality: design rules, 404, titles, loading and error states, phone and tablet layouts, lazy-loaded routes | 7–13 | Screen checklist passes |
 | [ ] 14 | Public website with all web items (`apps/site`) | 7–10 | Website checklist passes |
 | [ ] 15 | Phase 7: offline sync | 6–10 | Conflict rules pass with the network cut |

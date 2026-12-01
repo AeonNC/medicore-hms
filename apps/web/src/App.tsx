@@ -13,6 +13,7 @@ import LabOrder from './pages/LabOrder'
 import Login from './pages/Login'
 import MyWork from './pages/MyWork'
 import PatientDetail from './pages/PatientDetail'
+import PayRun from './pages/PayRun'
 import Surgery from './pages/Surgery'
 import { Button, Skeleton } from './ui'
 import { NAV } from './nav'
@@ -28,6 +29,7 @@ export default function App() {
         {NAV.map((n) => (
           <Route key={n.to} path={n.to} element={<Guard permission={n.permission}>{n.element}</Guard>} />
         ))}
+        <Route path="/payroll/:id" element={<Guard permission="payroll.manage"><PayRun /></Guard>} />
         <Route path="/patients/:id" element={<Guard permission="patient.read"><PatientDetail /></Guard>} />
         <Route path="/encounters/:id" element={<Guard permission="encounter.read"><Encounter /></Guard>} />
         <Route path="/inpatient/:id" element={<Guard permission="admission.read"><Admission /></Guard>} />
