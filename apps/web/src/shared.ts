@@ -106,3 +106,7 @@ export const surgeryTone = (status?: string): 'green' | 'red' | 'slate' | 'amber
 export const surgeryStatus: Record<string, string> = {
   BOOKED: 'Booked', IN_PROGRESS: 'Operating', RECOVERY: 'In recovery', COMPLETED: 'Completed', CANCELLED: 'Cancelled',
 }
+
+export const bloodWords: Record<string, string> = {
+  PRBC: 'Red cells', WHOLE_BLOOD: 'Whole blood', FFP: 'Plasma (FFP)', PLATELETS: 'Platelets', CRYO: 'Cryoprecipitate',
+}

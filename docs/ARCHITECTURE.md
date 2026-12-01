@@ -23,6 +23,7 @@
 | `asset` | Asset register and its history | platform |
 | `emergency` | Arrivals, triage, tracking board, outcomes | platform, clinical, inpatient, patient, workforce |
 | `theatre` | Theatres, surgery booking, checklists, operation and anaesthesia notes | platform, clinical, patient, workforce, billing |
+| `bloodbank` | Donors, donations, screening, stock, cross-match, issue and transfusion | platform, clinical, patient |
 | `inpatient` | Admissions, bed stays, medication administration record, discharge summary | platform, patient, workforce, organization, clinical |
 | `analytics` | Read-only dashboards (plain SQL across schemas; never writes) | — |
 

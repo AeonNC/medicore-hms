@@ -10,6 +10,7 @@ import { type Act, Diagnoses, Notes, Prescriptions, Referrals } from './Encounte
 import LabCard from './LabCard'
 import ImagingCard from './ImagingCard'
 import SurgeryCard from './SurgeryCard'
+import BloodCard from './BloodCard'
 
 type E = Schemas['EncounterView']
 
@@ -57,6 +58,7 @@ export default function Encounter() {
         {can('lab.read') && <LabCard encounterId={e.id!} canOrder={open && can('lab.order')} />}
         {can('rad.read') && <ImagingCard encounterId={e.id!} canOrder={open && can('rad.order')} />}
         {can('ot.read') && <SurgeryCard encounterId={e.id!} canBook={open && can('ot.book')} />}
+        {can('bb.read') && <BloodCard encounterId={e.id!} canRequest={open && can('bb.request')} />}
         <Referrals e={e} canWrite={open && can('referral.write')} act={run} />
         {can('note.write') && e.type === 'OPD' && <Finish e={e} act={act.mutateAsync} />}
       </div>

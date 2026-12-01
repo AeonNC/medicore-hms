@@ -4,7 +4,7 @@ from playwright.sync_api import expect
 
 from conftest import BASE_URL
 
-PAGES = ["/", "/dashboard", "/consult", "/triage", "/emergency", "/patients", "/appointments", "/queue", "/inpatient", "/billing", "/insurance", "/matching", "/theatre", "/lab", "/radiology",
+PAGES = ["/", "/dashboard", "/consult", "/triage", "/emergency", "/patients", "/appointments", "/queue", "/inpatient", "/billing", "/insurance", "/matching", "/theatre", "/blood-bank", "/lab", "/radiology",
          "/pharmacy", "/stock", "/purchasing", "/items", "/assets", "/beds", "/staff", "/admin/departments", "/admin/users",
          "/admin/roles", "/audit", "/account"]
 ALLOWED_PX = [14, 16, 20, 24, 36]

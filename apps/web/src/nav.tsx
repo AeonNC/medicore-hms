@@ -2,6 +2,7 @@ import Appointments from './pages/Appointments'
 import AssetRegister from './pages/AssetRegister'
 import Audit from './pages/Audit'
 import Beds from './pages/Beds'
+import BloodBank from './pages/BloodBank'
 import Billing from './pages/Billing'
 import Consult from './pages/Consult'
 import Dashboard from './pages/Dashboard'
@@ -35,6 +36,7 @@ export const NAV = [
   { to: '/queue', label: 'OPD queue', permission: 'queue.read', element: <Queue /> },
   { to: '/inpatient', label: 'Inpatients', permission: 'admission.read', element: <Inpatients /> },
   { to: '/theatre', label: 'Operation theatre', permission: 'ot.read', element: <Theatre /> },
+  { to: '/blood-bank', label: 'Blood bank', permission: 'bb.read', element: <BloodBank /> },
   { to: '/lab', label: 'Laboratory', permission: 'lab.read', element: <Lab /> },
   { to: '/radiology', label: 'Radiology', permission: 'rad.read', element: <Radiology /> },
   { to: '/billing', label: 'Billing', permission: 'billing.read', element: <Billing /> },

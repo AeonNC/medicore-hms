@@ -51,6 +51,7 @@ administrators reset either from **Users**.
 | `/assets` | Asset register | `asset.read` |
 | `/emergency` | Emergency arrivals and tracking board | `emergency.read` |
 | `/theatre`, `/theatre/:id` | Operating list and theatres; one operation | `ot.read` |
+| `/blood-bank` | Requests, stock, screening and donors | `bb.read` |
 | `/radiology`, `/radiology/:id` | Imaging worklist, alerts, procedures; one order | `rad.read` |
 | `/lab`, `/lab/:id` | Lab worklist, alerts, catalog; one order | `lab.read` |
 
@@ -107,7 +108,7 @@ bill can be raised during the stay.
 | Billing and insurance | Collect charges → apply package or discount → pre-authorisation → claim → settlement → reconcile; refunds | `/billing`, `/claims` |
 | Emergency (built) | Quick registration (unknown patient allowed) → triage category → tracking board → treat → admit, discharge, transfer or death | `/emergency` |
 | Operation theatre (built) | Request surgery → book theatre and team (clashes refused) → pre-op checklist → safety checklist → operation and anaesthesia notes → recovery → ward | `/theatre` |
-| Blood bank | Donor → donation → screening → components into stock → request → cross-match → issue → return or discard | `/blood-bank` |
+| Blood bank (built) | Donor → donation → screening → components into stock → request → cross-match → issue → return or discard | `/blood-bank` |
 | HR payroll | Salary structure → attendance and leave → draft run → review → finalise and lock → payslips | `/payroll` |
 | Ambulance | Request → assign vehicle → en route → arrived → completed or cancelled | `/ambulance` |
 | Diet | Doctor or dietitian orders diet → ward meal list → delivery marked | `/diet` |

@@ -4,6 +4,7 @@ import { useAuth } from './auth'
 import Account from './pages/Account'
 import Admission from './pages/Admission'
 import BillDetail from './pages/BillDetail'
+import BloodRequest from './pages/BloodRequest'
 import Dispense from './pages/Dispense'
 import Encounter from './pages/Encounter'
 import Home from './pages/Home'
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="/lab/:id" element={<Guard permission="lab.read"><LabOrder /></Guard>} />
         <Route path="/radiology/:id" element={<Guard permission="rad.read"><ImagingOrder /></Guard>} />
         <Route path="/theatre/:id" element={<Guard permission="ot.read"><Surgery /></Guard>} />
+        <Route path="/blood-bank/:id" element={<Guard permission="bb.read"><BloodRequest /></Guard>} />
         <Route path="/bills/:id" element={<Guard permission="billing.read"><BillDetail /></Guard>} />
         <Route path="/pharmacy/:id" element={<Guard permission="pharmacy.dispense"><Dispense /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -120,3 +120,6 @@ outcome, by CHECK); `patient.patient.same_as` links an unidentified record to th
 
 **Operation theatre** (V26): `theatre.theatre`, `theatre.surgery` (exclusion constraints stop a theatre or surgeon being
 double booked), `theatre.checklist` (each stage once), append-only `theatre.note`. Needs the `btree_gist` extension.
+
+**Blood bank** (V27): `bloodbank.donor`, `donation` (with its screening results), `unit`, `request`, append-only
+`crossmatch`, and `issue` (a unit is out at most once, by unique index).

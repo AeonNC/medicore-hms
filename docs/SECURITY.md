@@ -66,6 +66,8 @@
   day's bill list). Day and ward lists still show restricted patients' names to staff of that facility.
 - Prescribing a drug that matches a recorded drug allergy needs a written clinical reason, audited as `ALLERGY_OVERRIDE`.
 - Refunds need `billing.refund` and a reason, are append-only and audited, and never exceed what was paid.
+- An insurer's share is never refunded to the patient. Recording an insurer's payment needs `insurance.settle`
+  (billing supervisor), not just the right to raise claims.
 - Insurance claims are facility-checked and audited against the patient. `INSURANCE` receipts come only from settling a
   claim. Nothing is transmitted to insurers.
 - Money: discounts need `billing.discount` and a reason, payments are append-only receipts, and only unpaid bills can be cancelled.
@@ -100,6 +102,13 @@ two records are not merged, so history on the earlier record is not shown on the
 **Operation theatre**: facility-checked and audited against the patient. The start of an operation needs the pre-operative,
 sign-in and time-out checklists; finishing needs sign-out and both notes. Notes cannot be edited. The checklist wording
 needs clinical review.
+
+**Blood bank**: a unit is issued only after screening, in date, group-compatible and cross-matched for that request in the
+last 72 hours; these are checked on the server and a unit cannot be out twice. Requests are facility-checked and audited
+against the patient. Donor records, which carry screening history, need `bb.donor`. Limits: the medical rules need review
+by a blood bank medical officer; there is no emergency release of uncross-matched blood; blood bank staff cannot process a
+restricted patient's request (they cannot break glass); one person may collect, screen and issue; a deferred donor can be
+registered again, as donors are not matched for duplicates.
 
 **Inpatient care**: admissions are checked against their facility and the patient record (restricted records,
 break-glass, access audit). The discharge summary is shown only to holders of `encounter.read`. A dose cannot be charted

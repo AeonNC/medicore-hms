@@ -171,7 +171,8 @@ Imaging order: `ORDERED → SCHEDULED → PERFORMED → REPORTED → SIGNED`; `O
 | `GET /packages` · `POST /packages` (hospital-wide) · `POST /bills/{id}/package` `{packageId}` | `billing.read` · `tariff.manage` · `billing.create` |
 | `GET /insurance/claims?facilityId=` · `GET /insurance/claims/{id}` | `insurance.read` |
 | `GET /insurance/insurers?patientId=` · `POST /insurance/claims` `{patientId, facilityId, insurerName}` | `insurance.manage` |
-| `POST /insurance/claims/{id}/preauth` · `/preauth-decision` · `/submit` `{billIds}` · `/decision` · `/settle` `{reference}` | `insurance.manage` |
+| `POST /insurance/claims/{id}/preauth` · `/preauth-decision` · `/submit` `{billIds}` · `/decision` | `insurance.manage` |
+| `POST /insurance/claims/{id}/settle` `{reference}` | `insurance.settle` |
 | `GET /reconciliation?facilityId=` · `POST /reconciliation/match` `{facilityId, lines[{reference, amount}]}` | `billing.reconcile` |
 
 Claim: `DRAFT → PREAUTH_REQUESTED → PREAUTH_APPROVED | PREAUTH_REJECTED`; `DRAFT | PREAUTH_APPROVED → SUBMITTED →
@@ -209,3 +210,20 @@ Emergency visit: `WAITING → IN_TREATMENT → CLOSED` with one outcome. `POST /
 | `POST /surgeries/{id}/start` · `/notes` `{kind, text}` · `/finish` · `/complete` (409 `CHECKLIST_INCOMPLETE`, `NOTE_REQUIRED`) | `ot.note` |
 
 Surgery: `BOOKED → IN_PROGRESS → RECOVERY → COMPLETED`; `BOOKED → CANCELLED`.
+
+**Blood bank endpoints** (all under `/blood-bank`)
+
+| Method & path | Permission |
+|---|---|
+| `GET /donors?facilityId=` · `POST /donors` (400 `DONOR_AGE`) | `bb.donor` |
+| `POST /donors/{id}/donations` `{volumeMl, components[]}` (409 `DONOR_DEFERRED`) | `bb.donor` |
+| `GET /donations?facilityId=` (awaiting screening) · `POST /donations/{id}/screening` (409 `GROUP_MISMATCH`) | `bb.screen` |
+| `GET /units?facilityId=` · `GET /requests?facilityId=` or `?encounterId=` · `GET /requests/{id}` | `bb.read` |
+| `POST /requests` `{encounterId, component, units, urgency, reason}` | `bb.request` |
+| `POST /requests/{id}/crossmatch` `{unitId, patientAbo, patientRh, compatible}` · `/issue` `{unitId, collectedBy}` | `bb.issue` |
+| `POST /requests/{id}/cancel` `{reason}` | `bb.request` or `bb.issue` |
+| `POST /units/{id}/return` `{sealIntact, reason}` · `/discard` `{reason}` (204) | `bb.issue` |
+| `POST /units/{id}/transfused` `{note}` (204) | `bb.transfuse` |
+
+Issue refuses with 409 `UNIT_NOT_AVAILABLE`, `UNIT_EXPIRED`, `WRONG_COMPONENT`, `CROSSMATCH_REQUIRED` or `INCOMPATIBLE_GROUP`.
+Unit: `QUARANTINE → AVAILABLE → RESERVED → ISSUED → TRANSFUSED`; a return goes to `AVAILABLE` or `DISCARDED`.

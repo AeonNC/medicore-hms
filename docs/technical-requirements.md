@@ -63,7 +63,7 @@ every endpoint declares a permission, and business rules that must never break a
 | SEC-2FA (built) | Time-based one-time codes from an authenticator app, single-use recovery codes, admin reset of a lost device; mandatory for privileged roles when `REQUIRE_2FA=true` (off by default) |
 | ER (built) | Emergency registration including unidentified patients, triage categories, tracking board, treatment record, admit / discharge / transfer / death outcomes |
 | OT (built) | Theatres, surgery booking with clash prevention for theatre and surgeon, pre-operative checklist, surgical safety checklist, anaesthesia and operation notes |
-| BB | Donor register, donation, screening results, component inventory with expiry, request, cross-match, issue and return; unscreened or expired units can never be issued |
+| BB (built) | Donor register, donation, screening results, component inventory with expiry, request, cross-match, issue and return; unscreened or expired units can never be issued |
 | PAY | Salary structures, attendance and leave input, monthly pay run, payslips, locking of a finalised run. Statutory deductions (PF, ESI, professional tax, TDS) need confirmed rules from an accountant |
 | AMB | Vehicles, requests, dispatch and trip status |
 | DIET | Diet orders for inpatients, meal list per ward |
