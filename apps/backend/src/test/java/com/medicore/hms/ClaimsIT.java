@@ -59,6 +59,10 @@ class ClaimsIT extends IntegrationTest {
         return call(POST, "/api/v1/insurance/claims/%s/%s".formatted(claim, action), cashier, body);
     }
 
+    private ResultActions settle(String claim, String reference) throws Exception {
+        return call(POST, "/api/v1/insurance/claims/%s/settle".formatted(claim), supervisor, "{\"reference\":\"%s\"}".formatted(reference));
+    }
+
     private static String bills(String... ids) {
         return "{\"billIds\":[\"%s\"]}".formatted(String.join("\",\"", ids));
     }
@@ -85,11 +89,12 @@ class ClaimsIT extends IntegrationTest {
                 .andExpect(jsonPath("$.claimedAmount").value(1000));
         step(claim, "decision", "{\"approvedAmount\":1001}").andExpect(jsonPath("$.code").value("APPROVED_TOO_HIGH"));
         step(claim, "decision", "{\"approvedAmount\":700,\"note\":\"Co-pay applied\"}").andExpect(jsonPath("$.status").value("APPROVED"));
-        step(claim, "settle", "{\"reference\":\"NEFT-9\"}").andExpect(jsonPath("$.status").value("SETTLED"));
+        step(claim, "settle", "{\"reference\":\"NEFT-9\"}").andExpect(status().isForbidden()); // not whoever raised and decided it
+        settle(claim, "NEFT-9").andExpect(jsonPath("$.status").value("SETTLED"));
         call(GET, "/api/v1/bills/" + first, cashier).andExpect(jsonPath("$.paid").value(400)).andExpect(jsonPath("$.status").value("PAID"))
                 .andExpect(jsonPath("$.payments[0].mode").value("INSURANCE"));
         call(GET, "/api/v1/bills/" + second, cashier).andExpect(jsonPath("$.paid").value(300)).andExpect(jsonPath("$.balance").value(300));
-        step(claim, "settle", "{\"reference\":\"NEFT-9\"}").andExpect(jsonPath("$.code").value("INVALID_STATE"));
+        settle(claim, "NEFT-9").andExpect(jsonPath("$.code").value("INVALID_STATE"));
         call(GET, "/api/v1/insurance/claims?facilityId=" + facility, cashier).andExpect(jsonPath("$[0].status").value("SETTLED"));
     }
 
@@ -128,8 +133,23 @@ class ClaimsIT extends IntegrationTest {
         step(claim, "submit", bills(bill));
         step(claim, "decision", "{\"approvedAmount\":300}");
         call(POST, pay, cashier, "{\"amount\":100,\"mode\":\"CASH\"}").andExpect(status().isOk());
-        step(claim, "settle", "{\"reference\":\"NEFT-1\"}").andExpect(jsonPath("$.code").value("SETTLEMENT_EXCEEDS_BALANCE"));
+        settle(claim, "NEFT-1").andExpect(jsonPath("$.code").value("SETTLEMENT_EXCEEDS_BALANCE"));
         call(GET, "/api/v1/bills/" + bill, cashier).andExpect(jsonPath("$.paid").value(100));
+    }
+
+    @Test
+    void insurerMoneyIsNeverRefundedToThePatient() throws Exception {
+        String bill = finalBill(ecg, 2); // 600
+        call(POST, "/api/v1/bills/%s/payments".formatted(bill), cashier, "{\"amount\":100,\"mode\":\"CASH\"}").andExpect(status().isOk());
+        String claim = claim("Acme Health");
+        step(claim, "submit", bills(bill));
+        step(claim, "decision", "{\"approvedAmount\":500}");
+        settle(claim, "NEFT-2").andExpect(status().isOk());
+        String refunds = "/api/v1/bills/%s/refunds".formatted(bill);
+        String one = "{\"amount\":%d,\"mode\":\"CASH\",\"reason\":\"x\"}";
+        call(POST, refunds, supervisor, one.formatted(101)).andExpect(jsonPath("$.code").value("REFUND_TOO_HIGH"));
+        call(POST, refunds, supervisor, one.formatted(100)).andExpect(status().isOk()); // what the patient paid
+        call(POST, refunds, supervisor, one.formatted(1)).andExpect(jsonPath("$.code").value("REFUND_TOO_HIGH"));
     }
 
     @Test

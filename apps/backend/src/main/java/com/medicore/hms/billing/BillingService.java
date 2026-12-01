@@ -273,7 +273,10 @@ public class BillingService {
     BillView refund(UUID id, RefundRequest req) {
         Bill b = bill(id, "billing.refund");
         refuseInsuranceByHand(req.mode());
-        BigDecimal available = b.paid.subtract(b.refunded);
+        // Only money the patient paid can go back to the patient: an insurer's share is reversed with the insurer.
+        BigDecimal fromInsurer = payments.findByBillIdOrderByReceivedAt(id).stream().filter(p -> p.mode == Payment.Mode.INSURANCE)
+                .map(p -> p.amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal available = b.paid.subtract(fromInsurer).subtract(b.refunded);
         if (req.amount().compareTo(available) > 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "REFUND_TOO_HIGH", "At most " + available + " can be refunded");
         }

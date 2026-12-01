@@ -66,13 +66,13 @@ export default function Insurance() {
                 <td>{c.approvedAmount != null ? inr(c.approvedAmount) : '—'}</td>
                 <td><Badge tone={tone(c.status)}>{words[c.status!]}</Badge></td>
                 <td className="space-x-2 text-right">
+                  {c.status === 'APPROVED' && can('insurance.settle') && <Button onClick={() => settle(c)}>Record payment</Button>}
                   {can('insurance.manage') && (
                     <>
                       {c.status === 'DRAFT' && <Button variant="secondary" onClick={() => preauth(c)}>Ask pre-approval</Button>}
                       {c.status === 'PREAUTH_REQUESTED' && <Button variant="secondary" onClick={() => preauthAnswer(c)}>Record answer</Button>}
                       {(c.status === 'DRAFT' || c.status === 'PREAUTH_APPROVED') && <Button variant="secondary" onClick={() => submit(c)}>Submit bills</Button>}
                       {c.status === 'SUBMITTED' && <Button variant="secondary" onClick={() => decide(c)}>Record decision</Button>}
-                      {c.status === 'APPROVED' && <Button onClick={() => settle(c)}>Record payment</Button>}
                     </>
                   )}
                 </td>

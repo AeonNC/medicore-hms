@@ -171,10 +171,10 @@ class ClaimController {
 
     /** Records the insurer's money against the claimed bills, oldest first, up to the approved amount. */
     @PostMapping("/claims/{id}/settle")
-    @PreAuthorize("hasAuthority('insurance.manage')")
+    @PreAuthorize("hasAuthority('insurance.settle')") // marks bills paid, so not for whoever merely raises claims
     @Transactional
     ClaimView settle(@PathVariable UUID id, @Valid @RequestBody ClaimSettlement req) {
-        Claim c = open(id, "insurance.manage", "CLAIM_SETTLE");
+        Claim c = open(id, "insurance.settle", "CLAIM_SETTLE");
         expect(c, Claim.Status.APPROVED);
         BigDecimal left = c.approvedAmount;
         for (ClaimBill line : billsOf(id)) {

@@ -41,11 +41,14 @@ def test_claim_to_settlement_and_matching(sign_in):
     answers.extend(["1", ""])
     row.get_by_role("button", name="Record decision").click()
     expect(row.get_by_text("Approved, not paid")).to_be_visible()
-    answers.append(reference)
-    row.get_by_role("button", name="Record payment").click()
-    expect(row.get_by_text("Paid", exact=True)).to_be_visible()
+    expect(row.get_by_role("button", name="Record payment")).to_have_count(0)  # not the cashier's to settle
 
     page = sign_in("billing_supervisor")
+    page.goto(f"{BASE_URL}/insurance")
+    row = page.get_by_role("row").filter(has_text=name)
+    answers.append(reference)  # the dialog handler added above stays on this page
+    row.get_by_role("button", name="Record payment").click()
+    expect(row.get_by_text("Paid", exact=True)).to_be_visible()
     page.goto(f"{BASE_URL}/matching")
     expect(page.get_by_role("cell", name=reference)).to_be_visible()
     page.get_by_role("textbox").fill(f"{reference}, 1")
