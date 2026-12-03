@@ -17,13 +17,13 @@ import java.util.*;
 @Service
 class LeaveService {
 
-    record LeaveTypeView(UUID id, String name, boolean paid, BigDecimal yearlyDays, boolean active) {}
+    record LeaveTypeView(UUID id, String name, boolean paid, BigDecimal yearlyDays, BigDecimal carryForwardDays, boolean active) {}
 
     record LeaveView(UUID id, UUID staffId, String staffName, String typeName, boolean paid, LocalDate from, LocalDate to,
                      boolean halfDay, BigDecimal days, String reason, String status, String decidedBy, String decisionNote) {}
 
-    /** @param left null when the type has no yearly limit */
-    record LeaveBalance(UUID typeId, String name, boolean paid, BigDecimal yearlyDays, BigDecimal used, BigDecimal left) {}
+    /** @param carriedIn days brought in from last year; @param left null when the type has no yearly limit */
+    record LeaveBalance(UUID typeId, String name, boolean paid, BigDecimal yearlyDays, BigDecimal carriedIn, BigDecimal used, BigDecimal left) {}
 
     private static final BigDecimal HALF = new BigDecimal("0.5");
     private static final String LEAVE = """
@@ -42,9 +42,9 @@ class LeaveService {
     }
 
     List<LeaveTypeView> types() {
-        return jdbc.sql("select id, name, paid, yearly_days, active from hr.leave_type order by name")
+        return jdbc.sql("select id, name, paid, yearly_days, carry_forward_days, active from hr.leave_type order by name")
                 .query((rs, i) -> new LeaveTypeView(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3), rs.getBigDecimal(4),
-                        rs.getBoolean(5))).list();
+                        rs.getBigDecimal(5), rs.getBoolean(6))).list();
     }
 
     /** The leave year runs April to March. */
@@ -79,7 +79,7 @@ class LeaveService {
                                and from_date <= ? and to_date >= ?)""")
                 .params(staffId, to, from).query(Boolean.class).single();
         if (overlaps) throw new ApiException(HttpStatus.CONFLICT, "LEAVE_OVERLAP", "There is already leave for some of these dates");
-        if (type.yearlyDays() != null && used(staffId, typeId, year).add(days).compareTo(type.yearlyDays()) > 0) {
+        if (type.yearlyDays() != null && used(staffId, typeId, year).add(days).compareTo(type.yearlyDays().add(carriedIn(staffId, type, year))) > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "ALLOWANCE_EXCEEDED", "This is more than the days left for this leave type");
         }
         UUID id = Uuid7.next();
@@ -155,9 +155,25 @@ class LeaveService {
         LocalDate year = leaveYearStart(day);
         return types().stream().filter(LeaveTypeView::active).map(t -> {
             BigDecimal used = used(staffId, t.id(), year);
-            return new LeaveBalance(t.id(), t.name(), t.paid(), t.yearlyDays(), used,
-                    t.yearlyDays() == null ? null : t.yearlyDays().subtract(used));
+            BigDecimal carried = carriedIn(staffId, t, year);
+            return new LeaveBalance(t.id(), t.name(), t.paid(), t.yearlyDays(), carried, used,
+                    t.yearlyDays() == null ? null : t.yearlyDays().add(carried).subtract(used));
         }).toList();
+    }
+
+    /**
+     * Unused days of the previous leave year, up to the type's carry-forward limit. Only the previous year's own yearly
+     * allowance counts (days already carried in are not carried again), and only approved leave counts as used.
+     */
+    private BigDecimal carriedIn(UUID staffId, LeaveTypeView t, LocalDate yearStart) {
+        if (t.yearlyDays() == null || t.carryForwardDays() == null) return BigDecimal.ZERO;
+        LocalDate previous = yearStart.minusYears(1);
+        BigDecimal taken = jdbc.sql("""
+                select coalesce(sum(days), 0) from hr.leave_request
+                where staff_id = ? and type_id = ? and status = 'APPROVED' and from_date >= ? and from_date < ?""")
+                .params(staffId, t.id(), previous, yearStart).query(BigDecimal.class).single();
+        BigDecimal unused = t.yearlyDays().subtract(taken).max(BigDecimal.ZERO);
+        return unused.min(t.carryForwardDays());
     }
 
     /** Days requested or approved in the leave year; a waiting request holds its days. */

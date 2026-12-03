@@ -12,7 +12,7 @@ Added scope (emergency, theatre, blood bank, payroll, public website and more) a
 | 4 | IPD and nursing: admission, bed board, transfers, MAR, rounds, discharge summary | **Done** |
 | 5 | Lab and radiology: catalog, samples (barcode), results and validation, critical alerts, PDF reports, mock PACS | **Done** |
 | 6 | Billing and insurance: packages, discounts, GST, refunds, TPA claims, reconciliation | **Done** |
-| 7 | Offline sync: PWA, encrypted store, outbox, conflicts UI | |
+| 7 | Offline sync: PWA, encrypted store, outbox, conflicts UI | **Removed from scope** (2026-12-03) |
 | 8 | Integrations and patient portal: ABDM/FHIR, HL7, SMS/WhatsApp/email, payments (stand-ins and portal built) | |
 | 9 | Analytics, insert-only DB role, audit anchoring, backups and restore drill, load test, deployment guide | |
 
@@ -20,9 +20,9 @@ Added scope (emergency, theatre, blood bank, payroll, public website and more) a
 - New facility-bound endpoints must call `FacilityScope`.
 - Drug-allergy and substitution matching by generic name; drug classes and interaction checks need a drug knowledge base.
 - Refunds for pharmacy returns (Phase 6); (supplier returns and the asset register are built).
-- Idempotency keys on creates (needed by offline sync; Phase 7 at the latest).
+- Idempotency keys on creates: not built; they were only needed by offline sync, which is out of scope.
 - Doctor access limit is built; turn on with `RESTRICT_DOCTORS=true` once doctor logins are linked to staff profiles.
 - Rooms are a label on the bed for now.
-- Leave has no carry-forward or accrual; there is no overtime or shift swapping.
+- Leave: unused days carry forward up to a limit set per leave type (built); there is no monthly accrual, overtime or shift swapping.
 - Inpatient billing covers bed nights only; other ward charges are added to a bill by hand from the tariff.
-- Inpatient: ward stock is not decremented when a controlled drug is given.
+- Inpatient: a controlled dose given on the ward takes one unit from the ward store that holds that drug (built); wards that never held it are not tracked, and the unit is one per dose whatever the dose size.

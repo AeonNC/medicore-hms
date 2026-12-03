@@ -81,10 +81,11 @@ function Types({ types }: { types: Schemas['LeaveTypeView'][] }) {
   const [name, setName] = useState('')
   const [paid, setPaid] = useState(true)
   const [yearly, setYearly] = useState('')
+  const [carry, setCarry] = useState('')
   const done = () => qc.invalidateQueries({ queryKey: ['leave-types'] })
   const add = useMutation({
-    mutationFn: () => api('/hr/leave-types', { method: 'POST', body: { name, paid, yearlyDays: yearly ? Number(yearly) : null, active: true } }),
-    onSuccess: () => { setName(''); setYearly(''); done() },
+    mutationFn: () => api('/hr/leave-types', { method: 'POST', body: { name, paid, yearlyDays: yearly ? Number(yearly) : null, carryForwardDays: yearly && carry ? Number(carry) : null, active: true } }),
+    onSuccess: () => { setName(''); setYearly(''); setCarry(''); done() },
   })
   const toggle = useMutation({
     mutationFn: (t: Schemas['LeaveTypeView']) => api(`/hr/leave-types/${t.id}`, { method: 'PUT', body: { ...t, active: !t.active } }),
@@ -92,19 +93,21 @@ function Types({ types }: { types: Schemas['LeaveTypeView'][] }) {
   })
   return (
     <Card title="Leave types">
-      <form className="mb-4 grid items-end gap-3 sm:grid-cols-4" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
+      <form className="mb-4 grid items-end gap-3 sm:grid-cols-5" onSubmit={(e) => { e.preventDefault(); add.mutate() }}>
         <Field label="Type name"><Input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Days a year (blank: no limit)"><Input type="number" min={0.5} step={0.5} value={yearly} onChange={(e) => setYearly(e.target.value)} /></Field>
+        <Field label="Carry forward up to (days)"><Input type="number" min={0.5} step={0.5} disabled={!yearly} value={carry} onChange={(e) => setCarry(e.target.value)} /></Field>
         <label className="flex h-11 items-center gap-2"><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} /> Paid</label>
         <Button type="submit" disabled={add.isPending}>Add leave type</Button>
       </form>
       <ErrorNote error={add.error ?? toggle.error} />
-      <Table head={['Name', 'Pay', 'Days a year', '']} empty={types.length === 0}>
+      <Table head={['Name', 'Pay', 'Days a year', 'Carried forward', '']} empty={types.length === 0}>
         {types.map((t) => (
           <tr key={t.id}>
             <td>{t.name} {!t.active && <Badge>Not used</Badge>}</td>
             <td>{t.paid ? 'Paid' : 'Unpaid'}</td>
             <td>{t.yearlyDays ?? 'No limit'}</td>
+            <td>{t.carryForwardDays ? `Up to ${t.carryForwardDays}` : 'None'}</td>
             <td className="text-right"><Button variant="secondary" onClick={() => toggle.mutate(t)}>{t.active ? 'Stop using' : 'Use again'}</Button></td>
           </tr>
         ))}

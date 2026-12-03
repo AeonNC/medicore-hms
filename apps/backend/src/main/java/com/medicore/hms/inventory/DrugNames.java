@@ -34,6 +34,27 @@ public class DrugNames {
                     and (strpos(lower(name), ?) > 0 or lower(generic_name) = ?))""").params(name, name).query(Boolean.class).single();
     }
 
+    /**
+     * The ward store of the facility that holds stock of a controlled item matching this drug, with the item. Empty when
+     * the ward has never held such stock (a ward that ran out still counts as keeping it), in which case nothing is tracked on the ward.
+     */
+    @Transactional(readOnly = true)
+    public Optional<WardStock> wardStockOf(String drug, UUID facilityId) {
+        String name = drug.toLowerCase(Locale.ROOT).trim();
+        if (name.length() < 4) return Optional.empty();
+        return jdbc.sql("""
+                select st.store_id, st.item_id
+                from inventory.stock st
+                join inventory.store s on s.id = st.store_id and s.type = 'WARD' and s.facility_id = ? and s.deleted_at is null
+                join inventory.item i on i.id = st.item_id and i.deleted_at is null and i.schedule in ('X', 'NDPS')
+                where (strpos(lower(i.name), ?) > 0 or lower(i.generic_name) = ?)
+                order by st.quantity desc limit 1""")
+                .params(facilityId, name, name)
+                .query((rs, i) -> new WardStock(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class))).optional();
+    }
+
+    public record WardStock(UUID storeId, UUID itemId) {}
+
     /** The name as written, plus the generic names of items that carry it. */
     private Set<String> namesOf(String written) {
         String name = written.toLowerCase(Locale.ROOT).trim();

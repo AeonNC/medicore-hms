@@ -43,6 +43,23 @@ class LeaveIT extends WorkforceTest {
     }
 
     @Test
+    void unusedDaysAreCarriedIntoTheNextYearUpToTheLimit() throws Exception {
+        String type = read(call(POST, "/api/v1/hr/leave-types", admin,
+                "{\"name\":\"C%s\",\"paid\":true,\"yearlyDays\":5,\"carryForwardDays\":3,\"active\":true}".formatted(code()))
+                .andExpect(status().isCreated()), "$.id");
+        // One approved day in the leave year before MONDAY's: four unused, of which three may be carried.
+        String old = read(call(POST, LEAVE, hr, leave(staffId, type, MONDAY.minusDays(364), MONDAY.minusDays(364), false))
+                .andExpect(status().isCreated()), "$.id");
+        call(POST, LEAVE + "/%s/decision".formatted(old), hr, "{\"approve\":true}").andExpect(status().isOk());
+        call(GET, LEAVE + "/balances?staffId=" + staffId + "&day=" + MONDAY, hr).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.typeId == '%s')].carriedIn".formatted(type)).value(3.0));
+        // Six working days are more than the five of the year, but within five plus the three carried in.
+        call(POST, LEAVE, hr, leave(staffId, type, MONDAY, MONDAY.plusDays(5), false)).andExpect(status().isCreated());
+        call(POST, LEAVE, hr, leave(staffId, type, MONDAY.plusDays(7), MONDAY.plusDays(9), false))
+                .andExpect(jsonPath("$.code").value("ALLOWANCE_EXCEEDED"));
+    }
+
+    @Test
     void decisionsAreMadeOnceAndNeverOnOnesOwnLeave() throws Exception {
         String type = leaveType(false, "null");
         String ownName = userAt(facility, "HR_MANAGER");

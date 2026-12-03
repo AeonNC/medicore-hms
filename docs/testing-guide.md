@@ -93,7 +93,7 @@ cd e2e; uv run playwright install chromium; uv run pytest
 | Ambulance, diet, housekeeping (built) | One vehicle cannot hold two active trips; finishing cleaning frees the bed |
 | Birth and death (built) | Numbers are consecutive; entries cannot be deleted; a deceased patient cannot be booked |
 | Restricted database account, audit anchor, retention (built) | The application works as `medicore_app`; audit rows cannot be changed by it; a rewritten anchored row is caught |
-| Offline (not built) | Same operation sent twice applies once; every conflict rule in [OFFLINE_SYNC.md](OFFLINE_SYNC.md) |
+| Offline (removed from scope) | Same operation sent twice applies once; every conflict rule in [OFFLINE_SYNC.md](OFFLINE_SYNC.md) |
 
 ## 6. Website and screen checklist
 

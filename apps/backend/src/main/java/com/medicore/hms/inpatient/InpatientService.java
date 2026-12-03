@@ -2,6 +2,7 @@ package com.medicore.hms.inpatient;
 
 import com.medicore.hms.identity.WitnessVerifier;
 import com.medicore.hms.inventory.DrugNames;
+import com.medicore.hms.inventory.StockService;
 import com.medicore.hms.billing.BillingService;
 import com.medicore.hms.clinical.InpatientVisits;
 import com.medicore.hms.organization.BedDirectory;
@@ -51,11 +52,12 @@ class InpatientService {
     private final BillingService billing;
     private final DrugNames drugNames;
     private final WitnessVerifier witnesses;
+    private final StockService stock;
     private final JdbcClient jdbc;
     private final ZoneId zone;
 
     InpatientService(AdmissionRepository admissions, DischargeSummaryRepository summaries, BedDirectory beds, InpatientVisits visits,
-                     PatientService patients, StaffDirectory staff, DocumentNumbers numbers, AuditSink audit, BillingService billing, DrugNames drugNames, WitnessVerifier witnesses,
+                     PatientService patients, StaffDirectory staff, DocumentNumbers numbers, AuditSink audit, BillingService billing, DrugNames drugNames, WitnessVerifier witnesses, StockService stock,
                      JdbcClient jdbc,
                      @Value("${medicore.timezone}") String zone) {
         this.admissions = admissions;
@@ -69,6 +71,7 @@ class InpatientService {
         this.billing = billing;
         this.drugNames = drugNames;
         this.witnesses = witnesses;
+        this.stock = stock;
         this.jdbc = jdbc;
         this.zone = ZoneId.of(zone);
     }
@@ -193,9 +196,20 @@ class InpatientService {
                         req.status().name(), note, CurrentUser.id().orElseThrow(), CurrentUser.name(),
                         witness == null ? null : witness.userId(), witness == null ? null : witness.name())
                 .update();
+        if (witness != null) takeFromWardStock(a, order, witness);
         audit.recordPatient("MEDICATION_" + req.status().name(), a.patientId, "SUCCESS",
                 Map.of("prescriptionId", order.prescriptionId().toString(), "line", order.lineNo()));
         return lines(a);
+    }
+
+    /**
+     * One unit leaves the ward store's stock for each controlled dose given. A ward that keeps no stock of the drug is
+     * not tracked, and a ward that does keep it cannot chart a dose it has no stock for.
+     */
+    private void takeFromWardStock(Admission a, InpatientVisits.InpatientOrder order, WitnessVerifier.Verified witness) {
+        drugNames.wardStockOf(order.drugName(), a.facilityId).ifPresent(ws -> stock.issueForAdministration(ws.storeId(), ws.itemId(), 1,
+                new StockService.Movement("WARD_ADMIN_OUT", "Administration", a.getId(), a.patientId, order.drugName() + " given on the ward",
+                        new StockService.Witness(witness.userId(), witness.name()))));
     }
 
     private void checkGivable(Admission a, InpatientVisits.InpatientOrder order) {
