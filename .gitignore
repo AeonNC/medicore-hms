@@ -1,5 +1,8 @@
 .env
 tools/.demo-credentials.txt
+tools/.demo-credentials-*.txt
+.env.*
+!.env.example
 __pycache__/
 .idea/
 .vscode/
