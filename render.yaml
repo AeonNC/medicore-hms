@@ -1,0 +1,48 @@
+# A hosted DEMO copy of the API and its database on Render, for debugging and authorised security testing.
+# Not for real patient data. See docs/HOSTED_DEMO.md for the steps, including the values marked "set by hand".
+# The staff app, portal and website are separate Vercel projects that pass /api requests to this service.
+
+services:
+  - type: web
+    name: medicore-hms-api          # the address becomes https://medicore-hms-api.onrender.com; change vercel.json if it differs
+    runtime: docker
+    dockerfilePath: ./apps/backend/Dockerfile
+    dockerContext: ./apps/backend
+    plan: 0.5c-512mb                # tight for this application: if it restarts, move to 1c-2g
+    healthCheckPath: /actuator/health
+    envVars:
+      # Where to listen, and keep the health check on the same port as the API.
+      - { key: PORT, value: "8080" }
+      - { key: MANAGEMENT_PORT, value: "8080" }
+      # The database. Render cannot hand over host and port from a blueprint: copy the internal host in by hand.
+      - { key: DB_HOST, sync: false }
+      - { key: DB_PORT, value: "5432" }
+      - { key: DB_SSLMODE, value: require }
+      - { key: DB_NAME, fromDatabase: { name: medicore-hms-db, property: database } }
+      - { key: DB_USERNAME, fromDatabase: { name: medicore-hms-db, property: user } }
+      - { key: DB_PASSWORD, fromDatabase: { name: medicore-hms-db, property: password } }
+      # Secrets: generate with `cd tools; uv run hms.py keygen` and paste into the dashboard. Never commit them.
+      - { key: JWT_PRIVATE_KEY, sync: false }
+      - { key: PII_ENCRYPTION_KEY, sync: false }
+      # Behaviour
+      - { key: COOKIE_SECURE, value: "true" }        # Vercel serves over HTTPS
+      - { key: REQUIRE_2FA, value: "false" }         # testers sign in with demo passwords; turn on to test two-factor
+      - { key: DEMO_PAYMENTS, value: "true" }        # the pretend payment page: fine here, there are no real bills
+      - { key: PORTAL_SMS_SIGN_IN, value: "false" }  # sign-in codes cannot be read on a demo, so leave off
+      # Behind Vercel and Render the visitor's address arrives in X-Forwarded-For. Trusting it means anyone who calls the API
+      # directly can pick their own address and so get around the per-address limits. Acceptable for a demo only.
+      - { key: SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES, value: ".*" }
+      # Less to find on a public address: no metrics, no interactive API documentation.
+      - { key: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE, value: health }
+      - { key: SPRINGDOC_API_DOCS_ENABLED, value: "false" }
+      - { key: SPRINGDOC_SWAGGER_UI_ENABLED, value: "false" }
+      - { key: LOGGING_STRUCTURED_FORMAT_CONSOLE, value: ecs }
+      - { key: JAVA_TOOL_OPTIONS, value: "-XX:+UseSerialGC -XX:MaxMetaspaceSize=160m -Xss512k" }
+
+databases:
+  - name: medicore-hms-db
+    databaseName: medicore_hms
+    user: medicore
+    plan: free                      # free databases expire after 30 days and have no backups: fine for a demo
+    postgresMajorVersion: "18"      # the version the tests run on
+    ipAllowList: []                 # only Render services; add your own address in the dashboard just to load demo data

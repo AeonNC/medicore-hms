@@ -9,6 +9,7 @@ Reads database settings from the repo-root .env (same keys as the Java API).
 """
 import argparse
 import base64
+import os
 import secrets
 import uuid
 from datetime import date, timedelta
@@ -20,7 +21,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 ROOT = Path(__file__).resolve().parent.parent
-CREDENTIALS_FILE = ROOT / "tools" / ".demo-credentials.txt"  # git-ignored
+CREDENTIALS_FILE = Path(os.environ.get("HMS_CREDENTIALS_FILE") or ROOT / "tools" / ".demo-credentials.txt")  # git-ignored
 # Argon2id with the same cost as the API's Argon2PasswordEncoder (Java verifies lanes serially, so p=1).
 hasher = PasswordHasher(time_cost=2, memory_cost=16384, parallelism=1, hash_len=32, salt_len=16)
 
@@ -69,7 +70,8 @@ DEMO_DEPARTMENTS = [  # (code, name, type) - fictional demo structure
 
 def env() -> dict[str, str]:
     values = {}
-    for line in (ROOT / ".env").read_text(encoding="utf-8").splitlines():
+    # HMS_ENV_FILE points the tool at another database, such as the hosted demo, instead of the local one.
+    for line in Path(os.environ.get("HMS_ENV_FILE") or ROOT / ".env").read_text(encoding="utf-8").splitlines():
         if "=" in line and not line.lstrip().startswith("#"):
             key, value = line.split("=", 1)
             values[key.strip()] = value.split(" #", 1)[0].strip()
