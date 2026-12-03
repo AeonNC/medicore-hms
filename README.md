@@ -1,29 +1,62 @@
 # MediCore HMS
 
-Hospital information system (offline sync was planned and then removed from scope). **Java (Spring Boot 4.2, Java 21)** serves the REST API;
-**Python** handles ops tooling (seed data, key generation, imports, reports); the database is a **local PostgreSQL 18**
-server (port 5433, database `medicore_hms`), inspected with pgAdmin.
+A hospital information system built from scratch: one API, a staff web app, a patient portal and a public website, covering
+the day-to-day work of a hospital from reception to discharge and payroll.
 
-Status: **Phases 0–4 done**: sign-in, roles, audit trail, patient registry (encrypted identifiers, consent, documents,
-break-glass), staff, wards and beds, OPD appointments and queues, and the OPD clinical workflow (triage, vitals, signed
-notes, ICD-10 diagnoses, prescriptions with allergy checks, referrals) with GST billing, receipts and an OPD dashboard;
-pharmacy and inventory (item master, batches with expiry, FEFO stock ledger, purchase orders, GRN, transfers, wastage,
-dispensing with substitutions and returns, witnessed controlled drugs); inpatient care (admission, bed transfers, medication record, rounds on the visit record,
-discharge summary), password change and two-factor sign-in; laboratory orders, samples, results and critical alerts; imaging orders and signed reports; bed charges, refunds, packages, insurance claims, payment matching, supplier
-returns and an asset register; emergency arrivals, triage and tracking board; theatre booking, surgical checklists and operation notes; blood donors, screening, stock, cross-match, issue and transfusion. Repository: https://github.com/AeonNC/medicore-hms
-See [docs/ROADMAP.md](docs/ROADMAP.md).
+**Java 21 · Spring Boot 4 · PostgreSQL 18 · React + TypeScript · Python tooling** · about 200 integration tests
+
+> **A demo, not production software.** Outside services (SMS, WhatsApp, payments, ABDM) are stand-ins, all data is made up,
+> and medical, payroll and legal rules are assumed. Real use needs clinical, legal and accounting review first.
+> Offline sync was planned and then removed from scope.
+
+## Screenshots
+
+Taken from the local demo with made-up data. Each screen is shown to the role that uses it.
+
+| | |
+|---|---|
+| ![Home for a hospital administrator](docs/images/home.png) **Home:** menu follows the signed-in role | ![Bed board](docs/images/bed-board.png) **Bed board:** wards, beds and daily rates |
+| ![Stock with expiry batches and a controlled drug](docs/images/stock.png) **Stock:** batches with expiry, reorder alerts, controlled drugs flagged | ![Laboratory orders](docs/images/lab.png) **Laboratory:** orders, samples and validated results |
+| ![Audit log with hash-chain check](docs/images/audit-log.png) **Audit log:** append-only, hash-chained, verifiable | |
+
+## What it covers
+
+| Area | Includes |
+|---|---|
+| **Patients and OPD** | Registry with encrypted identifiers, consent and break-glass access; appointments and queues; triage, vitals, signed notes, ICD-10 diagnoses, prescriptions with allergy checks, referrals |
+| **Pharmacy and stock** | Item master, batches with expiry, first-expiry-first-out ledger, purchase orders, receipts, transfers, wastage, dispensing and returns, witnessed controlled drugs |
+| **Inpatient care** | Admission, bed board and transfers, medication chart with dose limits, rounds, discharge summary; controlled doses draw down ward stock |
+| **Diagnostics and theatre** | Lab orders, samples, results and critical alerts; imaging reports; theatre booking, surgical checklists, operation notes |
+| **Emergency and blood bank** | Arrivals, triage and tracking board; donors, screening, stock, cross-match, issue and transfusion |
+| **Billing and insurance** | GST billing, packages, bed charges, refunds, insurance claims, payment matching |
+| **Workforce** | Rosters, leave with carry-forward, attendance, payroll |
+| **Support and records** | Housekeeping, diet, ambulance, birth and death records, asset register |
+| **Public and patient-facing** | Public website with appointment requests, patient portal |
+| **Security and operations** | Roles and permissions, append-only audit trail with hash anchoring, two-factor sign-in, privacy requests and breach register, backups with a restore drill, load test |
+
+## Engineering highlights
+
+- **Rules enforced on the server:** every endpoint must declare a permission (a test fails the build if one doesn't), and facility scoping is checked on every record.
+- **Concurrency tested, not assumed:** tests fire simultaneous requests at the last unit of stock, the last dose of the day and the same appointment slot, and expect exactly one winner.
+- **Audit you can verify:** the audit log is append-only, tamper-evident and written by a restricted database account.
+- **Real database in tests:** the integration suite starts a throwaway PostgreSQL container, so migrations and constraints are exercised for real.
+- **Honest limits:** known gaps are listed in [docs/ROADMAP.md](docs/ROADMAP.md).
+
+More detail: [architecture](docs/ARCHITECTURE.md) · [data model](docs/DATA_MODEL.md) · [API](docs/API.md) · [security](docs/SECURITY.md) · [app flow](docs/app-flow.md) · [testing guide](docs/testing-guide.md) · [hosted demo setup](docs/HOSTED_DEMO.md)
 
 ## Layout
 
 ```
-apps/backend/   Spring Boot API (modules: platform, identity, access, audit, organization, patient, workforce, scheduling, clinical, billing, inventory, pharmacy, inpatient)
+apps/backend/   Spring Boot API (modules: platform, identity, access, audit, organization, patient, workforce, scheduling, clinical, billing, inventory, pharmacy, inpatient and more)
 apps/web/       React web app (staff consoles)
 tools/          Python tooling (hms.py)
 e2e/            Python Playwright browser tests
-docs/           ARCHITECTURE, DATA_MODEL, API, OFFLINE_SYNC, SECURITY, ROADMAP
+docs/           ARCHITECTURE, DATA_MODEL, API, SECURITY, ROADMAP, DEPLOYMENT
 ```
 
 ## Setup
+
+The database is a local PostgreSQL 18 server (port 5433, database `medicore_hms`), inspected with pgAdmin.
 
 1. Create the database once (pgAdmin → Query Tool on `postgres`): `CREATE DATABASE medicore_hms;`
    Then `copy .env.example .env` and set `DB_PASSWORD` to your local `postgres` password.
