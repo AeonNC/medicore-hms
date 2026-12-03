@@ -23,6 +23,7 @@ Added scope (emergency, theatre, blood bank, payroll, public website and more) a
 - Idempotency keys on creates: not built; they were only needed by offline sync, which is out of scope.
 - Doctor access limit is built; turn on with `RESTRICT_DOCTORS=true` once doctor logins are linked to staff profiles.
 - Rooms are a label on the bed for now.
-- Leave: unused days carry forward up to a limit set per leave type (built); there is no monthly accrual, overtime or shift swapping.
+- Leave: unused days carry forward up to a limit set per leave type (built; waiting requests count as used, and someone who joined after last year began carries nothing); there is no monthly accrual, overtime or shift swapping.
 - Inpatient billing covers bed nights only; other ward charges are added to a bill by hand from the tariff.
 - Inpatient: a controlled dose given on the ward takes one unit from the ward store that holds that drug (built); wards that never held it are not tracked, and the unit is one per dose whatever the dose size.
+- Ward stock for controlled doses is matched by drug name within the facility, not tied to the patient's ward: stores have no ward link. Add one, and match on item id, before real use.

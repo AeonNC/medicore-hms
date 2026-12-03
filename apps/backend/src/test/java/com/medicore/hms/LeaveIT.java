@@ -47,16 +47,29 @@ class LeaveIT extends WorkforceTest {
         String type = read(call(POST, "/api/v1/hr/leave-types", admin,
                 "{\"name\":\"C%s\",\"paid\":true,\"yearlyDays\":5,\"carryForwardDays\":3,\"active\":true}".formatted(code()))
                 .andExpect(status().isCreated()), "$.id");
-        // One approved day in the leave year before MONDAY's: four unused, of which three may be carried.
+        // One approved and two waiting days in the leave year before MONDAY's: two unused, so two are carried.
         String old = read(call(POST, LEAVE, hr, leave(staffId, type, MONDAY.minusDays(364), MONDAY.minusDays(364), false))
                 .andExpect(status().isCreated()), "$.id");
         call(POST, LEAVE + "/%s/decision".formatted(old), hr, "{\"approve\":true}").andExpect(status().isOk());
+        LocalDate oldMonday = MONDAY.minusDays(364);
+        call(POST, LEAVE, hr, leave(staffId, type, oldMonday.plusDays(1), oldMonday.plusDays(2), false)).andExpect(status().isCreated());
         call(GET, LEAVE + "/balances?staffId=" + staffId + "&day=" + MONDAY, hr).andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.typeId == '%s')].carriedIn".formatted(type)).value(3.0));
-        // Six working days are more than the five of the year, but within five plus the three carried in.
+                .andExpect(jsonPath("$[?(@.typeId == '%s')].carriedIn".formatted(type)).value(2.0));
+        // Six working days are more than the five of the year, but within five plus the two carried in.
         call(POST, LEAVE, hr, leave(staffId, type, MONDAY, MONDAY.plusDays(5), false)).andExpect(status().isCreated());
         call(POST, LEAVE, hr, leave(staffId, type, MONDAY.plusDays(7), MONDAY.plusDays(9), false))
                 .andExpect(jsonPath("$.code").value("ALLOWANCE_EXCEEDED"));
+    }
+
+    @Test
+    void aNewJoinerCarriesNothingForward() throws Exception {
+        String type = read(call(POST, "/api/v1/hr/leave-types", admin,
+                "{\"name\":\"N%s\",\"paid\":true,\"yearlyDays\":5,\"carryForwardDays\":3,\"active\":true}".formatted(code()))
+                .andExpect(status().isCreated()), "$.id");
+        jdbc.sql("insert into hr.work_profile (staff_id, joined_on) values (?::uuid, ?) on conflict (staff_id) do update set joined_on = excluded.joined_on")
+                .params(staffId, MONDAY.minusDays(100)).update();
+        call(GET, LEAVE + "/balances?staffId=" + staffId + "&day=" + MONDAY, hr).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.typeId == '%s')].carriedIn".formatted(type)).value(0));
     }
 
     @Test

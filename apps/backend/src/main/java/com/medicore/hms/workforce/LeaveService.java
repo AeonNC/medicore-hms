@@ -163,15 +163,17 @@ class LeaveService {
 
     /**
      * Unused days of the previous leave year, up to the type's carry-forward limit. Only the previous year's own yearly
-     * allowance counts (days already carried in are not carried again), and only approved leave counts as used.
+     * allowance counts (days already carried in are not carried again). Waiting requests count as used, so approving one
+     * later cannot spend days that were already carried over. Someone who joined after that year began did not have a
+     * full year's allowance, so nothing is carried for them.
      */
     private BigDecimal carriedIn(UUID staffId, LeaveTypeView t, LocalDate yearStart) {
         if (t.yearlyDays() == null || t.carryForwardDays() == null) return BigDecimal.ZERO;
         LocalDate previous = yearStart.minusYears(1);
-        BigDecimal taken = jdbc.sql("""
-                select coalesce(sum(days), 0) from hr.leave_request
-                where staff_id = ? and type_id = ? and status = 'APPROVED' and from_date >= ? and from_date < ?""")
-                .params(staffId, t.id(), previous, yearStart).query(BigDecimal.class).single();
+        boolean joinedLate = jdbc.sql("select exists (select 1 from hr.work_profile where staff_id = ? and joined_on > ?)")
+                .params(staffId, previous).query(Boolean.class).single();
+        if (joinedLate) return BigDecimal.ZERO;
+        BigDecimal taken = used(staffId, t.id(), previous);
         BigDecimal unused = t.yearlyDays().subtract(taken).max(BigDecimal.ZERO);
         return unused.min(t.carryForwardDays());
     }
