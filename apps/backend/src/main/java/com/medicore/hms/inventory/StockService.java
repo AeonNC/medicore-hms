@@ -53,8 +53,24 @@ public class StockService {
     /** FEFO issue across batches. Throws INSUFFICIENT_STOCK (with the usable quantity) rather than going negative. */
     @Transactional
     public List<Allocation> issue(UUID storeId, UUID itemId, int quantity, Movement m) {
+        return issue(storeId, itemId, quantity, m, true);
+    }
+
+    /**
+     * A nurse giving a controlled drug from ward stock. The witness is still required, but the nurse needs no dispensing
+     * permission: dispensing is a pharmacy act, and this is the ward using what it already holds.
+     */
+    @Transactional
+    public List<Allocation> issueForAdministration(UUID storeId, UUID itemId, int quantity, Movement m) {
+        if (item(itemId).controlled() && m.witness() == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "WITNESS_REQUIRED", "Controlled drug: a second person must witness this");
+        }
+        return issue(storeId, itemId, quantity, m, false);
+    }
+
+    private List<Allocation> issue(UUID storeId, UUID itemId, int quantity, Movement m, boolean checkPermission) {
         ItemInfo item = item(itemId);
-        checkControlled(storeId, item, m);
+        if (checkPermission) checkControlled(storeId, item, m);
         List<Row> rows = lock(storeId, itemId);
         LocalDate today = LocalDate.now(zone);
         int usable = rows.stream().filter(r -> !r.expiryDate().isBefore(today)).mapToInt(Row::quantity).sum();

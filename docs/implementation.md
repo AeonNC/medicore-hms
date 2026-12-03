@@ -63,7 +63,7 @@ reflects the code as it is then.
 | [x] 12 | Birth and death records (`records`) | 1–2 | Numbered, printable record |
 | [x] 13 | Staff app quality: design rules, 404, titles, loading and error states, phone and tablet layouts, lazy-loaded routes | 7–13 | Screen checklist passes |
 | [x] 14 | Public website with all web items (`apps/site`) | 7–10 | Website checklist passes |
-| [ ] 15 | Phase 7: offline sync (**deferred** on 2026-12-01 at the owner's request; not built) | 6–10 | Conflict rules pass with the network cut |
+| [-] 15 | Phase 7: offline sync (**removed from scope** on 2026-12-03 at the owner's request; will not be built) | 6–10 | Conflict rules pass with the network cut |
 | [x] 16 | Phase 8: integrations and patient portal | 6–12 | Mock adapters pass; portal journey works |
 | [x] 17 | Phase 9: hardening and operations, data-principal requests, breach workflow | 6–9 | Restore drill and load test recorded; deployment guide written |
 | [ ] 18 | Optional: RAG assistant over hospital policies | 6–10 | Answers cite sources; only if wanted |

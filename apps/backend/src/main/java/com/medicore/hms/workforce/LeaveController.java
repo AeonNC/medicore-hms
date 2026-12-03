@@ -21,7 +21,7 @@ import java.util.UUID;
 class LeaveController {
 
     record LeaveTypeRequest(@NotBlank @Size(max = 60) String name, boolean paid, @DecimalMin("0.5") @Digits(integer = 3, fraction = 1) BigDecimal yearlyDays,
-                            boolean active) {}
+                            @DecimalMin("0.5") @Digits(integer = 3, fraction = 1) BigDecimal carryForwardDays, boolean active) {}
 
     record LeaveRequestBody(UUID staffId, @NotNull UUID typeId, @NotNull LocalDate from, @NotNull LocalDate to, boolean halfDay,
                             @Size(max = 300) String reason) {}
@@ -53,10 +53,15 @@ class LeaveController {
     LeaveService.LeaveTypeView addType(@Valid @RequestBody LeaveTypeRequest req) {
         FacilityScope.require(null, "leave.approve");
         UUID id = Uuid7.next();
-        jdbc.sql("insert into hr.leave_type (id, name, paid, yearly_days, active) values (?, ?, ?, ?, ?)")
-                .params(id, req.name().trim(), req.paid(), req.yearlyDays(), req.active()).update();
+        jdbc.sql("insert into hr.leave_type (id, name, paid, yearly_days, carry_forward_days, active) values (?, ?, ?, ?, ?, ?)")
+                .params(id, req.name().trim(), req.paid(), req.yearlyDays(), carry(req), req.active()).update();
         audit.record("LEAVE_TYPE_ADDED", "LeaveType", id);
-        return new LeaveService.LeaveTypeView(id, req.name().trim(), req.paid(), req.yearlyDays(), req.active());
+        return new LeaveService.LeaveTypeView(id, req.name().trim(), req.paid(), req.yearlyDays(), carry(req), req.active());
+    }
+
+    /** Carrying days forward only makes sense for a type with a yearly limit. */
+    private static BigDecimal carry(LeaveTypeRequest req) {
+        return req.yearlyDays() == null ? null : req.carryForwardDays();
     }
 
     /** Paid or unpaid cannot be changed afterwards: it would silently change the pay of leave already taken. */
@@ -64,8 +69,8 @@ class LeaveController {
     @PreAuthorize("hasAuthority('leave.approve')")
     LeaveService.LeaveTypeView changeType(@PathVariable UUID id, @Valid @RequestBody LeaveTypeRequest req) {
         FacilityScope.require(null, "leave.approve");
-        int changed = jdbc.sql("update hr.leave_type set name = ?, yearly_days = ?, active = ? where id = ?")
-                .params(req.name().trim(), req.yearlyDays(), req.active(), id).update();
+        int changed = jdbc.sql("update hr.leave_type set name = ?, yearly_days = ?, carry_forward_days = ?, active = ? where id = ?")
+                .params(req.name().trim(), req.yearlyDays(), carry(req), req.active(), id).update();
         if (changed == 0) throw ApiException.notFound("Leave type");
         audit.record("LEAVE_TYPE_CHANGED", "LeaveType", id);
         return leave.types().stream().filter(t -> t.id().equals(id)).findFirst().orElseThrow();
@@ -80,9 +85,9 @@ class LeaveController {
 
     @GetMapping("/leave/balances")
     @PreAuthorize("hasAuthority('leave.approve')")
-    List<LeaveService.LeaveBalance> balances(@RequestParam UUID staffId) {
+    List<LeaveService.LeaveBalance> balances(@RequestParam UUID staffId, @RequestParam(required = false) LocalDate day) {
         FacilityScope.require(rules.staff(staffId).facilityId(), "leave.approve");
-        return leave.balances(staffId, rules.today());
+        return leave.balances(staffId, day != null ? day : rules.today());
     }
 
     @PostMapping("/leave")

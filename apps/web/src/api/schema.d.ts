@@ -4542,6 +4542,7 @@ export interface components {
             name: string;
             paid?: boolean;
             yearlyDays?: number;
+            carryForwardDays?: number;
             active?: boolean;
         };
         LeaveTypeView: {
@@ -4550,6 +4551,7 @@ export interface components {
             name?: string;
             paid?: boolean;
             yearlyDays?: number;
+            carryForwardDays?: number;
             active?: boolean;
         };
         MarkRequest: {
@@ -5249,6 +5251,7 @@ export interface components {
             name?: string;
             paid?: boolean;
             yearlyDays?: number;
+            carriedIn?: number;
             used?: number;
             left?: number;
         };

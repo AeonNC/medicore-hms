@@ -1,6 +1,6 @@
 # MediCore HMS
 
-Offline-capable hospital information system. **Java (Spring Boot 4.2, Java 21)** serves the REST API;
+Hospital information system (offline sync was planned and then removed from scope). **Java (Spring Boot 4.2, Java 21)** serves the REST API;
 **Python** handles ops tooling (seed data, key generation, imports, reports); the database is a **local PostgreSQL 18**
 server (port 5433, database `medicore_hms`), inspected with pgAdmin.
 

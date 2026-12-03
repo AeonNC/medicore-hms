@@ -99,6 +99,32 @@ class WardGapsIT extends IntegrationTest {
     }
 
     @Test
+    void aControlledDoseGivenOnTheWardLeavesTheWardStock() throws Exception {
+        String generic = "fentanix" + code().toLowerCase();
+        String manager = bearer(user("STORE_MANAGER"));
+        String item = read(call(POST, "/api/v1/inventory/items", manager, """
+                {"code":"I-%s","kind":"DRUG","name":"%s 50","genericName":"%s","form":"INJECTION","unit":"AMP","gstRate":12,"schedule":"NDPS",
+                 "reorderLevel":0,"active":true}""".formatted(code(), generic, generic)).andExpect(status().isCreated()), "$.id");
+        String store = read(call(POST, "/api/v1/inventory/stores", manager,
+                "{\"facilityId\":\"%s\",\"code\":\"WS-%s\",\"name\":\"Ward store\",\"type\":\"WARD\"}".formatted(facility, code())), "$.id");
+        String supplier = read(call(POST, "/api/v1/inventory/suppliers", manager, "{\"name\":\"Demo Distributors\"}"), "$.id");
+        call(POST, "/api/v1/inventory/grns", manager, """
+                {"supplierId":"%s","storeId":"%s","invoiceNumber":"INV-W","lines":[{"itemId":"%s","batchNo":"WB-1","expiryDate":"%s",
+                 "quantity":2,"purchasePrice":1.50,"mrp":2.24}]}""".formatted(supplier, store, item, java.time.LocalDate.now().plusYears(1)))
+                .andExpect(status().isCreated());
+        String rx = prescribe(generic, "TDS");
+        String mar = BASE + "/%s/mar".formatted(admission);
+        String witness = ",\"witness\":{\"username\":\"%s\",\"password\":\"%s\"}".formatted(user("NURSE"), PASSWORD);
+        String left = "select coalesce(sum(quantity), 0) from inventory.stock where store_id = ?::uuid and item_id = ?::uuid";
+        call(POST, mar, nurse, dose(rx, witness)).andExpect(status().isCreated());
+        assertThat(jdbc.sql(left).params(store, item).query(Integer.class).single()).isEqualTo(1);
+        call(POST, mar, nurse, dose(rx, witness)).andExpect(status().isCreated());
+        assertThat(jdbc.sql(left).params(store, item).query(Integer.class).single()).isZero();
+        // The ward has none left, and a ward that keeps stock cannot chart a dose it does not have.
+        call(POST, mar, nurse, dose(rx, witness)).andExpect(jsonPath("$.code").value("INSUFFICIENT_STOCK"));
+    }
+
+    @Test
     void nursingNotesAndFluidsAreKeptAndTotalled() throws Exception {
         String nursing = BASE + "/%s/nursing".formatted(admission);
         call(POST, nursing + "/notes", nurse, "{\"text\":\"Comfortable overnight\"}").andExpect(status().isCreated());
