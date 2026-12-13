@@ -97,7 +97,8 @@ export default function Users() {
             <Table head={['Username', 'Name', 'Facility', 'Status', 'Last sign-in', '']} empty={users.data?.length === 0}>
               {users.data?.map((u) => (
                 <tr key={u.id}>
-                  <td className="font-mono">{u.username}</td>
+                  {/* Usernames like demo.housekeeping_supervisor have no break points and would widen the table. */}
+                  <td className="font-mono [overflow-wrap:anywhere]">{u.username}</td>
                   <td>{u.displayName}</td>
                   <td>{facilityName(u.facilityId)}</td>
                   <td><Badge tone={u.active ? 'green' : 'red'}>{u.active ? 'Active' : 'Inactive'}</Badge></td>
