@@ -102,12 +102,12 @@ export default function Users() {
                   <td>{facilityName(u.facilityId)}</td>
                   <td><Badge tone={u.active ? 'green' : 'red'}>{u.active ? 'Active' : 'Inactive'}</Badge></td>
                   <td>{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('en-IN') : '—'}</td>
-                  <td className="space-x-2 text-right">
+                  <td>
                     {can('user.manage') && u.id !== me?.id && (
-                      <>
+                      <div className="flex flex-wrap justify-end gap-2">
                         <Button variant="secondary" onClick={() => confirm(`Reset the password of ${u.username}? Their sessions will end.`) && reset.mutate({ user: u, what: 'password' })}>Reset password</Button>
                         {u.twoFactorEnabled && <Button variant="danger" onClick={() => confirm(`Turn off two-factor sign-in for ${u.username}?`) && reset.mutate({ user: u, what: '2fa' })}>Reset 2FA</Button>}
-                      </>
+                      </div>
                     )}
                   </td>
                 </tr>
